@@ -169,3 +169,15 @@ def test_toolchain_check_fails_when_strict_and_mismatch():
 
     with pytest.raises(SystemExit):
         ci.toolchain_check.body(ctx, strict=True)
+
+
+def test_toolchain_check_accepts_newer_supported_go_version_in_strict_mode():
+    ctx = FakeContext(
+        {
+            "go version": FakeResult(stdout="go version go1.27.4 linux/amd64\n"),
+            "node -v": FakeResult(stdout="v26.13.1\n"),
+            "npm -v": FakeResult(stdout="11.20.0\n"),
+        }
+    )
+
+    ci.toolchain_check.body(ctx, strict=True)

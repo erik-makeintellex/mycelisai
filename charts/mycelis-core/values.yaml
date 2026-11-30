@@ -52,7 +52,10 @@ ingress:
 
 networkPolicy:
   enabled: true
+  restrictCoreIngress: false
   allowExternalServicePorts: true
+  externalEgressCidrs:
+    - 0.0.0.0/0
   allowedEgressPorts:
     - 80
     - 443
@@ -168,7 +171,7 @@ search:
 
 searxng:
   enabled: false
-  image: searxng/searxng:2025.5.1-a22437230
+  image: searxng/searxng:2026.11.28-d96f0ec9b
   existingSecret: ""
   secretKey: "searxng-secret"
   secret: ""

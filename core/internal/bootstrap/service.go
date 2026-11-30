@@ -102,15 +102,23 @@ func (s *Service) processHeartbeat(data []byte) error {
 }
 
 func (s *Service) Start() {
+	if s == nil || s.nc == nil {
+		log.Println("Bootstrap: NATS connection is nil; listeners not started")
+		return
+	}
 	// Announce (Legacy JSON device)
-	s.nc.Subscribe(protocol.TopicGlobalAnnounce, func(msg *nats.Msg) {
+	if _, err := s.nc.Subscribe(protocol.TopicGlobalAnnounce, func(msg *nats.Msg) {
 		s.processAnnouncement(msg.Data)
-	})
+	}); err != nil {
+		log.Printf("Bootstrap: failed to subscribe to %s: %v", protocol.TopicGlobalAnnounce, err)
+	}
 
 	// Heartbeat (Protobuf Agent)
-	s.nc.Subscribe(protocol.TopicGlobalHeartbeat, func(msg *nats.Msg) {
+	if _, err := s.nc.Subscribe(protocol.TopicGlobalHeartbeat, func(msg *nats.Msg) {
 		s.processHeartbeat(msg.Data)
-	})
+	}); err != nil {
+		log.Printf("Bootstrap: failed to subscribe to %s: %v", protocol.TopicGlobalHeartbeat, err)
+	}
 
 	log.Println("👂 Bootstrap Listener Active (announce, heartbeat)")
 }

@@ -53,7 +53,7 @@ spec:
       {{- end }}
       containers:
         - name: searxng
-          image: "{{ default "searxng/searxng:2025.5.1-a22437230" .Values.searxng.image }}"
+          image: "{{ default "searxng/searxng:2026.11.28-d96f0ec9b" .Values.searxng.image }}"
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

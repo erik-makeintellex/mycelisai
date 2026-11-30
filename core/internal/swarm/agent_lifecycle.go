@@ -68,13 +68,23 @@ func (a *Agent) SetTeamTopology(inputs, deliveries []string) {
 
 // Start brings the Agent online to listen to its team's internal chatter.
 func (a *Agent) Start() {
+	if a.nc == nil {
+		log.Printf("Agent [%s] NATS connection is nil; subscriptions skipped", a.Manifest.ID)
+		return
+	}
 	subject := fmt.Sprintf(protocol.TopicTeamInternalTrigger, a.TeamID)
-	a.nc.Subscribe(subject, a.handleTrigger)
-	log.Printf("Agent [%s] (%s) joined Team [%s]", a.Manifest.ID, a.Manifest.Role, a.TeamID)
+	if _, err := a.nc.Subscribe(subject, a.handleTrigger); err != nil {
+		log.Printf("Agent [%s] failed to subscribe to team trigger [%s]: %v", a.Manifest.ID, subject, err)
+	} else {
+		log.Printf("Agent [%s] (%s) joined Team [%s]", a.Manifest.ID, a.Manifest.Role, a.TeamID)
+	}
 
 	personalSubject := fmt.Sprintf(protocol.TopicCouncilRequestFmt, a.Manifest.ID)
-	a.nc.Subscribe(personalSubject, a.handleDirectRequest)
-	log.Printf("Agent [%s] listening for direct requests on [%s]", a.Manifest.ID, personalSubject)
+	if _, err := a.nc.Subscribe(personalSubject, a.handleDirectRequest); err != nil {
+		log.Printf("Agent [%s] failed to subscribe to direct requests [%s]: %v", a.Manifest.ID, personalSubject, err)
+	} else {
+		log.Printf("Agent [%s] listening for direct requests on [%s]", a.Manifest.ID, personalSubject)
+	}
 
 	a.subscribeInterjection()
 	go a.StartHeartbeat()

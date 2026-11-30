@@ -1,3 +1,4 @@
+import re
 import time
 
 
@@ -90,9 +91,11 @@ def run_toolchain_check(c, *, strict):
     if go_result.exited != 0:
         raise SystemExit("TOOLCHAIN CHECK FAILED: go is unavailable.")
 
-    locked_go_prefix = "go1.26"
-    if locked_go_prefix not in go_text:
-        message = f"Go version drift: expected {locked_go_prefix} (locked docs), found '{go_text}'."
+    min_go_version = (1, 26)
+    match = re.search(r"go(\d+)\.(\d+)", go_text)
+    parsed_go = (int(match.group(1)), int(match.group(2))) if match else (0, 0)
+    if parsed_go < min_go_version:
+        message = f"Go version drift: expected go1.26+ (locked docs), found '{go_text}'."
         if strict:
             raise SystemExit(f"TOOLCHAIN CHECK FAILED: {message}")
         print(f"WARN: {message}")

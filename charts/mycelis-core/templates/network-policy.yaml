@@ -13,15 +13,27 @@ spec:
   policyTypes:
     - Ingress
     - Egress
-  
+
   # Default Deny All (Implicit by existence)
 
   # Ingress Rules
   ingress:
-    # Allow traffic to API port from anywhere inCluster (or restrict to Gateway later)
+    {{- if .Values.networkPolicy.restrictCoreIngress }}
+    - from:
+        - podSelector:
+            matchLabels:
+              app: {{ .Chart.Name }}-interface
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: TCP
+          port: {{ .Values.service.port }}
+    {{- else }}
     - ports:
         - protocol: TCP
-          port: 8080
+          port: {{ .Values.service.port }}
+    {{- end }}
 
   # Egress Rules (Strict Whitelist)
   egress:
@@ -50,7 +62,7 @@ spec:
       ports:
         - protocol: TCP
           port: 443
-    
+
     # 4. Allow Postgres (5432)
     - to:
         - podSelector:
@@ -60,15 +72,103 @@ spec:
         - protocol: TCP
           port: 5432
 
-    {{- if or (not (hasKey .Values.networkPolicy "allowExternalServicePorts")) .Values.networkPolicy.allowExternalServicePorts }}
-    # 5. Allow configured backend/external service ports (AI host, external DB/NATS, SearXNG, HTTP/SSE MCP)
+    # 5. Allow in-cluster SearXNG (8080)
     - to:
+        - podSelector:
+            matchLabels:
+              app: {{ .Chart.Name }}-searxng
+      ports:
+        - protocol: TCP
+          port: 8080
+
+    {{- if or (not (hasKey .Values.networkPolicy "allowExternalServicePorts")) .Values.networkPolicy.allowExternalServicePorts }}
+    # 6. Allow configured backend/external service ports (AI host, external DB/NATS, HTTP/SSE MCP)
+    - to:
+        {{- range $cidr := (default (list "0.0.0.0/0") .Values.networkPolicy.externalEgressCidrs) }}
         - ipBlock:
-            cidr: 0.0.0.0/0
+            cidr: {{ $cidr }}
+        {{- end }}
       ports:
         {{- range $port := (default (list 80 443 4222 5432 8000 8001 8080 11434 11435) .Values.networkPolicy.allowedEgressPorts) }}
         - protocol: TCP
           port: {{ $port }}
         {{- end }}
     {{- end }}
+{{- if and .Values.interface .Values.interface.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Chart.Name }}-interface-netpol
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ .Chart.Name }}-interface
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ .Chart.Name }}-interface
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.interface.service.port }}
+  egress:
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app: {{ .Chart.Name }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.service.port }}
+{{- end }}
+{{- if and .Values.searxng .Values.searxng.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Chart.Name }}-searxng-netpol
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ .Chart.Name }}-searxng
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ .Chart.Name }}-searxng
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: {{ .Chart.Name }}
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443
+{{- end }}
 {{- end }}

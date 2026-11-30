@@ -50,7 +50,10 @@ func (t *Team) Start() error {
 	}
 
 	internalResponse := fmt.Sprintf(protocol.TopicTeamInternalRespond, t.Manifest.ID)
-	t.nc.Subscribe(internalResponse, t.handleResponse)
+	if _, err := t.nc.Subscribe(internalResponse, t.handleResponse); err != nil {
+		log.Printf("Team [%s] Failed to subscribe to internal response [%s]: %v", t.Manifest.Name, internalResponse, err)
+		return fmt.Errorf("team %s subscribe internal response %s: %w", t.Manifest.ID, internalResponse, err)
+	}
 	t.startScheduler()
 	return nil
 }
