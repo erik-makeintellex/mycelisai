@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const DEFAULT_NAV_ENTRIES = [
     { href: '/dashboard', label: 'Soma Work', testId: 'nav-dashboard' },
+    { href: '/playbooks', label: 'Playbooks', testId: 'nav-playbooks' },
     { href: '/teams', label: 'Teams', testId: 'nav-teams' },
     { href: '/resources', label: 'Durable Files', testId: 'nav-resources' },
     { href: '/settings', label: 'Settings', testId: 'nav-settings' },
@@ -71,6 +72,7 @@ test.describe('V8 Operator-First Navigation', () => {
     });
 
     for (const route of [
+        { href: '/playbooks', testId: 'nav-playbooks', url: /\/playbooks/, label: 'playbooks' },
         { href: '/resources', testId: 'nav-resources', url: /\/resources/, label: 'resources' },
         { href: '/settings', testId: 'nav-settings', url: /\/settings/, label: 'settings' },
     ]) {

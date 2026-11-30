@@ -32,6 +32,7 @@ import { ZoneA } from '@/components/shell/ZoneA_Rail';
 
 const DEFAULT_NAV_ENTRIES = [
     { href: '/dashboard', label: 'Soma Work' },
+    { href: '/playbooks', label: 'Playbooks' },
     { href: '/teams', label: 'Teams' },
     { href: '/resources', label: 'Durable Files' },
 ];

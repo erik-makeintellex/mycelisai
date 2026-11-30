@@ -32,6 +32,10 @@ export function teamSuggestions(teamName: string, teamId?: string): SomaSuggesti
 }
 
 export function buildTeamActionPrefillPrompt(searchParams: URLSearchParams): string {
+    const directPrompt = searchParams.get("prompt")?.trim();
+    if (directPrompt) {
+        return directPrompt;
+    }
     const chainChannel = searchParams.get("chain_channel")?.trim();
     if (chainChannel) {
         return `Chain the output published on channel ${chainChannel} into a downstream team that listens on ${chainChannel} and generates the next deliverable package.`;

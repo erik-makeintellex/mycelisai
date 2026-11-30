@@ -6,13 +6,20 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_soma_suggestion_bar_includes_orchestration_and_council_playbooks() -> None:
-    content = (REPO_ROOT / "interface" / "components" / "soma" / "SomaSuggestionBar.tsx").read_text(encoding="utf-8")
-    assert "ORCHESTRATION_PLAYBOOK_STARTERS" in content
-    assert "Council Architecture & Security Review" in content
-    assert "Multi-Team Mission Blueprint" in content
-    assert "Trusted-Memory & Doctrine Audit" in content
-    assert "Service & Tool Capability Plan" in content
-    assert "orchestration-playbook-starter-" in content
+    catalog = (REPO_ROOT / "interface" / "components" / "soma" / "somaCatalog.ts").read_text(encoding="utf-8")
+    playbooks_view = (
+        REPO_ROOT / "interface" / "components" / "playbooks" / "PlaybooksCatalogView.tsx"
+    ).read_text(encoding="utf-8")
+    rail = (REPO_ROOT / "interface" / "components" / "shell" / "ZoneA_Rail.tsx").read_text(encoding="utf-8")
+    assert "ORCHESTRATION_PLAYBOOK_STARTERS" in catalog
+    assert "Council Architecture & Security Review" in catalog
+    assert "Multi-Team Mission Blueprint" in catalog
+    assert "Trusted-Memory & Doctrine Audit" in catalog
+    assert "Service & Tool Capability Plan" in catalog
+    assert "orchestration-playbook-starter-" in playbooks_view
+    assert "deliverable-starter-" in playbooks_view
+    assert "nav-playbooks" in rail
+    assert "/playbooks" in rail
 
 
 def test_deployments_detail_pane_exposes_soma_team_engagement_and_config_access() -> None:
@@ -33,13 +40,20 @@ def test_resources_page_includes_deliverables_tab_for_seamless_switching() -> No
 
 
 def test_soma_suggestion_bar_defines_three_progressive_engagement_tiers() -> None:
-    content = (REPO_ROOT / "interface" / "components" / "soma" / "SomaSuggestionBar.tsx").read_text(encoding="utf-8")
-    assert "export const DEFAULT_SOMA_SUGGESTIONS" in content
-    assert "export const POPULAR_DELIVERABLE_STARTERS" in content
-    assert "export const ORCHESTRATION_PLAYBOOK_STARTERS" in content
-    assert "Start with Soma" in content
-    assert "Popular deliverable starters" in content
-    assert "Advanced orchestration & council playbooks" in content
+    catalog = (REPO_ROOT / "interface" / "components" / "soma" / "somaCatalog.ts").read_text(encoding="utf-8")
+    suggestion_bar = (REPO_ROOT / "interface" / "components" / "soma" / "SomaSuggestionBar.tsx").read_text(encoding="utf-8")
+    playbooks_view = (
+        REPO_ROOT / "interface" / "components" / "playbooks" / "PlaybooksCatalogView.tsx"
+    ).read_text(encoding="utf-8")
+    assert "export const DEFAULT_SOMA_SUGGESTIONS" in catalog
+    assert "export const POPULAR_DELIVERABLE_STARTERS" in catalog
+    assert "export const ORCHESTRATION_PLAYBOOK_STARTERS" in catalog
+    assert "Start with Soma" in suggestion_bar
+    assert 'data-testid="soma-open-playbooks-link"' in suggestion_bar
+    assert "deliverable-starter-" not in suggestion_bar
+    assert "orchestration-playbook-starter-" not in suggestion_bar
+    assert "Popular Deliverable Starters" in playbooks_view
+    assert "Orchestration &amp; Council Playbooks" in playbooks_view
 
 
 def test_team_generated_content_access_surfaces_are_wired() -> None:
@@ -187,8 +201,8 @@ def test_simple_project_development_asks_bypass_bureaucracy_and_compact_proposal
     suggestion_bar = (REPO_ROOT / "interface" / "components" / "soma" / "SomaSuggestionBar.tsx").read_text(
         encoding="utf-8"
     )
-    assert 'data-testid="toggle-advanced-playbooks"' in suggestion_bar
-    assert "displayPlaybooks = advancedMode || showAdvancedPlaybooks" in suggestion_bar
+    assert 'href="/playbooks"' in suggestion_bar
+    assert "orchestration-playbook-starter-" not in suggestion_bar
 
     proposed_action = (REPO_ROOT / "interface" / "components" / "dashboard" / "ProposedActionBlock.tsx").read_text(
         encoding="utf-8"

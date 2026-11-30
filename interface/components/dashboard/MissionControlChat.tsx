@@ -75,6 +75,7 @@ export default function MissionControlChat({
             const prefill = buildTeamActionPrefillPrompt(new URLSearchParams(window.location.search));
             if (prefill) {
                 setInput(prefill);
+                inputRef.current?.focus();
             }
         }
     }, [setCouncilTarget]);

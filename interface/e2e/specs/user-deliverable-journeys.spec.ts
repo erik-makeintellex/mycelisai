@@ -149,6 +149,12 @@ test.describe("Non-expert user deliverable journeys", () => {
 
         await page.goto("/dashboard?fresh=1", { waitUntil: "domcontentloaded" });
 
+        // Soma conversation window stays clean: deliverable starters & playbooks live in /playbooks via left nav.
+        await expect(page.getByTestId("deliverable-starter-0")).toHaveCount(0);
+        await expect(page.getByTestId("nav-playbooks")).toBeVisible();
+        await page.getByTestId("nav-playbooks").click();
+        await expect(page).toHaveURL(/\/playbooks/);
+
         const starterBtn = page.getByRole("button", { name: /Marketing Launch Kit/i });
         await expect(starterBtn).toBeVisible();
         await expect(page.getByRole("button", { name: /Playable Puzzle Game/i })).toBeVisible();
@@ -157,6 +163,7 @@ test.describe("Non-expert user deliverable journeys", () => {
         await expect(page.getByRole("button", { name: /Product Spec & Wireframe/i })).toBeVisible();
         await starterBtn.click();
 
+        await expect(page).toHaveURL(/\/dashboard\?prompt=/);
         const expectedPrompt = "Create marketing documentation for our product launch including a positioning brief, launch email, and customer FAQ.";
         const promptInput = page.getByPlaceholder(/Describe the outcome you need from Soma/i);
         await expect(promptInput).toHaveValue(expectedPrompt);
