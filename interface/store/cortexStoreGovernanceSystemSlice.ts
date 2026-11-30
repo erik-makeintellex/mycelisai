@@ -1,5 +1,6 @@
 import { extractApiData } from '@/lib/apiContracts';
 import { classifyServicesStatusFailure } from '@/lib/coreReachability';
+import { reconcileWorkspaceEpoch } from '@/store/cortexStorePersistence';
 import type { CortexState } from '@/store/cortexStoreState';
 import type {
     AuditLogEntry,
@@ -185,11 +186,29 @@ export function createCortexGovernanceSystemSlice(
                 const payload = await res.json();
                 const data = extractApiData<ServiceHealthStatus[] | unknown>(payload);
                 const next = Array.isArray(data) ? data : [];
+                const incomingEpoch =
+                    payload && typeof payload === 'object' && 'meta' in payload && payload.meta && typeof payload.meta === 'object'
+                        ? (payload.meta as { workspace_epoch?: string }).workspace_epoch
+                        : undefined;
+                const clearedStaleWorkspace = reconcileWorkspaceEpoch(incomingEpoch);
                 set({
                     servicesStatus: next,
                     isFetchingServicesStatus: false,
                     servicesStatusUpdatedAt: new Date().toISOString(),
                     servicesStatusFailure: null,
+                    ...(clearedStaleWorkspace
+                        ? {
+                              missionChat: [],
+                              queuedChatPrompts: [],
+                              missionChatError: null,
+                              missionChatFailure: null,
+                              workspaceChatPrimed: false,
+                              pendingProposal: null,
+                              activeConfirmToken: null,
+                              activeRunId: null,
+                              activeMode: 'answer' as const,
+                          }
+                        : {}),
                 });
                 return next;
             } catch {

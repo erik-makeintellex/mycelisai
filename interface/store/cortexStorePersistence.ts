@@ -1,8 +1,11 @@
 import type { ChatMessage } from '@/store/cortexStoreTypes';
+import { clearLastOrganization } from '@/lib/lastOrganization';
 
 export const CHAT_STORAGE_KEY = 'mycelis-workspace-chat';
 export const CHAT_SESSION_STORAGE_KEY = 'mycelis-workspace-chat-session';
+export const WORKSPACE_EPOCH_STORAGE_KEY = 'mycelis-workspace-epoch';
 const CHAT_STORAGE_KEY_LEGACY = 'mycelis-mission-chat';
+const TEAM_LEAD_WORKSPACE_PREFIX = 'mycelis-team-lead-workspace:';
 const CHAT_MAX_PERSISTED = 200;
 
 export function buildChatStorageKey(scope?: string | null): string {
@@ -93,5 +96,70 @@ export function clearPersistedChat(scope?: string | null) {
         if (!scope) localStorage.removeItem(CHAT_STORAGE_KEY_LEGACY);
     } catch {
         // ignore localStorage failures
+    }
+}
+
+function isWorkspaceCacheKey(key: string): boolean {
+    return (
+        key === CHAT_STORAGE_KEY
+        || key.startsWith(`${CHAT_STORAGE_KEY}:`)
+        || key === CHAT_SESSION_STORAGE_KEY
+        || key.startsWith(`${CHAT_SESSION_STORAGE_KEY}:`)
+        || key === CHAT_STORAGE_KEY_LEGACY
+        || key.startsWith(TEAM_LEAD_WORKSPACE_PREFIX)
+        || key === 'mycelis-last-organization-id'
+        || key === 'mycelis-last-organization-name'
+    );
+}
+
+export function clearAllPersistedWorkspaceState() {
+    if (typeof window === 'undefined') return;
+    try {
+        const keysToRemove: string[] = [];
+        for (let i = 0; i < localStorage.length; i += 1) {
+            const key = localStorage.key(i);
+            if (key && isWorkspaceCacheKey(key)) {
+                keysToRemove.push(key);
+            }
+        }
+        for (const key of keysToRemove) {
+            localStorage.removeItem(key);
+        }
+        clearLastOrganization();
+    } catch {
+        // ignore localStorage failures
+    }
+}
+
+/**
+ * Reconciles browser-cached workspace chat & recent organization against the
+ * live backend database epoch. Returns true if stale cached state was cleared.
+ */
+export function reconcileWorkspaceEpoch(epoch?: string | null): boolean {
+    if (typeof window === 'undefined') return false;
+    const incoming = typeof epoch === 'string' ? epoch.trim() : '';
+    if (!incoming) return false;
+    try {
+        const stored = (localStorage.getItem(WORKSPACE_EPOCH_STORAGE_KEY) || '').trim();
+        if (stored === incoming) {
+            return false;
+        }
+        let hasStaleCache = Boolean(stored);
+        if (!hasStaleCache) {
+            for (let i = 0; i < localStorage.length; i += 1) {
+                const key = localStorage.key(i);
+                if (key && isWorkspaceCacheKey(key)) {
+                    hasStaleCache = true;
+                    break;
+                }
+            }
+        }
+        if (hasStaleCache) {
+            clearAllPersistedWorkspaceState();
+        }
+        localStorage.setItem(WORKSPACE_EPOCH_STORAGE_KEY, incoming);
+        return hasStaleCache;
+    } catch {
+        return false;
     }
 }

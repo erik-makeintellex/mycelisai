@@ -37,6 +37,7 @@ func (s *AdminServer) HandleServicesStatus(w http.ResponseWriter, r *http.Reques
 	// ── PostgreSQL ────────────────────────────────────────────────────────
 	pgEntry, _ := addressBook.EntryFor("postgres")
 	dbStatus := ServiceStatus{Name: "postgres", Address: pgEntry.Address, Warning: pgEntry.LoopbackWarning}
+	workspaceEpoch := ""
 	if s.DB != nil {
 		start := time.Now()
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
@@ -46,6 +47,7 @@ func (s *AdminServer) HandleServicesStatus(w http.ResponseWriter, r *http.Reques
 		if err == nil {
 			dbStatus.Status = "online"
 			dbStatus.Detail = "PostgreSQL + pgvector reachable"
+			workspaceEpoch = s.resolveWorkspaceEpoch(r.Context())
 		} else {
 			dbStatus.Status = "offline"
 			dbStatus.Detail = "Ping failed: " + err.Error()
@@ -181,7 +183,39 @@ func (s *AdminServer) HandleServicesStatus(w http.ResponseWriter, r *http.Reques
 	}
 	services = append(services, groupBusStatus)
 
-	respondJSON(w, map[string]any{"ok": true, "data": services})
+	payload := map[string]any{"ok": true, "data": services}
+	if workspaceEpoch != "" {
+		payload["meta"] = map[string]any{"workspace_epoch": workspaceEpoch}
+	}
+	respondJSON(w, payload)
+}
+
+func (s *AdminServer) resolveWorkspaceEpoch(parent context.Context) string {
+	if s == nil || s.DB == nil {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(parent, 1500*time.Millisecond)
+	defer cancel()
+	var dbOID, createdAt string
+	err := s.DB.QueryRowContext(ctx, `
+		SELECT d.oid::text,
+		       COALESCE((SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+		                 FROM users ORDER BY created_at ASC LIMIT 1), '')
+		FROM pg_catalog.pg_database d
+		WHERE d.datname = current_database()
+	`).Scan(&dbOID, &createdAt)
+	if err != nil {
+		return ""
+	}
+	dbOID = strings.TrimSpace(dbOID)
+	createdAt = strings.TrimSpace(createdAt)
+	if dbOID == "" && createdAt == "" {
+		return ""
+	}
+	if createdAt != "" {
+		return dbOID + ":" + createdAt
+	}
+	return dbOID
 }
 
 // itoa converts an int to a string without importing strconv at top-level.

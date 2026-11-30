@@ -42,6 +42,11 @@ export function clearLastOrganization() {
     }
     window.localStorage.removeItem(LAST_ORGANIZATION_ID_KEY);
     window.localStorage.removeItem(LAST_ORGANIZATION_NAME_KEY);
+    window.dispatchEvent(
+        new CustomEvent<LastOrganizationRef | null>(LAST_ORGANIZATION_CHANGED_EVENT, {
+            detail: null,
+        }),
+    );
 }
 
 export function subscribeLastOrganizationChange(listener: (organization: LastOrganizationRef | null) => void) {

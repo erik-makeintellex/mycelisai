@@ -19,6 +19,7 @@ import type { MissionBlueprint } from '@/store/useCortexStore';
 import {
     buildChatSessionStorageKey,
     CHAT_STORAGE_KEY,
+    WORKSPACE_EPOCH_STORAGE_KEY,
     buildChatStorageKey,
     clearPersistedChat,
     blueprintToGraph,
@@ -27,6 +28,7 @@ import {
     loadPersistedChat,
     normalizeProposalData,
     persistChat,
+    reconcileWorkspaceEpoch,
     solidifyNodes,
 } from '@/store/cortexStoreUtils';
 
@@ -197,5 +199,27 @@ describe('cortexStoreUtils', () => {
         expect(localStorage.getItem(buildChatSessionStorageKey('org-1'))).toBeNull();
         expect(localStorage.getItem(buildChatSessionStorageKey())).toBe(globalSession);
         expect(scopedSession).toBeTruthy();
+    });
+
+    it('clears stale browser workspace cache when backend workspace_epoch changes or is first established over legacy data', () => {
+        persistChat([{ role: 'user', content: 'old-env-chat' }] as any);
+        persistChat([{ role: 'user', content: 'old-org-chat' }] as any, 'org-legacy');
+        localStorage.setItem('mycelis-last-organization-id', 'org-legacy');
+        localStorage.setItem('mycelis-last-organization-name', 'marketing group');
+        localStorage.setItem('mycelis-team-lead-workspace:org-legacy', '{"draft":"old"}');
+
+        expect(reconcileWorkspaceEpoch('16384:2026-11-28T20:26:00Z')).toBe(true);
+        expect(localStorage.getItem(WORKSPACE_EPOCH_STORAGE_KEY)).toBe('16384:2026-11-28T20:26:00Z');
+        expect(loadPersistedChat()).toEqual([]);
+        expect(loadPersistedChat('org-legacy')).toEqual([]);
+        expect(localStorage.getItem('mycelis-last-organization-id')).toBeNull();
+        expect(localStorage.getItem('mycelis-team-lead-workspace:org-legacy')).toBeNull();
+
+        persistChat([{ role: 'user', content: 'fresh-env-chat' }] as any);
+        expect(reconcileWorkspaceEpoch('16384:2026-11-28T20:26:00Z')).toBe(false);
+        expect(loadPersistedChat()).toMatchObject([{ role: 'user', content: 'fresh-env-chat' }]);
+
+        expect(reconcileWorkspaceEpoch('16385:2026-11-29T00:00:00Z')).toBe(true);
+        expect(loadPersistedChat()).toEqual([]);
     });
 });
