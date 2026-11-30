@@ -76,7 +76,8 @@ describe('MissionControlChat header and routing chrome', () => {
         render(<MissionControlChat simpleMode />);
         await settleMissionControlChat();
 
-        expect(screen.getByText('Soma conversation')).toBeDefined();
+        expect(screen.getByTestId('soma-intent-formation')).toBeDefined();
+        expect(screen.getByRole('heading', { name: 'What do you want to accomplish?' })).toBeDefined();
         expect(screen.queryByText('Direct')).toBeNull();
         expect(screen.queryByTitle(/Broadcast mode/)).toBeNull();
         expect(screen.getByPlaceholderText(/Tell Soma what you want to plan, review, create, or execute/i)).toBeDefined();

@@ -19,11 +19,11 @@ describe("PlaybooksCatalogView and clean SomaSuggestionBar", () => {
     mockPush.mockClear();
   });
 
-  it("keeps SomaSuggestionBar focused on quick prompts without inline deliverable or playbook grids", () => {
+  it("keeps SomaSuggestionBar focused on quiet optional directions without inline deliverable or playbook grids", () => {
     const onSelect = vi.fn();
     render(<SomaSuggestionBar onSelect={onSelect} />);
 
-    expect(screen.getByText("Start with Soma")).toBeDefined();
+    expect(screen.getByText("Optional directions")).toBeDefined();
     expect(screen.getByTestId("soma-open-playbooks-link").getAttribute("href")).toBe("/playbooks");
     expect(screen.queryByTestId("deliverable-starter-0")).toBeNull();
     expect(screen.queryByTestId("orchestration-playbook-starter-0")).toBeNull();

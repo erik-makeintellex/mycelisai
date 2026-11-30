@@ -33,7 +33,7 @@ test.describe("V8 UI testing agentry product contract", () => {
         await expect(page.getByTestId("soma-intent-formation").getByText("Optional directions")).toBeVisible();
         await page.getByRole("button", { name: /Plan something/i }).click();
         await expect(page.getByPlaceholder(chatPlaceholder)).toHaveValue(
-            "Help me plan the next useful step and show what you understood.",
+            "Help me break my project idea into simple, practical steps.",
         );
 
         await sendWorkspaceMessage(page, "Summarize the current Workspace V8 design objectives.");

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { SomaHeader } from "@/components/soma/SomaHeader";
 import { useCortexStore } from "@/store/useCortexStore";
 
@@ -26,14 +26,18 @@ describe("SomaHeader", () => {
         expect(screen.getByText(/Soma cannot take requests/)).toBeDefined();
     });
 
-    it("shows a checking state before the first health check", () => {
+    it("shows a quiet checking pill before the first health check and reveals detail on click", () => {
         render(<SomaHeader />);
 
-        expect(screen.getByText(/Checking Core connection/)).toBeDefined();
+        expect(screen.getByText("Checking…")).toBeDefined();
+        expect(screen.queryByTestId("soma-operational-status-popover")).toBeNull();
+
+        fireEvent.click(screen.getByTestId("soma-operational-status-toggle"));
+        expect(screen.getByText(/Confirming Core reachability/)).toBeDefined();
         expect(screen.queryByText("Governed execution enabled")).toBeNull();
     });
 
-    it("shows Ready and governed execution once Core reports healthy services", () => {
+    it("shows a quiet Ready pill once Core is healthy and expands governed execution and context on click", () => {
         useCortexStore.setState({
             servicesStatusUpdatedAt: new Date().toISOString(),
             servicesStatus: [
@@ -46,7 +50,11 @@ describe("SomaHeader", () => {
         render(<SomaHeader organizationName="Northstar" />);
 
         expect(screen.getByText("Ready")).toBeDefined();
+        expect(screen.queryByTestId("soma-operational-status-popover")).toBeNull();
+
+        fireEvent.click(screen.getByTestId("soma-operational-status-toggle"));
+        expect(screen.getByTestId("soma-operational-status-popover")).toBeDefined();
         expect(screen.getByText("Governed execution enabled")).toBeDefined();
-        expect(screen.getByText("Ready to coordinate work for Northstar")).toBeDefined();
+        expect(screen.getByText("Northstar")).toBeDefined();
     });
 });

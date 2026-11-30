@@ -40,13 +40,10 @@ test.describe("V8 AI Organization entry flow - setup", () => {
 
         const starterCard = page.getByRole("button", { name: /Engineering Starter/i });
         await expect(starterCard).toBeVisible();
-        await expect(starterCard).toContainText("AI Organization starter");
+        await expect(starterCard).toContainText("Guided AI Organization for engineering work");
         await expect(starterCard).toContainText("Team Lead");
-        await expect(starterCard).toContainText("Advisors");
-        await expect(starterCard).toContainText("Departments");
-        await expect(starterCard).toContainText("Specialists");
-        await expect(starterCard).toContainText("AI Engine Settings");
-        await expect(starterCard).toContainText("Memory & Continuity");
+        await expect(starterCard).toContainText("1 Dept");
+        await expect(starterCard).toContainText("2 Specialists");
         await expect(page.getByText("Hidden until Advanced mode")).toBeVisible();
         await expect(page.getByText("Learn about AI Organizations")).toBeVisible();
         await expect(page.getByText("Inception")).toHaveCount(0);
