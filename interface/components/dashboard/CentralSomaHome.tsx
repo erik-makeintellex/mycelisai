@@ -23,6 +23,7 @@ export default function CentralSomaHome({
     const selectTeam = useCortexStore((s) => s.selectTeam);
     const teamsDetail = useCortexStore((s) => s.teamsDetail);
     const assistantName = useCortexStore((s) => s.assistantName);
+    const advancedMode = useCortexStore((s) => s.advancedMode);
     const resolvedSearchParams = requestedTeamIdPromise ? use(requestedTeamIdPromise) : undefined;
     const requestedTeamIdValue = resolvedSearchParams?.team_id;
     const requestedTeamId = Array.isArray(requestedTeamIdValue)
@@ -91,7 +92,7 @@ export default function CentralSomaHome({
                 activeMode={focusedTeam ? `Focused team: ${focusedTeam.name}` : null}
             />
 
-            <CentralActivityStream />
+            {advancedMode ? <CentralActivityStream /> : null}
         </section>
     );
 }

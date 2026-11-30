@@ -41,7 +41,7 @@ export function SomaHeader({
     ? "Soma cannot take requests until the Core API is reachable."
     : organizationName
       ? `${reachability === "online" ? "Ready to coordinate" : "Coordinating"} work for ${organizationName}`
-      : "Create or resume an AI Organization with Soma";
+      : "Describe what you want to accomplish — Soma clarifies intent and brings together the capabilities needed.";
   const statusLabel = status ?? STATUS_COPY[reachability];
   const posture = reachability === "online" ? governancePosture : POSTURE_COPY[reachability];
 

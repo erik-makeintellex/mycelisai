@@ -37,7 +37,9 @@ The product must not open as a raw assistant shell. First-run creates or explore
 
 ### 3.2 Progressive disclosure rule
 
-Default UI shows organization identity, Soma, purpose, starter path, Team Lead support, recent activity, memory/continuity, and safe guided settings. Advanced UI may reveal inheritance, provider policy, templates, capability posture, and runtime details.
+The user is not responsible for translating their intentions into the operational language of the system. Soma is responsible for developing a shared understanding of those intentions and manifesting the appropriate capabilities, expertise, organization, and execution necessary to realize them. The interface reveals complexity as it becomes meaningful, rather than demanding that the user understand complexity before they can begin. See [Product Intent](../../INTENT.md).
+
+Default UI opens directly into a calm Soma conversation and reveals organization identity, purpose, Team Lead support, recent activity, memory/continuity, and safe guided settings as they become meaningful or via left-nav windows. Advanced UI may reveal inheritance, provider policy, templates, capability posture, and runtime details.
 
 ### 3.3 Two explicit UX and control layers
 

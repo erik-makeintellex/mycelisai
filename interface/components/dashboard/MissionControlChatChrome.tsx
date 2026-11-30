@@ -150,7 +150,7 @@ export function MissionControlChatHeader({
                         </span>
                         {simpleMode ? (
                             <span className="text-[11px] text-cortex-text-muted">
-                                Work with {assistantName} on plans, governed changes, reusable context, and delivery decisions.
+                                Share what you want to accomplish — {assistantName} handles the rest.
                             </span>
                         ) : null}
                     </div>

@@ -54,6 +54,7 @@ export default function MissionControlChat({
     const fetchCouncilMembers = useCortexStore((s) => s.fetchCouncilMembers);
     const selectedTeamId = useCortexStore((s) => s.selectedTeamId);
     const teamsDetail = useCortexStore((s) => s.teamsDetail);
+    const advancedMode = useCortexStore((s) => s.advancedMode);
 
     const [input, setInput] = useState("");
     const [broadcastMode, setBroadcastMode] = useState(false);
@@ -136,15 +137,19 @@ export default function MissionControlChat({
         fetchCouncilMembers().then(() => setFetchedMembers(true));
     };
 
+    const showContextHeader = showAdvancedRouting || advancedMode || Boolean(currentTeam) || Boolean(directTarget) || broadcastMode;
+
     return (
         <div className="flex h-full min-h-0 flex-col overflow-x-hidden" data-testid="mission-chat">
-            <WorkspaceContextHeader
-                assistantName={assistantName}
-                currentTeamName={currentTeam?.name}
-                agentCount={currentTeam?.agents?.length ?? 0}
-                directTarget={directTarget}
-                broadcastMode={showAdvancedRouting && broadcastMode}
-            />
+            {showContextHeader ? (
+                <WorkspaceContextHeader
+                    assistantName={assistantName}
+                    currentTeamName={currentTeam?.name}
+                    agentCount={currentTeam?.agents?.length ?? 0}
+                    directTarget={directTarget}
+                    broadcastMode={showAdvancedRouting && broadcastMode}
+                />
+            ) : null}
             <MissionControlChatHeader
                 assistantName={assistantName}
                 broadcastMode={broadcastMode}

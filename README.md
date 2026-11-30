@@ -5,6 +5,7 @@ Mycelis is an AI Organization platform for creating, operating, and evolving gov
 This README is the development-swarm inception document. It points to current authority, defines the command and documentation contracts, and avoids duplicating the deeper architecture specs.
 
 Canonical ownership:
+- `INTENT.md`: product North Star and progressive-disclosure intent contract
 - `README.md`: inception, navigation, and repo-wide working rules
 - `architecture/v8-2.md`: active V8.2/B2+ production target
 - `docs/architecture-library/V8_1_LIVING_ORGANIZATION_ARCHITECTURE.md`: V8.1 compatibility baseline
@@ -110,7 +111,9 @@ Status changes in planning/state docs must use the canonical markers: `REQUIRED`
 
 ## Default And Advanced Surfaces
 
-Default surfaces should read as product workflows, not raw system internals:
+Default surfaces should read as product workflows, not raw system internals (see [Product Intent](INTENT.md)):
+- The user is not responsible for translating their intentions into the operational language of the system; Soma develops shared understanding and manifests the needed capabilities, expertise, organization, and execution.
+- The interface reveals complexity as it becomes meaningful, rather than demanding that the user understand complexity before they can begin.
 - Soma is the primary counterpart.
 - Dashboard and organization workspaces share the same Soma operating surface.
 - Intent suggestions live inside Soma, not as competing panels or separate front doors.

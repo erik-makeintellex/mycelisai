@@ -25,6 +25,7 @@ describe("CentralSomaHome", () => {
     beforeEach(() => {
         useCortexStore.setState({
             assistantName: "Soma",
+            advancedMode: false,
             teamsDetail: [],
             streamLogs: [],
             fetchTeamsDetail: vi.fn().mockResolvedValue(undefined),
@@ -33,16 +34,18 @@ describe("CentralSomaHome", () => {
         });
     });
 
-    it("renders the central Soma chat and the live interaction stream on the front page", () => {
-        render(<CentralSomaHome />);
+    it("keeps the central Soma front page clean in default mode and reveals the live stream in advanced mode", () => {
+        const { rerender } = render(<CentralSomaHome />);
 
         expect(screen.getByTestId("soma-operating-surface")).toBeDefined();
         expect(screen.getByText("What do you want Soma to do?")).toBeDefined();
-        expect(screen.getByText("Soma just did this")).toBeDefined();
-        expect(screen.getByText("Evidence of Soma's work")).toBeDefined();
-        expect(screen.getByText("Live team interaction stream")).toBeDefined();
+        expect(screen.queryByText("Live team interaction stream")).toBeNull();
         expect(screen.getByRole("link", { name: /Return to Northstar Labs/i }).getAttribute("href")).toBe("/organizations/org-1");
         expect(screen.queryByRole("link", { name: /Review Soma context model/i })).toBeNull();
+
+        useCortexStore.setState({ advancedMode: true });
+        rerender(<CentralSomaHome />);
+        expect(screen.getByText("Live team interaction stream")).toBeDefined();
     }, 15000);
 
     it("opens the AI Organization setup details from the quick action", () => {

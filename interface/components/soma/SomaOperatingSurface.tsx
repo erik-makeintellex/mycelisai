@@ -26,7 +26,12 @@ export function SomaOperatingSurface({
   suggestions?: readonly SomaSuggestion[];
 }) {
   const missionChat = useCortexStore((state) => state.missionChat);
+  const advancedMode = useCortexStore((state) => state.advancedMode);
   const evidence = evidenceItems ?? defaultEvidence;
+  const hasConversation = missionChat.length > 0;
+  const hasOrganizationContext = Boolean(organizationId);
+  const showCausalSummary = hasConversation || hasOrganizationContext || advancedMode;
+  const showEvidencePanel = hasOrganizationContext || advancedMode || Boolean(evidenceItems);
 
   return (
     <section
@@ -51,8 +56,8 @@ export function SomaOperatingSurface({
             suggestions={suggestions}
           />
         </div>
-        <SomaCausalSummary messages={missionChat} />
-        <SomaEvidencePanel items={evidence} />
+        {showCausalSummary ? <SomaCausalSummary messages={missionChat} /> : null}
+        {showEvidencePanel ? <SomaEvidencePanel items={evidence} /> : null}
       </div>
     </section>
   );

@@ -5,8 +5,20 @@ test.skip(({ browserName }) => browserName !== "chromium", "Operator-First UX ce
 test.describe("V8 Operator-First UX Upgrade Certification", () => {
     test.describe.configure({ mode: "serial" });
 
-    test("renders WorkspaceContextHeader and dynamic Soma prompt placeholder on /dashboard", async ({ page }) => {
+    test("keeps /dashboard clean by default and progressively reveals WorkspaceContextHeader in Advanced Mode", async ({ page }) => {
+        await page.addInitScript(() => {
+            window.localStorage.setItem("mycelis-advanced-mode", "false");
+        });
         await page.goto("/dashboard?fresh=1", { waitUntil: "domcontentloaded" });
+
+        const promptInput = page.getByPlaceholder(/Describe the outcome you need from Soma/i);
+        await expect(promptInput).toBeVisible();
+        await expect(page.getByTestId("workspace-context-header")).toHaveCount(0);
+        await expect(page.getByTestId("soma-causal-summary")).toHaveCount(0);
+        await expect(page.getByTestId("central-activity-stream")).toHaveCount(0);
+
+        await page.getByRole("button", { name: /Advanced: Off/i }).click();
+
         const header = page.getByTestId("workspace-context-header");
         await expect(header).toBeVisible();
         await expect(header).toContainText("[Soma Executive Workspace]");
@@ -14,9 +26,7 @@ test.describe("V8 Operator-First UX Upgrade Certification", () => {
         await expect(page.getByTestId("workspace-header-status-btn")).toBeVisible();
         await expect(page.getByTestId("workspace-header-deployments-link")).toBeVisible();
         await expect(page.getByTestId("workspace-header-resources-link")).toBeVisible();
-
-        const promptInput = page.getByPlaceholder(/Describe the outcome you need from Soma/i);
-        await expect(promptInput).toBeVisible();
+        await expect(page.getByTestId("central-activity-stream")).toBeVisible();
     });
 
     test("renders Durable Files & Deliverables operator view on /resources when advancedMode is off and switches to Advanced Resources", async ({ page }) => {
