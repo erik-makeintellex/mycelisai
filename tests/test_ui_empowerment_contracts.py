@@ -48,7 +48,7 @@ def test_soma_suggestion_bar_defines_three_progressive_engagement_tiers() -> Non
     assert "export const DEFAULT_SOMA_SUGGESTIONS" in catalog
     assert "export const POPULAR_DELIVERABLE_STARTERS" in catalog
     assert "export const ORCHESTRATION_PLAYBOOK_STARTERS" in catalog
-    assert "Start with Soma" in suggestion_bar
+    assert "Optional directions" in suggestion_bar
     assert 'data-testid="soma-open-playbooks-link"' in suggestion_bar
     assert "deliverable-starter-" not in suggestion_bar
     assert "orchestration-playbook-starter-" not in suggestion_bar
@@ -246,9 +246,10 @@ def test_instant_proposal_fast_path_and_stackable_work_queue_are_wired() -> None
     intent_input = (REPO_ROOT / "interface" / "components" / "soma" / "SomaIntentInput.tsx").read_text(encoding="utf-8")
     assert 'data-testid="soma-queue-prompt-btn"' in intent_input
     chat_ui = (REPO_ROOT / "interface" / "components" / "dashboard" / "MissionControlChat.tsx").read_text(encoding="utf-8")
-    assert 'data-testid="soma-queued-prompts-tray"' in chat_ui
-    assert 'data-testid="soma-queue-run-next-btn"' in chat_ui
-    assert "Stacked Work Queue for" in chat_ui
+    chat_views = (REPO_ROOT / "interface" / "components" / "dashboard" / "MissionControlChatViews.tsx").read_text(encoding="utf-8")
+    assert 'data-testid="soma-queued-prompts-tray"' in chat_views
+    assert 'data-testid="soma-queue-run-next-btn"' in chat_views
+    assert "Stacked Work Queue for" in chat_views
     assert "disabled={false}" in chat_ui
     exec_slice = (REPO_ROOT / "interface" / "store" / "cortexStoreProposalExecutionSlice.ts").read_text(encoding="utf-8")
     assert "dispatchNextQueuedPrompt" in exec_slice

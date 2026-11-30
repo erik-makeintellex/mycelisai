@@ -37,13 +37,20 @@ describe('MissionControlChat UI states', () => {
         expect(screen.getByPlaceholderText(/Ask Soma/i)).toBeDefined();
     });
 
-    it('keeps the message history in the bounded scroll region', async () => {
+    it('keeps the message history in the bounded scroll region during active conversation', async () => {
+        useCortexStore.setState({
+            missionChat: [
+                { role: 'user', content: 'Outline our Q3 priorities' },
+                { role: 'council', content: 'Here are the key options to consider.', source_node: 'admin' },
+            ],
+        });
         render(<MissionControlChat simpleMode />);
         await settleMissionControlChat();
 
         expect(screen.getByTestId('mission-chat').className).toContain('min-h-0');
         expect(screen.getByTestId('soma-conversation-thread').className).toContain('min-h-0');
         expect(screen.getByTestId('soma-conversation-thread').className).toContain('overflow-y-auto');
+        expect(screen.getByTestId('soma-contextual-activity')).toBeDefined();
     });
 
     it('shows a selected team placeholder in simple Soma mode', async () => {
@@ -132,11 +139,14 @@ describe('MissionControlChat UI states', () => {
         expect(screen.getByText(/Tell Soma what you want to plan, review, create, or execute/i)).toBeDefined();
     });
 
-    it('turns starter prompts into clickable guided actions in simple mode', async () => {
+    it('turns optional contextual directions beneath the central composer into clickable prompts', async () => {
         render(<MissionControlChat simpleMode />);
         await settleMissionControlChat();
 
-        expect(screen.getByText('Start with Soma')).toBeDefined();
+        expect(screen.getByTestId('soma-intent-formation')).toBeDefined();
+        expect(screen.getByRole('heading', { name: 'What do you want to accomplish?' })).toBeDefined();
+        expect(screen.getByText('Optional directions')).toBeDefined();
+        expect(screen.queryByTestId('soma-queue-prompt-btn')).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: /Research something.*Look up options/i }));
         expect(screen.getByDisplayValue('Research this topic and give me a simple summary of the best options.')).toBeDefined();
     });

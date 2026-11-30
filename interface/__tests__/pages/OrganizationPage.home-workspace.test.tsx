@@ -36,8 +36,7 @@ describe("OrganizationPage home workspace slices", () => {
         expect(screen.getAllByText(/Team Lead for Northstar Labs/i).length).toBeGreaterThan(0);
         expect(screen.getByText("Inspect the current organization")).toBeDefined();
         expect(screen.getByTestId("soma-operating-surface")).toBeDefined();
-        expect(screen.getByRole("heading", { name: "What do you want Soma to do?" })).toBeDefined();
-        expect(screen.getByText("Soma just did this")).toBeDefined();
+        expect(screen.getByRole("heading", { name: "What do you want to accomplish?" })).toBeDefined();
         expect(screen.getByText("Evidence of Soma's work")).toBeDefined();
         expect(screen.getByRole("link", { name: /Activity/i }).getAttribute("href")).toBe("/activity");
         expect(screen.getByRole("link", { name: /Learning and context/i }).getAttribute("href")).toBe("/memory");

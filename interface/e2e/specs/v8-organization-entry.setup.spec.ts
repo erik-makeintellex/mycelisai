@@ -17,14 +17,12 @@ test.describe("V8 AI Organization entry flow - setup", () => {
         await page.goto("/dashboard");
         await page.waitForLoadState("domcontentloaded");
 
-        await expect(page.getByRole("heading", { name: /What do you want .* to do\?/i })).toBeVisible();
-        await expect(page.getByText("Start with Soma")).toBeVisible();
-        await expect(page.getByRole("button", { name: "Create or open AI Organizations" })).toBeVisible();
-        await page.getByRole("button", { name: "Create or open AI Organizations" }).click();
+        await expect(page.getByRole("heading", { name: "What do you want to accomplish?" })).toBeVisible();
+        await expect(page.getByText("Optional directions")).toBeVisible();
+        await openOrganizationSetup(page);
         await expect(page.getByText("AI Organization Setup", { exact: true })).toBeVisible();
         await expect(page.getByRole("button", { name: "Explore Templates" })).toBeVisible();
         await expect(page.getByRole("button", { name: "Start Empty", exact: true })).toBeVisible();
-        await expect(page.getByText("Soma is the default place to begin.")).toBeVisible();
         await expect(page.getByText("Mission Control")).toHaveCount(0);
         await expect(page.getByText("New Chat")).toHaveCount(0);
         await expectNoForbiddenCopy(page);

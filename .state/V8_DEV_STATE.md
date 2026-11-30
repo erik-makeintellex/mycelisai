@@ -1,7 +1,7 @@
 # Mycelis V8 - Development State
 > Navigation: [Project README](../README.md) | [Docs Home](../docs/README.md)
 
-> Updated: 2026-11-27
+> Updated: 2026-11-29
 > Canonical state file for active V8 grading and delivery tracking
 > References: `README.md`, `architecture/v8-2.md`, `docs/architecture-library/ARCHITECTURE_LIBRARY_INDEX.md`, `docs/architecture-library/TARGET_DELIVERABLE_V7.md`, `docs/architecture-library/mycelis_soma_updated_prd_v8_3_current_state_convergence.md` (`MYC-RC-000` candidate), `docs/architecture-library/MYC_RC_003_PROOF_ENVELOPE_DELIVERY_PLAN.md`, `docs/architecture-library/MYC_RC_004_DELIVERY_EXPERIENCE_PLAN.md`, `docs/architecture-library/V8_RUNTIME_CONTRACTS.md`, `docs/architecture-library/V8_CONFIG_AND_BOOTSTRAP_MODEL.md`, `docs/architecture-library/V8_1_LIVING_ORGANIZATION_ARCHITECTURE.md`, `.state/V7_DEV_STATE.md` (legacy migration input)
 
@@ -48,6 +48,14 @@ Following the read-only project intake (`.agents/reviews/2026-11-27-intake.md`),
    - Added database-backed `meta.workspace_epoch` on `GET /api/v1/services/status` (`core/internal/server/services.go`) and automatic browser `localStorage` reconciliation (`reconcileWorkspaceEpoch` in `interface/store/cortexStorePersistence.ts`, `cortexStoreGovernanceSystemSlice.ts`, `lastOrganization.ts`) so fresh/reset environments automatically clear stale cached chat, sessions, and recent-organization pointers on page load.
    - Streamlined the Soma conversation window (`interface/components/soma/SomaSuggestionBar.tsx`, `somaCatalog.ts`) to keep only compact quick-start prompt pills inside chat, and moved Deliverable Starters + Orchestration & Council Playbooks into a dedicated `/playbooks` window (`interface/app/(app)/playbooks/page.tsx`, `PlaybooksCatalogView.tsx`) navigable directly from `ZoneA_Rail` (`nav-playbooks`) with 1-click `/dashboard?prompt=...` launch prefill.
    - Codified the product North Star in root `INTENT.md` (linked from `README.md`, `architecture/v8-2.md`, `V8_UI_API_AND_OPERATOR_EXPERIENCE_CONTRACT.md`) and enforced progressive disclosure on `/dashboard` (`SomaOperatingSurface.tsx`, `CentralSomaHome.tsx`, `MissionControlChat.tsx`, `SomaHeader.tsx`, `MissionControlChatChrome.tsx`) so default mode opens directly to a clean Soma conversation without idle causal summaries, premature Evidence cards, `[Executive Workspace] | Standing Council` chrome, or telemetry streams until meaningful or `Advanced: On`.
+7. `COMPLETE` **Three-State Adaptive Executive Workspace & Quiet Workspace Chrome (2026-11-29):**
+   - Codified the three workspace states (`Intent formation`, `Collaborative understanding`, `Governed manifestation`) and emergent-organization principle (*"The organization becomes a consequence of purpose, rather than a prerequisite for expressing it."*) in `INTENT.md`, `architecture/v8-2.md`, and `V8_UI_API_AND_OPERATOR_EXPERIENCE_CONTRACT.md`.
+   - Implemented `deriveSomaWorkspaceState` + `extractManifestationSnapshot` (`interface/components/soma/workspaceState.ts`) driving all three adaptive states inside `SomaOperatingSurface.tsx` + `MissionControlChat.tsx` + `MissionControlChatViews.tsx`:
+     - **State 1 (`Intent formation`):** Quiet centered canvas with `What do you want to accomplish?`, large central directive composer (`SomaIntentInput.tsx` `variant="hero"`), whisper-quiet optional directions beneath (`SomaSuggestionBar.tsx`), and no `+ Queue` button on initial entry.
+     - **State 2 (`Collaborative understanding`):** Smoothly docked bottom composer with contextual inline activity (`SomaInlineActivity.tsx`) inside the conversation thread instead of a detached bottom `"Soma just did this"` card.
+     - **State 3 (`Governed manifestation`):** Automatic responsive 2-column executive split (`SomaManifestationPanel.tsx`) exposing active approvals/decisions, teams & consulted expertise, execution progress/runs, and verified deliverables while conversation stays live, with collapsible focus toggle and on-demand `+ Queue` when concurrent execution becomes relevant.
+   - Added persistent organizational context selector (`OrganizationContextSelector.tsx` with on-demand organization setup modal, removing upfront `"Create or open AI Organizations"` buttons and bottom dashboard accordion), quiet expandable operational status (`SomaHeader.tsx`, `WorkspaceContextHeader.tsx`), and collapsible `Builder & Admin` rail section (`ZoneA_Rail.tsx`).
+   - Verified with unit (`SomaThreeStateWorkspace.test.tsx`, `ZoneA_Rail.test.tsx`), contract (`test_intent_progressive_disclosure_contract.py`), Playwright E2E (`soma-three-state-workspace.spec.ts`, `v8-operator-first-ux.spec.ts`), and live Chromium browser walkthrough against `mother-brain`.
 
 ## Reboot & Client-Update Checkpoint (2026-11-03)
 

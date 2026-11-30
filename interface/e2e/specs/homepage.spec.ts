@@ -8,7 +8,7 @@ test.describe('Templated homepage', () => {
 
         await page.getByRole('link', { name: /Start with Soma/i }).first().click();
         await expect(page).toHaveURL(/\/dashboard$/);
-        await expect(page.getByRole('heading', { name: /What do you want Soma to do/i })).toBeVisible();
+        await expect(page.getByRole('heading', { name: /What do you want to accomplish/i })).toBeVisible();
     });
 
     test('custom homepage links render without breaking routing', async ({ page }) => {

@@ -13,6 +13,9 @@ test.describe("V8 Operator-First UX Upgrade Certification", () => {
 
         const promptInput = page.getByPlaceholder(/Describe the outcome you need from Soma/i);
         await expect(promptInput).toBeVisible();
+        await expect(page.getByRole("heading", { name: "What do you want to accomplish?" })).toBeVisible();
+        await expect(page.getByTestId("soma-central-composer")).toBeVisible();
+        await expect(page.getByTestId("soma-queue-prompt-btn")).toHaveCount(0);
         await expect(page.getByTestId("workspace-context-header")).toHaveCount(0);
         await expect(page.getByTestId("soma-causal-summary")).toHaveCount(0);
         await expect(page.getByTestId("central-activity-stream")).toHaveCount(0);
@@ -21,8 +24,8 @@ test.describe("V8 Operator-First UX Upgrade Certification", () => {
 
         const header = page.getByTestId("workspace-context-header");
         await expect(header).toBeVisible();
-        await expect(header).toContainText("[Soma Executive Workspace]");
-        await expect(header).toContainText("Standing Council Active");
+        await expect(header).toContainText("Soma Workspace");
+        await expect(header).toContainText("Operational");
         await expect(page.getByTestId("workspace-header-status-btn")).toBeVisible();
         await expect(page.getByTestId("workspace-header-deployments-link")).toBeVisible();
         await expect(page.getByTestId("workspace-header-resources-link")).toBeVisible();

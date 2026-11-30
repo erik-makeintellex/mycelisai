@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Network, Settings, Home, FolderCog, Brain, Activity, Eye, EyeOff, BookOpen, Building2, Users, Radio, Boxes, Workflow, Zap, Compass } from 'lucide-react';
+import {
+    Network, Settings, Home, FolderCog, Brain, Activity, Eye, EyeOff, BookOpen,
+    Building2, Users, Radio, Boxes, Workflow, Zap, Compass, ChevronDown, ChevronRight, SlidersHorizontal,
+} from 'lucide-react';
 import { readLastOrganization, subscribeLastOrganizationChange } from '@/lib/lastOrganization';
 import { useCortexStore } from '@/store/useCortexStore';
 
@@ -15,6 +18,7 @@ export function ZoneA() {
     const setStatusDrawerOpen = useCortexStore((s) => s.setStatusDrawerOpen);
     const [isHydrated, setIsHydrated] = useState(false);
     const [lastOrganization, setLastOrganization] = useState<{ id: string; name: string } | null>(null);
+    const [builderExpanded, setBuilderExpanded] = useState(false);
 
     useEffect(() => {
         const syncLastOrganization = () => {
@@ -29,6 +33,12 @@ export function ZoneA() {
     }, [pathname]);
 
     const effectiveAdvancedMode = isHydrated ? advancedMode : false;
+
+    useEffect(() => {
+        if (!isHydrated) return;
+        setBuilderExpanded(effectiveAdvancedMode);
+    }, [effectiveAdvancedMode, isHydrated]);
+
     const currentOrganizationHref = lastOrganization ? `/organizations/${lastOrganization.id}` : null;
     const isCurrentOrganizationRoute =
         !!currentOrganizationHref &&
@@ -60,9 +70,11 @@ export function ZoneA() {
         { href: '/docs', icon: BookOpen, label: 'Docs', description: 'Reference', testId: 'nav-docs' },
     ];
 
+    const isBuilderRoute = advancedNav.some((item) => pathname === item.href || pathname?.startsWith(item.href + '/') === true);
+    const showBuilderItems = builderExpanded || isBuilderRoute;
+
     return (
         <div className="w-16 md:w-64 bg-cortex-surface text-cortex-text-main flex flex-col border-r border-cortex-border z-50 flex-shrink-0 transition-all duration-300">
-            {/* 1. Identity / Logo → Home */}
             <Link href="/" className="h-14 flex items-center justify-center md:justify-start md:px-4 border-b border-cortex-border hover:bg-cortex-bg/50 transition-colors">
                 <div className="w-8 h-8 bg-cortex-primary rounded-lg flex items-center justify-center shadow-[0_4px_14px_0_rgba(75,78,109,0.28)]">
                     <Network className="w-5 h-5 text-cortex-bg" />
@@ -72,7 +84,6 @@ export function ZoneA() {
                 </span>
             </Link>
 
-            {/* 2. Soma-primary Operator Navigation */}
             <div className="flex-1 flex flex-col py-4 gap-1 px-2 overflow-y-auto">
                 {primaryNav.map((item) => (
                     <NavItem
@@ -87,26 +98,44 @@ export function ZoneA() {
                         onClick={item.href === currentOrganizationHref ? () => router.push(item.href) : undefined}
                     />
                 ))}
-                {effectiveAdvancedMode && (
-                    <div className="mt-3 pt-2 border-t border-cortex-border/60 space-y-1">
-                        <div className="hidden px-2 py-1 text-[10px] font-mono uppercase tracking-[0.22em] text-cortex-text-muted/70 md:block">
-                            Advanced / Builder
+
+                <div className="mt-3 pt-2 border-t border-cortex-border/60 space-y-1" data-testid="nav-builder-workspace">
+                    <button
+                        type="button"
+                        data-testid="nav-builder-workspace-toggle"
+                        aria-expanded={showBuilderItems}
+                        onClick={() => setBuilderExpanded((prev) => !prev)}
+                        className="flex w-full items-center justify-center md:justify-between rounded-lg px-2 py-2 text-cortex-text-muted transition-colors hover:bg-cortex-bg hover:text-cortex-text-main"
+                        title={showBuilderItems ? 'Collapse Builder & Administration' : 'Expand Builder & Administration'}
+                    >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                            <SlidersHorizontal className="w-4 h-4 flex-shrink-0" />
+                            <span className="hidden md:block truncate text-[11px] font-mono uppercase tracking-[0.16em]">
+                                Builder &amp; Admin
+                            </span>
+                        </span>
+                        <span className="hidden md:block">
+                            {showBuilderItems ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                        </span>
+                    </button>
+
+                    {showBuilderItems ? (
+                        <div className="space-y-1" data-testid="nav-builder-workspace-links">
+                            {advancedNav.map((item) => (
+                                <NavItem
+                                    key={item.href}
+                                    href={item.href}
+                                    icon={item.icon}
+                                    label={item.label}
+                                    description={item.description}
+                                    testId={item.testId}
+                                />
+                            ))}
                         </div>
-                        {advancedNav.map((item) => (
-                            <NavItem
-                                key={item.href}
-                                href={item.href}
-                                icon={item.icon}
-                                label={item.label}
-                                description={item.description}
-                                testId={item.testId}
-                            />
-                        ))}
-                    </div>
-                )}
+                    ) : null}
+                </div>
             </div>
 
-            {/* 3. Footer: Advanced Toggle + Status + Settings */}
             <div className="p-2 border-t border-cortex-border space-y-1">
                 <button
                     onClick={toggleAdvancedMode}

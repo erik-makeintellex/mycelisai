@@ -1,14 +1,19 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import WorkspaceContextHeader from "@/components/dashboard/WorkspaceContextHeader";
 import { somaPlaceholder } from "@/components/dashboard/missionControlChatUi";
 
 describe("WorkspaceContextHeader & Contextual Placeholders", () => {
-    it("frames the default Soma Executive Workspace with Standing Council Active", () => {
+    it("renders quiet expandable operational status for the default Soma workspace", () => {
         render(<WorkspaceContextHeader assistantName="Soma" />);
 
-        expect(screen.getByText("[Soma Executive Workspace]")).toBeDefined();
-        expect(screen.getByText("Standing Council Active")).toBeDefined();
+        expect(screen.getByText("Soma Workspace")).toBeDefined();
+        const toggle = screen.getByTestId("workspace-context-status-toggle");
+        expect(toggle.textContent).toContain("Operational");
+        expect(screen.queryByTestId("workspace-context-status-detail")).toBeNull();
+
+        fireEvent.click(toggle);
+        expect(screen.getByTestId("workspace-context-status-detail").textContent).toContain("Standing council");
     });
 
     it("frames a focused team workspace with active agent count", () => {
@@ -20,7 +25,7 @@ describe("WorkspaceContextHeader & Contextual Placeholders", () => {
             />,
         );
 
-        expect(screen.getByText("[Launch Strategy Workspace]")).toBeDefined();
+        expect(screen.getByText("Launch Strategy Workspace")).toBeDefined();
         expect(screen.getByText("4 Agents Active")).toBeDefined();
     });
 

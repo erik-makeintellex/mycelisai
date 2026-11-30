@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 // Mock next/navigation with a configurable pathname
 const mockPathname = vi.fn(() => '/dashboard');
@@ -135,6 +135,24 @@ describe('ZoneA_Rail (V8.2 Operator vs. Builder Navigation)', () => {
         const { container } = render(<ZoneA />);
         expect(container.querySelector('a[href="/automations"]')).not.toBeNull();
         expect(container.querySelector('a[href="/runs"]')).not.toBeNull();
+    });
+
+    it('allows collapsing and expanding the Builder & Admin workspace via its section toggle', () => {
+        mockAdvancedMode.mockReturnValue(false);
+        render(<ZoneA />);
+
+        const toggle = screen.getByTestId('nav-builder-workspace-toggle');
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        expect(screen.queryByTestId('nav-builder-workspace-links')).toBeNull();
+
+        fireEvent.click(toggle);
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        expect(screen.getByTestId('nav-builder-workspace-links')).toBeDefined();
+        expect(screen.getByText('Activity History')).toBeDefined();
+
+        fireEvent.click(toggle);
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        expect(screen.queryByTestId('nav-builder-workspace-links')).toBeNull();
     });
 
     it('renders Advanced toggle button', () => {

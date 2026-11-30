@@ -1,23 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Brain, Megaphone } from "lucide-react";
 import { useCortexStore } from "@/store/useCortexStore";
+import { SomaInlineActivity } from "@/components/soma/SomaInlineActivity";
 import { SomaIntentInput } from "@/components/soma/SomaIntentInput";
-import {
-    DEFAULT_SOMA_SUGGESTIONS,
-    type SomaSuggestion,
-} from "@/components/soma/SomaSuggestionBar";
+import { DEFAULT_SOMA_SUGGESTIONS, type SomaSuggestion } from "@/components/soma/SomaSuggestionBar";
+import type { SomaWorkspaceState } from "@/components/soma/workspaceState";
 import CouncilCallErrorCard from "./CouncilCallErrorCard";
-import {
-    BroadcastModeIndicator,
-    MissionControlEmptyState,
-    SomaOfflineGuide,
-} from "./MissionControlChatStates";
-import {
-    MissionControlChatHeader,
-    SomaActivityIndicator,
-} from "./MissionControlChatChrome";
+import { BroadcastModeIndicator, MissionControlEmptyState, SomaOfflineGuide } from "./MissionControlChatStates";
+import { MissionControlChatHeader } from "./MissionControlChatChrome";
+import { ChatLoadingRow, IntentFormationCanvas, QueuedPromptsTray } from "./MissionControlChatViews";
 import MissionControlMessageBubble from "./MissionControlMessageBubble";
 import { MissionControlAdvancedInput } from "./MissionControlAdvancedInput";
 import OrchestrationInspector from "./OrchestrationInspector";
@@ -28,11 +20,15 @@ export default function MissionControlChat({
     simpleMode = false,
     autoFocus = false,
     organizationId,
+    organizationName,
+    workspaceState,
     suggestions = DEFAULT_SOMA_SUGGESTIONS,
 }: {
     simpleMode?: boolean;
     autoFocus?: boolean;
     organizationId?: string;
+    organizationName?: string | null;
+    workspaceState?: SomaWorkspaceState;
     suggestions?: readonly SomaSuggestion[];
 }) {
     const missionChat = useCortexStore((s) => s.missionChat);
@@ -60,7 +56,7 @@ export default function MissionControlChat({
     const [broadcastMode, setBroadcastMode] = useState(false);
     const [fetchedMembers, setFetchedMembers] = useState(false);
     const [directTarget, setDirectTarget] = useState<string | null>(null);
-    const inputRef = useRef<HTMLInputElement>(null);
+    const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const showAdvancedRouting = !simpleMode;
     const currentTeam = selectedTeamId
@@ -81,26 +77,14 @@ export default function MissionControlChat({
         }
     }, [setCouncilTarget]);
 
+    useEffect(() => { setMissionChatScope(organizationId ?? null); }, [organizationId, setMissionChatScope]);
+    useEffect(() => { setDirectTarget(councilTarget === "admin" ? null : councilTarget); }, [councilTarget]);
     useEffect(() => {
-        setMissionChatScope(organizationId ?? null);
-    }, [organizationId, setMissionChatScope]);
-
-    useEffect(() => {
-        setDirectTarget(councilTarget === "admin" ? null : councilTarget);
-    }, [councilTarget]);
-
-    useEffect(() => {
-        if (!showAdvancedRouting) {
-            setFetchedMembers(false);
-            return;
-        }
+        if (!showAdvancedRouting) { setFetchedMembers(false); return; }
         fetchCouncilMembers().then(() => setFetchedMembers(true));
     }, [fetchCouncilMembers, showAdvancedRouting]);
-
     useEffect(() => {
-        if (scrollRef.current) {
-            scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-        }
+        if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }, [missionChat.length]);
 
     const retryLastMessage = () => {
@@ -111,33 +95,29 @@ export default function MissionControlChat({
 
     const handleSubmit = () => {
         if (!input.trim()) return;
-        const trimmed = input.trim();
         const trimmedStart = input.trimStart();
         const isBroadcast = showAdvancedRouting && (broadcastMode || trimmedStart.startsWith("/all "));
-        const content = isBroadcast && trimmedStart.startsWith("/all ")
-            ? trimmedStart.slice(5).trim()
-            : trimmed;
-
+        const content = isBroadcast && trimmedStart.startsWith("/all ") ? trimmedStart.slice(5).trim() : input.trim();
         if (!content) return;
-        if (isBroadcast) {
-            broadcastToSwarm(content);
-        } else {
-            sendMissionChat(content);
-        }
+        if (isBroadcast) broadcastToSwarm(content); else sendMissionChat(content);
         setInput("");
     };
 
-    const applyStarterPrompt = (prompt: string) => {
-        setInput(prompt);
-        inputRef.current?.focus();
-    };
-
-    const retryCouncilMembers = () => {
-        setFetchedMembers(false);
-        fetchCouncilMembers().then(() => setFetchedMembers(true));
-    };
+    const applyStarterPrompt = (prompt: string) => { setInput(prompt); inputRef.current?.focus(); };
+    const retryCouncilMembers = () => { setFetchedMembers(false); fetchCouncilMembers().then(() => setFetchedMembers(true)); };
+    const handleQueue = () => { if (input.trim()) { enqueueChatPrompt(input.trim()); setInput(""); } };
 
     const showContextHeader = showAdvancedRouting || advancedMode || Boolean(currentTeam) || Boolean(directTarget) || broadcastMode;
+    const isIntentFormation = simpleMode && missionChat.length === 0 && !isLoading && !missionChatFailure;
+    const showQueueAction = isLoading || queuedChatPrompts.length > 0 || workspaceState === "governed_manifestation";
+    const placeholder = somaPlaceholder({
+        assistantName,
+        broadcastMode,
+        currentTeamName: currentTeam?.name,
+        directTarget,
+        showAdvancedRouting,
+        simpleMode,
+    });
 
     return (
         <div className="flex h-full min-h-0 flex-col overflow-x-hidden" data-testid="mission-chat">
@@ -150,140 +130,141 @@ export default function MissionControlChat({
                     broadcastMode={showAdvancedRouting && broadcastMode}
                 />
             ) : null}
-            <MissionControlChatHeader
-                assistantName={assistantName}
-                broadcastMode={broadcastMode}
-                clearMissionChat={clearMissionChat}
-                councilMembers={councilMembers}
-                directTarget={directTarget}
-                isLoading={isLoading}
-                messageCount={missionChat.length}
-                setBroadcastMode={setBroadcastMode}
-                setCouncilTarget={setCouncilTarget}
-                setDirectTarget={setDirectTarget}
-                showAdvancedRouting={showAdvancedRouting}
-                simpleMode={simpleMode}
-            />
+
+            {!isIntentFormation ? (
+                <MissionControlChatHeader
+                    assistantName={assistantName}
+                    broadcastMode={broadcastMode}
+                    clearMissionChat={clearMissionChat}
+                    councilMembers={councilMembers}
+                    directTarget={directTarget}
+                    isLoading={isLoading}
+                    messageCount={missionChat.length}
+                    setBroadcastMode={setBroadcastMode}
+                    setCouncilTarget={setCouncilTarget}
+                    setDirectTarget={setDirectTarget}
+                    showAdvancedRouting={showAdvancedRouting}
+                    simpleMode={simpleMode}
+                />
+            ) : null}
 
             {showAdvancedRouting && broadcastMode && <BroadcastModeIndicator />}
 
-            <div
-                ref={scrollRef}
-                data-testid="soma-conversation-thread"
-                className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overflow-x-hidden px-3 py-3 scrollbar-thin scrollbar-thumb-cortex-border"
-            >
-                {missionChatFailure && (
-                    <CouncilCallErrorCard
-                        failure={missionChatFailure}
-                        onRetry={retryLastMessage}
-                        onSwitchToSoma={() => {
-                            setDirectTarget(null);
-                            setCouncilTarget("admin");
-                            retryLastMessage();
-                        }}
-                        onContinueWithSoma={() => {
-                            setDirectTarget(null);
-                            setCouncilTarget("admin");
-                        }}
-                    />
-                )}
+            {isIntentFormation ? (
+                <IntentFormationCanvas
+                    assistantName={assistantName}
+                    organizationName={organizationName}
+                    input={input}
+                    isLoading={isLoading}
+                    queuedCount={queuedChatPrompts.length}
+                    autoFocus={autoFocus}
+                    placeholder={placeholder}
+                    inputRef={inputRef}
+                    suggestions={activeSuggestions}
+                    onChange={setInput}
+                    onSubmit={handleSubmit}
+                    onQueue={handleQueue}
+                    onSelectSuggestion={applyStarterPrompt}
+                />
+            ) : (
+                <>
+                    <div
+                        ref={scrollRef}
+                        data-testid="soma-conversation-thread"
+                        className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overflow-x-hidden px-4 py-4 scrollbar-thin scrollbar-thumb-cortex-border"
+                    >
+                        {missionChatFailure && (
+                            <CouncilCallErrorCard
+                                failure={missionChatFailure}
+                                onRetry={retryLastMessage}
+                                onSwitchToSoma={() => {
+                                    setDirectTarget(null);
+                                    setCouncilTarget("admin");
+                                    retryLastMessage();
+                                }}
+                                onContinueWithSoma={() => {
+                                    setDirectTarget(null);
+                                    setCouncilTarget("admin");
+                                }}
+                            />
+                        )}
 
-                {missionChat.length === 0 ? (
-                    showAdvancedRouting && fetchedMembers && councilMembers.length === 0 ? (
-                        <SomaOfflineGuide assistantName={assistantName} onRetry={retryCouncilMembers} />
-                    ) : (
-                        <MissionControlEmptyState
-                            assistantName={assistantName}
-                            broadcastMode={broadcastMode}
-                            currentTeamName={currentTeam?.name}
-                            directTarget={directTarget}
-                            onStarterPrompt={applyStarterPrompt}
-                            showAdvancedRouting={showAdvancedRouting}
-                            simpleMode={simpleMode}
-                            suggestions={activeSuggestions}
-                        />
-                    )
-                ) : (
-                    missionChat.map((msg, i) => <MissionControlMessageBubble key={i} msg={msg} simpleMode={simpleMode} />)
-                )}
-
-                {isLoading && (
-                    <div className="flex gap-2 justify-start">
-                        <div
-                            className={`w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 ${
-                                showAdvancedRouting && isBroadcasting
-                                    ? "bg-cortex-warning/10 border border-cortex-warning/20"
-                                    : "bg-cortex-primary/10 border border-cortex-primary/20"
-                            }`}
-                        >
-                            {showAdvancedRouting && isBroadcasting ? (
-                                <Megaphone className="w-3.5 h-3.5 text-cortex-warning animate-pulse" />
+                        {missionChat.length === 0 ? (
+                            showAdvancedRouting && fetchedMembers && councilMembers.length === 0 ? (
+                                <SomaOfflineGuide assistantName={assistantName} onRetry={retryCouncilMembers} />
                             ) : (
-                                <Brain className="w-3.5 h-3.5 text-cortex-primary animate-pulse" />
-                            )}
-                        </div>
-                        <div
-                            className={`rounded-lg ${
-                                showAdvancedRouting && isBroadcasting
-                                    ? "bg-cortex-warning/5 border border-cortex-warning/20"
-                                    : "bg-cortex-primary/5 border border-cortex-primary/20"
-                            }`}
-                        >
-                            <SomaActivityIndicator isBroadcasting={isBroadcasting} assistantName={assistantName} />
-                        </div>
-                    </div>
-                )}
-            </div>
+                                <MissionControlEmptyState
+                                    assistantName={assistantName}
+                                    broadcastMode={broadcastMode}
+                                    currentTeamName={currentTeam?.name}
+                                    directTarget={directTarget}
+                                    onStarterPrompt={applyStarterPrompt}
+                                    showAdvancedRouting={showAdvancedRouting}
+                                    simpleMode={simpleMode}
+                                    suggestions={activeSuggestions}
+                                />
+                            )
+                        ) : (
+                            <>
+                                {missionChat.map((msg, i) => (
+                                    <MissionControlMessageBubble key={i} msg={msg} simpleMode={simpleMode} />
+                                ))}
+                                {simpleMode ? (
+                                    <SomaInlineActivity
+                                        messages={missionChat}
+                                        teams={currentTeam ? [currentTeam.name] : [assistantName]}
+                                    />
+                                ) : null}
+                            </>
+                        )}
 
-            <div className="px-3 py-2 border-t border-cortex-border flex-shrink-0 space-y-2">
-                {queuedChatPrompts.length > 0 && (
-                    <div data-testid="soma-queued-prompts-tray" className="rounded-lg border border-cortex-primary/30 bg-cortex-primary/10 px-2.5 py-1.5 text-xs">
-                        <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider text-cortex-primary">
-                            <span>Stacked Work Queue for {assistantName} ({queuedChatPrompts.length})</span>
-                            <div className="flex items-center gap-2">
-                                <span className="text-cortex-text-muted">Auto-dispatches next</span>
-                                <button type="button" data-testid="soma-queue-run-next-btn" onClick={dispatchNextQueuedPrompt} disabled={isLoading} className="rounded border border-cortex-primary/40 bg-cortex-primary/15 px-1.5 py-0.5 text-[10px] font-mono text-cortex-primary hover:bg-cortex-primary/25 disabled:opacity-50">
-                                    Run Next
-                                </button>
-                            </div>
-                        </div>
-                        <div className="mt-1 flex flex-wrap gap-1.5">
-                            {queuedChatPrompts.map((queued, idx) => (
-                                <span key={`${idx}-${queued}`} className="inline-flex items-center gap-1.5 rounded border border-cortex-border bg-cortex-bg px-2 py-0.5 text-[11px] text-cortex-text-main">
-                                    <span className="font-mono text-[10px] text-cortex-primary">#{idx + 1}</span>
-                                    <span className="max-w-[260px] truncate">{queued}</span>
-                                    <button type="button" onClick={() => removeQueuedChatPrompt(idx)} className="text-[10px] font-mono text-cortex-text-muted hover:text-cortex-danger" title="Remove from queue">&times;</button>
-                                </span>
-                            ))}
-                        </div>
+                        {isLoading ? (
+                            <ChatLoadingRow
+                                showAdvancedRouting={showAdvancedRouting}
+                                isBroadcasting={isBroadcasting}
+                                assistantName={assistantName}
+                            />
+                        ) : null}
                     </div>
-                )}
-                {simpleMode ? (
-                    <SomaIntentInput
-                        value={input}
-                        onChange={setInput}
-                        onSubmit={handleSubmit}
-                        onQueue={() => { if (input.trim()) { enqueueChatPrompt(input.trim()); setInput(""); } }}
-                        inputRef={inputRef}
-                        autoFocus={autoFocus}
-                        loading={isLoading}
-                        disabled={false}
-                        placeholder={somaPlaceholder({ assistantName, broadcastMode, currentTeamName: currentTeam?.name, directTarget, showAdvancedRouting, simpleMode })}
-                    />
-                ) : (
-                    <MissionControlAdvancedInput
-                        value={input}
-                        onChange={setInput}
-                        onSubmit={handleSubmit}
-                        onQueue={() => { if (input.trim()) { enqueueChatPrompt(input.trim()); setInput(""); } }}
-                        inputRef={inputRef}
-                        autoFocus={autoFocus}
-                        isLoading={isLoading}
-                        broadcastMode={broadcastMode}
-                        placeholder={somaPlaceholder({ assistantName, broadcastMode, currentTeamName: currentTeam?.name, directTarget, showAdvancedRouting, simpleMode })}
-                    />
-                )}
-            </div>
+
+                    <div className="px-4 py-3 border-t border-cortex-border/70 flex-shrink-0 space-y-2">
+                        <QueuedPromptsTray
+                            assistantName={assistantName}
+                            queuedChatPrompts={queuedChatPrompts}
+                            isLoading={isLoading}
+                            onDispatchNext={dispatchNextQueuedPrompt}
+                            onRemove={removeQueuedChatPrompt}
+                        />
+                        {simpleMode ? (
+                            <SomaIntentInput
+                                variant="docked"
+                                value={input}
+                                onChange={setInput}
+                                onSubmit={handleSubmit}
+                                onQueue={handleQueue}
+                                showQueueAction={showQueueAction}
+                                inputRef={inputRef}
+                                autoFocus={autoFocus}
+                                loading={isLoading}
+                                disabled={false}
+                                placeholder={placeholder}
+                            />
+                        ) : (
+                            <MissionControlAdvancedInput
+                                value={input}
+                                onChange={setInput}
+                                onSubmit={handleSubmit}
+                                onQueue={handleQueue}
+                                inputRef={inputRef as React.RefObject<HTMLInputElement | null>}
+                                autoFocus={autoFocus}
+                                isLoading={isLoading}
+                                broadcastMode={broadcastMode}
+                                placeholder={placeholder}
+                            />
+                        )}
+                    </div>
+                </>
+            )}
 
             {showAdvancedRouting ? <OrchestrationInspector /> : null}
         </div>

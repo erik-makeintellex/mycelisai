@@ -33,28 +33,12 @@ export async function openOrganizationSetup(page: Page) {
         return;
     }
 
-    const setupTrigger = page.getByRole("button", { name: "Create or open AI Organizations" });
-    await expect(setupTrigger).toBeVisible();
-    await setupTrigger.click();
-    if (await startEmptyButton.isVisible().catch(() => false)) {
-        return;
-    }
-    await setupTrigger.evaluate((element) => {
-        (element as HTMLButtonElement).click();
-    });
-    if (await startEmptyButton.isVisible().catch(() => false)) {
-        return;
-    }
-    await page.evaluate(() => {
-        const details = document.getElementById("dashboard-organization-setup");
-        if (!(details instanceof HTMLDetailsElement)) {
-            return;
-        }
-        details.open = true;
-        if (typeof details.scrollIntoView === "function") {
-            details.scrollIntoView({ block: "start" });
-        }
-    });
+    const contextTrigger = page.getByTestId("organization-context-trigger");
+    await expect(contextTrigger).toBeVisible();
+    await contextTrigger.click();
+    const createBtn = page.getByTestId("org-selector-create-btn");
+    await expect(createBtn).toBeVisible();
+    await createBtn.click();
     await expect(startEmptyButton).toBeVisible();
 }
 

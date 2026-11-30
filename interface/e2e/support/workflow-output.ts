@@ -115,7 +115,7 @@ export async function installWorkflowOutputShell(page: Page) {
 export async function openOrganization(page: Page) {
     await gotoWithColdStartRetry(page, `/organizations/${organizationId}`);
     await page.getByPlaceholder(chatPlaceholder).waitFor({ timeout: 20_000 });
-    await expect(page.getByRole("heading", { name: "What do you want Soma to do?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What do you want to accomplish?" })).toBeVisible();
 }
 
 export async function openAdvancedTeamDesign(page: Page) {

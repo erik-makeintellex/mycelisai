@@ -1,12 +1,18 @@
 "use client";
 
-import { Activity, CheckSquare, ListChecks, Wrench } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Activity, CheckSquare, ListChecks, PanelRightClose, PanelRightOpen, Wrench } from "lucide-react";
 import MissionControlChat from "@/components/dashboard/MissionControlChat";
 import { useCortexStore } from "@/store/useCortexStore";
-import { SomaCausalSummary } from "./SomaCausalSummary";
 import { SomaEvidencePanel, type SomaEvidenceItem } from "./SomaEvidencePanel";
 import { SomaHeader } from "./SomaHeader";
+import { SomaManifestationPanel } from "./SomaManifestationPanel";
 import { DEFAULT_SOMA_SUGGESTIONS, type SomaSuggestion } from "./SomaSuggestionBar";
+import {
+  deriveSomaWorkspaceState,
+  extractManifestationSnapshot,
+  type FocusedTeamSummary,
+} from "./workspaceState";
 
 export function SomaOperatingSurface({
   organizationId,
@@ -14,6 +20,8 @@ export function SomaOperatingSurface({
   activeMode,
   governancePosture,
   headerActions,
+  contextSelector,
+  focusedTeam,
   evidenceItems,
   suggestions = DEFAULT_SOMA_SUGGESTIONS,
 }: {
@@ -22,41 +30,112 @@ export function SomaOperatingSurface({
   activeMode?: string | null;
   governancePosture?: string;
   headerActions?: React.ReactNode;
+  contextSelector?: React.ReactNode;
+  focusedTeam?: FocusedTeamSummary | null;
   evidenceItems?: SomaEvidenceItem[];
   suggestions?: readonly SomaSuggestion[];
 }) {
   const missionChat = useCortexStore((state) => state.missionChat);
+  const isMissionChatting = useCortexStore((state) => state.isMissionChatting);
+  const isBroadcasting = useCortexStore((state) => state.isBroadcasting);
+  const activeRunId = useCortexStore((state) => state.activeRunId);
   const advancedMode = useCortexStore((state) => state.advancedMode);
+  const [manifestationCollapsed, setManifestationCollapsed] = useState(false);
+
   const evidence = evidenceItems ?? defaultEvidence;
-  const hasConversation = missionChat.length > 0;
-  const hasOrganizationContext = Boolean(organizationId);
-  const showCausalSummary = hasConversation || hasOrganizationContext || advancedMode;
-  const showEvidencePanel = hasOrganizationContext || advancedMode || Boolean(evidenceItems);
+  const workspaceState = useMemo(
+    () =>
+      deriveSomaWorkspaceState({
+        messages: missionChat,
+        isLoading: isMissionChatting || isBroadcasting,
+        hasFocusedTeam: Boolean(focusedTeam),
+        activeRunId,
+      }),
+    [missionChat, isMissionChatting, isBroadcasting, focusedTeam, activeRunId],
+  );
+
+  const manifestationSnapshot = useMemo(
+    () => extractManifestationSnapshot({ messages: missionChat, focusedTeam }),
+    [missionChat, focusedTeam],
+  );
+
+  const isManifesting = workspaceState === "governed_manifestation";
+  const showManifestationPane = isManifesting && !manifestationCollapsed;
+  const showEvidencePanel = Boolean(organizationId) || advancedMode || Boolean(evidenceItems);
+
+  const manifestationToggle = isManifesting ? (
+    <button
+      type="button"
+      data-testid="soma-manifestation-toggle"
+      onClick={() => setManifestationCollapsed((prev) => !prev)}
+      className="inline-flex items-center gap-1.5 rounded-full border border-cortex-border/80 bg-cortex-bg/80 px-3 py-1.5 text-xs font-medium text-cortex-text-muted transition-colors hover:border-cortex-primary/35 hover:text-cortex-text-main"
+    >
+      {manifestationCollapsed ? (
+        <>
+          <PanelRightOpen className="h-3.5 w-3.5 text-cortex-primary" />
+          <span>Show workspace</span>
+        </>
+      ) : (
+        <>
+          <PanelRightClose className="h-3.5 w-3.5 text-cortex-primary" />
+          <span>Focus conversation</span>
+        </>
+      )}
+    </button>
+  ) : null;
 
   return (
     <section
-      className="overflow-hidden rounded-3xl border border-cortex-border bg-cortex-surface shadow-[0_18px_40px_rgba(148,163,184,0.16)]"
+      className="overflow-hidden rounded-3xl border border-cortex-border/80 bg-cortex-surface shadow-[0_18px_40px_rgba(148,163,184,0.14)]"
       data-testid="soma-operating-surface"
+      data-workspace-state={workspaceState}
     >
       <SomaHeader
         organizationName={organizationName}
         activeMode={activeMode}
         governancePosture={governancePosture}
         quickActions={headerActions}
+        contextSelector={contextSelector}
+        manifestationToggle={manifestationToggle}
+        workspaceState={workspaceState}
       />
-      <div className="space-y-4 p-5">
+
+      <div className="space-y-4 p-4 sm:p-5">
         <div
-          data-testid="central-soma-chat-frame"
-          className="h-[72vh] min-h-[560px] max-h-[760px] overflow-hidden rounded-3xl border border-cortex-border bg-cortex-bg"
+          className={
+            showManifestationPane
+              ? "grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(340px,0.85fr)]"
+              : "block"
+          }
         >
-          <MissionControlChat
-            simpleMode
-            autoFocus
-            organizationId={organizationId}
-            suggestions={suggestions}
-          />
+          <div
+            data-testid="central-soma-chat-frame"
+            className={`overflow-hidden rounded-2xl ${
+              workspaceState === "intent_formation"
+                ? "min-h-[68vh] bg-cortex-bg/40"
+                : "h-[74vh] min-h-[560px] max-h-[780px] border border-cortex-border bg-cortex-bg"
+            }`}
+          >
+            <MissionControlChat
+              simpleMode
+              autoFocus
+              organizationId={organizationId}
+              organizationName={organizationName}
+              workspaceState={workspaceState}
+              suggestions={suggestions}
+            />
+          </div>
+
+          {showManifestationPane ? (
+            <div className="h-[74vh] min-h-[560px] max-h-[780px]">
+              <SomaManifestationPanel
+                snapshot={manifestationSnapshot}
+                organizationName={organizationName}
+              />
+            </div>
+          ) : null}
         </div>
-        {showCausalSummary ? <SomaCausalSummary messages={missionChat} /> : null}
+
         {showEvidencePanel ? <SomaEvidencePanel items={evidence} /> : null}
       </div>
     </section>

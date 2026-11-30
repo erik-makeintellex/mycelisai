@@ -39,7 +39,7 @@ The product must not open as a raw assistant shell. First-run creates or explore
 
 The user is not responsible for translating their intentions into the operational language of the system. Soma is responsible for developing a shared understanding of those intentions and manifesting the appropriate capabilities, expertise, organization, and execution necessary to realize them. The interface reveals complexity as it becomes meaningful, rather than demanding that the user understand complexity before they can begin. See [Product Intent](../../INTENT.md).
 
-Default UI opens directly into a calm Soma conversation and reveals organization identity, purpose, Team Lead support, recent activity, memory/continuity, and safe guided settings as they become meaningful or via left-nav windows. Advanced UI may reveal inheritance, provider policy, templates, capability posture, and runtime details.
+The default Soma workspace adapts across three states: **Intent formation** (centered directive composer with optional contextual guidance), **Collaborative understanding** (conversation-first with inline contextual activity), and **Governed manifestation** (expanded workspace revealing active agents, teams, approvals, progress, and artifacts alongside conversation). The organization becomes a consequence of purpose rather than a prerequisite for expressing it, with a persistent organizational context selector and collapsible builder/administration navigation available on demand.
 
 ### 3.3 Two explicit UX and control layers
 
