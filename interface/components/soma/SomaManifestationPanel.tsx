@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  Building2,
   CheckCircle2,
   ExternalLink,
   FileCheck2,
@@ -19,7 +20,7 @@ export function SomaManifestationPanel({
   snapshot: ManifestationSnapshot;
   organizationName?: string | null;
 }) {
-  const { proposals, teams, runs, artifacts } = snapshot;
+  const { organizations, proposals, teams, runs, artifacts } = snapshot;
 
   return (
     <aside
@@ -46,6 +47,34 @@ export function SomaManifestationPanel({
           Files
         </Link>
       </div>
+
+      {organizations.length > 0 ? (
+        <section data-testid="manifestation-organizations-section" className="space-y-2">
+          <SectionHeading icon={<Building2 className="h-3.5 w-3.5 text-cortex-primary" />} label="Formed Organizations" count={organizations.length} />
+          <div className="space-y-2">
+            {organizations.map((org) => (
+              <div
+                key={org.id}
+                className="rounded-xl border border-cortex-primary/30 bg-cortex-surface p-3 text-xs"
+              >
+                <p className="truncate font-semibold text-cortex-text-main">{org.name}</p>
+                {org.purpose ? (
+                  <p className="mt-0.5 line-clamp-2 text-[11px] text-cortex-text-muted">{org.purpose}</p>
+                ) : null}
+                <div className="mt-2.5 flex items-center justify-end">
+                  <Link
+                    href={org.href}
+                    className="inline-flex items-center gap-1 rounded-lg border border-cortex-primary/40 bg-cortex-primary/10 px-2.5 py-1 text-[11px] font-medium text-cortex-primary transition-colors hover:bg-cortex-primary/20"
+                  >
+                    Open organization
+                    <ExternalLink className="h-3 w-3" />
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {proposals.length > 0 ? (
         <section data-testid="manifestation-proposals-section" className="space-y-2">

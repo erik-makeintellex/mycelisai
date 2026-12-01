@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/mycelis/core/pkg/protocol"
@@ -126,6 +127,10 @@ func hasDeterministicFastPathPlan(latestRequest string, mutTools []string) ([]pr
 	if len(mutTools) == 0 {
 		return nil, false
 	}
+	if hasOrganizationFormationIntent(latestRequest) && slices.Contains(mutTools, "create_organization") {
+		planned := buildPlannedToolCalls(chatAgentResult{}, latestRequest, mutTools)
+		return planned, len(planned) > 0
+	}
 	if isCodexTaskBundleRequest(latestRequest) {
 		planned := buildPlannedToolCalls(chatAgentResult{}, latestRequest, mutTools)
 		return planned, len(planned) > 0
@@ -156,14 +161,22 @@ func buildFastPathProposalReplyText(display proposalDisplayContract) string {
 
 func buildPlannedToolCalls(agentResult chatAgentResult, latestRequest string, mutTools []string) []protocol.PlannedToolCall {
 	var planned []protocol.PlannedToolCall
+	hasCreateOrg := false
 	hasTeamTool := false
 	hasWriteFile := false
 	for _, tool := range mutTools {
 		switch tool {
+		case "create_organization":
+			hasCreateOrg = true
 		case "create_team", "generate_blueprint", "delegate":
 			hasTeamTool = true
 		case "write_file":
 			hasWriteFile = true
+		}
+	}
+	if hasCreateOrg {
+		if orgCall, ok := inferCreateOrganizationPlanCallFromRequest(latestRequest, agentResult.Text); ok {
+			planned = append(planned, orgCall)
 		}
 	}
 	if hasTeamTool {
@@ -199,6 +212,11 @@ func affectedResourcesForPlannedCalls(planned []protocol.PlannedToolCall) []stri
 	var resources []string
 	for _, call := range planned {
 		switch strings.TrimSpace(call.Name) {
+		case "create_organization":
+			if orgName := firstNonEmptyString(call.Arguments["name"], call.Arguments["organization_name"]); orgName != "" {
+				resources = append(resources, "organization:"+orgName)
+				continue
+			}
 		case "create_team":
 			if teamID := firstNonEmptyString(call.Arguments["team_id"], call.Arguments["name"]); teamID != "" {
 				resources = append(resources, "team:"+teamID)

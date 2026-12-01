@@ -56,3 +56,24 @@ def test_three_state_adaptive_workspace_and_quiet_chrome_contracts() -> None:
     rail = (REPO_ROOT / "interface" / "components" / "shell" / "ZoneA_Rail.tsx").read_text(encoding="utf-8")
     assert 'data-testid="nav-builder-workspace-toggle"' in rail
     assert "Builder &amp; Admin" in rail
+
+
+def test_emergent_organization_and_collaborative_understanding_contracts() -> None:
+    emergent_go = (REPO_ROOT / "core" / "internal" / "server" / "cognitive_emergent_org.go").read_text(encoding="utf-8")
+    assert "func isExploratoryUnderstandingRequest(" in emergent_go
+    assert "func hasOrganizationFormationIntent(" in emergent_go
+    assert "func (s *AdminServer) executeCreateOrganizationPlannedCall(" in emergent_go
+
+    cognitive_go = (REPO_ROOT / "core" / "internal" / "server" / "cognitive.go").read_text(encoding="utf-8")
+    assert '"create_organization":' in cognitive_go
+    assert "isExploratoryUnderstandingRequest(text)" in cognitive_go
+
+    confirm_go = (REPO_ROOT / "core" / "internal" / "server" / "templates_confirm_action.go").read_text(encoding="utf-8")
+    assert '"organization"' in confirm_go
+
+    panel = (REPO_ROOT / "interface" / "components" / "soma" / "SomaManifestationPanel.tsx").read_text(encoding="utf-8")
+    assert 'data-testid="manifestation-organizations-section"' in panel
+
+    exec_slice = (REPO_ROOT / "interface" / "store" / "cortexStoreProposalExecutionSlice.ts").read_text(encoding="utf-8")
+    assert "rememberLastOrganization" in exec_slice
+

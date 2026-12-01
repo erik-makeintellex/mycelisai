@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { mockFetch } from "../setup";
 import { useCortexStore } from "@/store/useCortexStore";
+import { readLastOrganization } from "@/lib/lastOrganization";
 import { SomaOperatingSurface } from "@/components/soma/SomaOperatingSurface";
 import { OrganizationContextSelector } from "@/components/soma/OrganizationContextSelector";
 
@@ -163,5 +164,101 @@ describe("Soma 3-State Executive Workspace", () => {
         expect(screen.queryByTestId("soma-manifestation-panel")).toBeNull();
         fireEvent.click(screen.getByTestId("soma-manifestation-toggle"));
         expect(screen.getByTestId("soma-manifestation-panel")).toBeDefined();
+    });
+
+    it("triggers State 3 manifestation and renders Formed Organizations section when a message includes formed_organization", () => {
+        useCortexStore.setState({
+            missionChat: [
+                { role: "user", content: "Create an AI Organization for our Q4 launch" },
+                {
+                    role: "system",
+                    content: "Formed AI Organization: Launch Guild",
+                    mode: "execution_result",
+                    formed_organization: {
+                        id: "org-launch-99",
+                        name: "Launch Guild",
+                        purpose: "Coordinate Q4 product launch deliverables",
+                        href: "/organizations/org-launch-99",
+                    },
+                },
+            ],
+        });
+
+        render(<SomaOperatingSurface />);
+
+        const surface = screen.getByTestId("soma-operating-surface");
+        expect(surface.getAttribute("data-workspace-state")).toBe("governed_manifestation");
+        expect(screen.getByTestId("soma-manifestation-panel")).toBeDefined();
+        expect(screen.getByTestId("manifestation-organizations-section")).toBeDefined();
+        expect(screen.getByText("Launch Guild")).toBeDefined();
+        expect(screen.getByText("Coordinate Q4 product launch deliverables")).toBeDefined();
+
+        const openLink = screen.getByRole("link", { name: /open organization/i });
+        expect(openLink.getAttribute("href")).toBe("/organizations/org-launch-99");
+    });
+
+    it("confirmProposal extracts formed organization, updates lastOrganization, and attaches formed_organization to chat", async () => {
+        useCortexStore.setState({
+            pendingProposal: {
+                intent: "create-organization",
+                teams: 0,
+                agents: 0,
+                tools: ["create_organization"],
+                risk_level: "medium",
+                confirm_token: "ct-org-1",
+                intent_proof_id: "ip-org-1",
+            },
+            activeConfirmToken: "ct-org-1",
+            missionChat: [{
+                role: "council",
+                content: "Ready to form Northstar AI.",
+                mode: "proposal",
+                proposal: {
+                    intent: "create-organization",
+                    teams: 0,
+                    agents: 0,
+                    tools: ["create_organization"],
+                    risk_level: "medium",
+                    confirm_token: "ct-org-1",
+                    intent_proof_id: "ip-org-1",
+                },
+                proposal_status: "active",
+            }],
+        });
+        mockFetch.mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({
+                ok: true,
+                data: {
+                    message: "Organization Northstar AI formed.",
+                    organization: {
+                        id: "org-northstar-1",
+                        name: "Northstar AI",
+                        purpose: "Autonomous product ops",
+                    },
+                },
+            }),
+        });
+
+        const result = await useCortexStore.getState().confirmProposal();
+
+        expect(result).toEqual({
+            ok: true,
+            runId: null,
+            formed_organization: {
+                id: "org-northstar-1",
+                name: "Northstar AI",
+                purpose: "Autonomous product ops",
+                href: "/organizations/org-northstar-1",
+            },
+        });
+        expect(readLastOrganization()).toEqual({ id: "org-northstar-1", name: "Northstar AI" });
+        const lastMsg = useCortexStore.getState().missionChat.at(-1);
+        expect(lastMsg?.formed_organization).toEqual({
+            id: "org-northstar-1",
+            name: "Northstar AI",
+            purpose: "Autonomous product ops",
+            href: "/organizations/org-northstar-1",
+        });
     });
 });

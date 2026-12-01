@@ -151,10 +151,18 @@ export interface ProposalData {
     nats_subjects?: string[];
 }
 
+export interface FormedOrganizationRef {
+    id: string;
+    name: string;
+    purpose?: string;
+    href: string;
+}
+
 export interface ConfirmProposalResult {
     ok: boolean;
     runId: string | null;
     error?: string;
+    formed_organization?: FormedOrganizationRef;
 }
 
 export interface BrainProvenance {
@@ -186,6 +194,7 @@ export interface ChatMessage {
     delivery_package?: DeliveryPackageSummary;
     output_refs?: OutputRef[];
     execution_summary?: ExecutionSummary;
+    formed_organization?: FormedOrganizationRef;
 }
 
 export interface CouncilMember {

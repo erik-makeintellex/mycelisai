@@ -46,7 +46,7 @@ func (s *AdminServer) HandleConfirmAction(w http.ResponseWriter, r *http.Request
 	}
 
 	auditUser := auditUserLabelFromRequest(r)
-	packageSummary, err := s.executePlannedToolCalls(r.Context(), tx, scope, auditUser, runID, proofID)
+	packageSummary, createdOrg, err := s.executePlannedToolCalls(r.Context(), tx, scope, auditUser, runID, proofID)
 	if err != nil {
 		s.respondConfirmActionFailure(w, tx, proofID, runID, auditUser, err)
 		return
@@ -87,6 +87,20 @@ func (s *AdminServer) HandleConfirmAction(w http.ResponseWriter, r *http.Request
 		data["output_refs"] = packageSummary.OutputRefs
 		data["execution_summary"] = executionSummaryFromPackageSummary(packageSummary)
 		s.logConfirmedRunConversationTurns(r.Context(), runID, proofID, scope, dp.Summary)
+	} else if createdOrg != nil {
+		orgMessage := fmt.Sprintf("AI Organization %q formed and ready to open.", createdOrg.Name)
+		data["message"] = orgMessage
+		data["output_refs"] = []protocol.OutputRef{
+			protocol.NormalizeOutputRef(protocol.OutputRef{
+				ID:          createdOrg.ID,
+				Kind:        "organization",
+				Label:       createdOrg.Name,
+				OpenURL:     "/organizations/" + createdOrg.ID,
+				SourceRunID: runID,
+				Status:      "verified",
+			}),
+		}
+		s.logConfirmedRunConversationTurns(r.Context(), runID, proofID, scope, orgMessage)
 	} else if nonPackageSummary := buildTeamWorkConfirmExecutionSummary(scope.PlannedToolCalls, "", "", runID, proofID); nonPackageSummary != nil {
 		data["message"] = nonPackageSummary.Summary
 		data["artifacts"] = nonPackageSummary.ArtifactRefs
@@ -98,6 +112,25 @@ func (s *AdminServer) HandleConfirmAction(w http.ResponseWriter, r *http.Request
 		s.logConfirmedRunConversationTurns(r.Context(), runID, proofID, scope, nonPackageSummary.Summary)
 	} else {
 		s.logConfirmedRunConversationTurns(r.Context(), runID, proofID, scope, "Approved execution completed.")
+	}
+	if createdOrg != nil {
+		data["organization"] = map[string]any{
+			"id":      createdOrg.ID,
+			"name":    createdOrg.Name,
+			"purpose": createdOrg.Purpose,
+			"href":    "/organizations/" + createdOrg.ID,
+		}
+		if packageSummary != nil {
+			orgRef := protocol.NormalizeOutputRef(protocol.OutputRef{
+				ID:          createdOrg.ID,
+				Kind:        "organization",
+				Label:       createdOrg.Name,
+				OpenURL:     "/organizations/" + createdOrg.ID,
+				SourceRunID: runID,
+				Status:      "verified",
+			})
+			data["output_refs"] = append(append([]protocol.OutputRef(nil), packageSummary.OutputRefs...), orgRef)
+		}
 	}
 	respondAPIJSON(w, http.StatusOK, protocol.NewAPISuccess(data))
 }

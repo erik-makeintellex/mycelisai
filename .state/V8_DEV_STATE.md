@@ -1,7 +1,7 @@
 # Mycelis V8 - Development State
 > Navigation: [Project README](../README.md) | [Docs Home](../docs/README.md)
 
-> Updated: 2026-11-29
+> Updated: 2026-11-30
 > Canonical state file for active V8 grading and delivery tracking
 > References: `README.md`, `architecture/v8-2.md`, `docs/architecture-library/ARCHITECTURE_LIBRARY_INDEX.md`, `docs/architecture-library/TARGET_DELIVERABLE_V7.md`, `docs/architecture-library/mycelis_soma_updated_prd_v8_3_current_state_convergence.md` (`MYC-RC-000` candidate), `docs/architecture-library/MYC_RC_003_PROOF_ENVELOPE_DELIVERY_PLAN.md`, `docs/architecture-library/MYC_RC_004_DELIVERY_EXPERIENCE_PLAN.md`, `docs/architecture-library/V8_RUNTIME_CONTRACTS.md`, `docs/architecture-library/V8_CONFIG_AND_BOOTSTRAP_MODEL.md`, `docs/architecture-library/V8_1_LIVING_ORGANIZATION_ARCHITECTURE.md`, `.state/V7_DEV_STATE.md` (legacy migration input)
 
@@ -56,6 +56,11 @@ Following the read-only project intake (`.agents/reviews/2026-11-27-intake.md`),
      - **State 3 (`Governed manifestation`):** Automatic responsive 2-column executive split (`SomaManifestationPanel.tsx`) exposing active approvals/decisions, teams & consulted expertise, execution progress/runs, and verified deliverables while conversation stays live, with collapsible focus toggle and on-demand `+ Queue` when concurrent execution becomes relevant.
    - Added persistent organizational context selector (`OrganizationContextSelector.tsx` with on-demand organization setup modal, removing upfront `"Create or open AI Organizations"` buttons and bottom dashboard accordion), quiet expandable operational status (`SomaHeader.tsx`, `WorkspaceContextHeader.tsx`), and collapsible `Builder & Admin` rail section (`ZoneA_Rail.tsx`).
    - Verified with unit (`SomaThreeStateWorkspace.test.tsx`, `ZoneA_Rail.test.tsx`), contract (`test_intent_progressive_disclosure_contract.py`), Playwright E2E (`soma-three-state-workspace.spec.ts`, `v8-operator-first-ux.spec.ts`), and live Chromium browser walkthrough against `mother-brain`.
+8. `COMPLETE` **Slice C — Backend Emergent Organization & Shared-Understanding Loop (2026-11-30):**
+   - Added `core/internal/server/cognitive_emergent_org.go` + `cognitive_emergent_org_test.go` and wired `cognitive.go`, `cognitive_tool_plan.go`, `cognitive_proposal_display.go`, `templates_execution.go`, and `templates_confirm_action.go`:
+     - Exploratory/clarification prompts (`isExploratoryUnderstandingRequest`) stay in State 2 (**Collaborative understanding**) with executive dialogue guidance rather than prematurely firing mutation proposals.
+     - Added first-class governed `create_organization` mutation handling so Soma can propose forming a persistent AI Organization (`Form AI Organization "<name>"`) and, upon operator confirmation via `POST /api/v1/intent/confirm-action`, persist it through `organizationStore()`, emit `ReviewLoopEventOrganizationCreated`, and return `data.organization` + verified `output_refs`.
+   - Wired frontend support across `cortexStoreTypesChat.ts`, `cortexStoreProposalExecutionSlice.ts`, `ProposedActionBlock.tsx`, `workspaceState.ts`, and `SomaManifestationPanel.tsx` so confirming an emergent organization updates the Persistent Organizational Context Selector (`rememberLastOrganization`) and surfaces a **Formed Organizations** card with 1-click navigation in State 3 (`Governed manifestation`).
 
 ## Reboot & Client-Update Checkpoint (2026-11-03)
 

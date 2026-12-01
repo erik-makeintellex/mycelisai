@@ -228,4 +228,25 @@ describe('ProposedActionBlock', () => {
         expect(screen.getByText(/planning/i)).toBeDefined();
         expect(screen.getByRole('button', { name: /^execute$/i })).toBeDefined();
     });
+
+    it('renders human-readable emergent organization wording for create_organization proposals', () => {
+        render(<ProposedActionBlock message={buildMessage({
+            proposal: {
+                ...buildMessage().proposal!,
+                intent: 'create-organization',
+                operator_summary: undefined,
+                expected_result: undefined,
+                affected_resources: undefined,
+                tools: ['create_organization'],
+                capability_ids: ['create_organization'],
+                approval_required: true,
+                approval_mode: 'required',
+            },
+        })} />);
+
+        expect(screen.getByText(/form a persistent ai organization\./i)).toBeDefined();
+        expect(screen.getByText(/this action creates a persistent ai organization, so soma needs your approval before forming it\./i)).toBeDefined();
+        expect(screen.getByText(/the new ai organization will be created and made available in your workspace context selector\./i)).toBeDefined();
+        expect(screen.getByText('AI Organization')).toBeDefined();
+    });
 });

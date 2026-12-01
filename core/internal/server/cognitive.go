@@ -11,6 +11,7 @@ import (
 // mutationTools are tools that trigger proposal mode when used in chat.
 // If an agent uses any of these, the response switches from answer → proposal.
 var mutationTools = map[string]bool{
+	"create_organization":        true,
 	"create_team":                true,
 	"generate_blueprint":         true,
 	"delegate":                   true,
@@ -63,7 +64,7 @@ func chatToolRisk(tools []string) string {
 		if t == "publish_signal" || t == "broadcast" {
 			return "high"
 		}
-		if t == "create_team" || t == "generate_blueprint" || t == "delegate" || t == "write_file" {
+		if t == "create_organization" || t == "create_team" || t == "generate_blueprint" || t == "delegate" || t == "write_file" {
 			return "medium"
 		}
 		if t == "promote_deployment_context" {
@@ -118,8 +119,11 @@ func requestContainsAny(lower string, needles []string) bool {
 
 func inferMutationToolsFromText(text string) []string {
 	lower := strings.ToLower(strings.TrimSpace(text))
-	if lower == "" {
+	if lower == "" || isExploratoryUnderstandingRequest(text) {
 		return nil
+	}
+	if hasOrganizationFormationIntent(text) {
+		return []string{"create_organization"}
 	}
 
 	var tools []string
@@ -127,14 +131,17 @@ func inferMutationToolsFromText(text string) []string {
 	if isCodexTaskBundleRequest(lower) {
 		tools = append(tools, "write_file")
 	}
-	if _, ok := inferUserDeliverableBundlePlanFromRequest(text); ok {
-		if !isMissionBlueprintBundleRequest(lower) {
-			if hasTeamCreationIntent(lower) {
-				return []string{"create_team", "write_file"}
+	isBroadcast := requestContainsAny(lower, []string{"broadcast", "announce to all", "fan out", "broadcast to"})
+	if !isBroadcast {
+		if _, ok := inferUserDeliverableBundlePlanFromRequest(text); ok {
+			if !isMissionBlueprintBundleRequest(lower) {
+				if hasTeamCreationIntent(lower) {
+					return []string{"create_team", "write_file"}
+				}
+				return []string{"write_file"}
 			}
-			return []string{"write_file"}
+			tools = append(tools, "write_file")
 		}
-		tools = append(tools, "write_file")
 	}
 
 	fileActions := []string{"create", "write", "update", "edit", "modify", "replace", "append", "save", "persist", "store", "generate", "draft", "build", "make", "produce"}
@@ -257,7 +264,7 @@ func normalizeChatRequestMessages(messages []chatRequestMessage) ([]chatRequestM
 	copy(normalized, messages)
 	if len(mutTools) == 0 {
 		normalized[idx].Content = directAnswerRoutePrefix + "\n" +
-			"Answer the latest request directly in well-formatted GitHub-Flavored Markdown (use bulleted or numbered lists, **bold** labels, and `##` headings when presenting multiple items or structured outputs). Do not call mutating tools, do not emit tool_call JSON, and do not route work unless the user explicitly asked to change something.\n\n" +
+			"Act as Soma, an executive intelligence in collaborative understanding: refine objectives, surface assumptions and tradeoffs, and ask concise clarifying questions when helpful. Format answers cleanly in GitHub-Flavored Markdown (lists, **bold** labels, `##` headings). When sustained multi-team scope emerges, you may suggest forming a persistent AI Organization or specialized team without requiring upfront workflow or org configuration. Do not call mutating tools, emit tool_call JSON, or route work unless explicitly asked.\n\n" +
 			"Original request:\n" + trimmed
 		return normalized, nil
 	}

@@ -9,6 +9,7 @@ import ProposedActionDetails from "./ProposedActionDetails";
 import { artifactDownloadHref } from "./missionControlChatHelpers";
 
 function fallbackOperatorSummary(proposal: ProposalData): string {
+    if (proposal.tools.includes("create_organization")) return "form a persistent AI Organization.";
     if (proposal.tools.includes("write_file")) return "create or update files in your workspace.";
     if (proposal.tools.includes("generate_blueprint")) return "prepare a durable blueprint artifact.";
     if (proposal.tools.includes("publish_signal") || proposal.tools.includes("broadcast")) {
@@ -21,6 +22,9 @@ function fallbackOperatorSummary(proposal: ProposalData): string {
 }
 
 function fallbackExpectedResult(proposal: ProposalData): string {
+    if (proposal.tools.includes("create_organization")) {
+        return "The new AI Organization will be created and made available in your workspace context selector.";
+    }
     if (proposal.tools.includes("write_file")) return "The requested file change will be created after approval.";
     if (proposal.tools.includes("generate_blueprint")) return "A saved blueprint artifact will be returned in this conversation.";
     if (proposal.tools.includes("publish_signal") || proposal.tools.includes("broadcast")) {
@@ -33,6 +37,7 @@ function fallbackExpectedResult(proposal: ProposalData): string {
 }
 
 function fallbackAffectedResources(proposal: ProposalData): string[] {
+    if (proposal.tools.includes("create_organization")) return ["AI Organization"];
     if (proposal.tools.includes("write_file")) return ["Workspace files"];
     if (proposal.tools.includes("generate_blueprint")) return ["Blueprint artifact"];
     if (proposal.tools.includes("publish_signal") || proposal.tools.includes("broadcast")) return ["Governed signal"];
@@ -42,6 +47,9 @@ function fallbackAffectedResources(proposal: ProposalData): string[] {
 
 function explainApprovalPosture(proposal: ProposalData, approvalRequired: boolean, approvalMode: string): string {
     if (approvalRequired) {
+        if (proposal.capability_ids?.includes("create_organization") || proposal.tools.includes("create_organization")) {
+            return "This action creates a persistent AI Organization, so Soma needs your approval before forming it.";
+        }
         if (proposal.capability_ids?.includes("write_file")) return "This action will change your workspace, so Soma needs your approval before running it.";
         if (proposal.external_data_use) return "This action may use external systems or data, so Soma needs your approval before running it.";
         if (proposal.approval_reason === "cost_threshold") return "This action may incur additional spend, so Soma needs your approval before running it.";

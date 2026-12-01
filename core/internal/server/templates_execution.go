@@ -135,9 +135,9 @@ func (s *AdminServer) markRunFailedTx(tx *sql.Tx, runID, proofID, reason string)
 	return err
 }
 
-func (s *AdminServer) executePlannedToolCalls(ctx context.Context, tx *sql.Tx, scope *protocol.ScopeValidation, auditUser, runID, proofID string) (*packageOutputSummary, error) {
+func (s *AdminServer) executePlannedToolCalls(ctx context.Context, tx *sql.Tx, scope *protocol.ScopeValidation, auditUser, runID, proofID string) (*packageOutputSummary, *OrganizationHomePayload, error) {
 	if scope == nil || len(scope.PlannedToolCalls) == 0 {
-		return nil, fmt.Errorf("no approved execution plan was stored for this proposal")
+		return nil, nil, fmt.Errorf("no approved execution plan was stored for this proposal")
 	}
 
 	registry := swarm.NewInternalToolRegistry(swarm.InternalToolDeps{
@@ -157,19 +157,29 @@ func (s *AdminServer) executePlannedToolCalls(ctx context.Context, tx *sql.Tx, s
 		PlanningOnly:  false,
 	})
 
+	var createdOrg *OrganizationHomePayload
 	prevRunID := runID
 	teamDepth := 0
 	for _, planned := range scope.PlannedToolCalls {
 		toolName := strings.TrimSpace(planned.Name)
 		if toolName == "" {
-			return nil, fmt.Errorf("approved execution plan contained an empty tool name")
+			return nil, nil, fmt.Errorf("approved execution plan contained an empty tool name")
+		}
+		if toolName == "create_organization" {
+			org, err := s.executeCreateOrganizationPlannedCall(ctx, planned)
+			if err != nil {
+				return nil, nil, err
+			}
+			createdOrg = &org
+			s.auditExecutedPlannedTool(planned, "create_organization", auditUser)
+			continue
 		}
 		serverID, resolvedToolName, err := executor.FindToolByName(toolCtx, toolName)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if _, err := executor.CallTool(toolCtx, serverID, resolvedToolName, planned.Arguments); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if resolvedToolName == "create_team" {
 			teamDepth++
@@ -180,10 +190,10 @@ func (s *AdminServer) executePlannedToolCalls(ctx context.Context, tx *sql.Tx, s
 
 	packageSummary, err := s.finalizeCodexTaskBundleTx(ctx, tx, scope.PlannedToolCalls, runID, proofID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return packageSummary, nil
+	return packageSummary, createdOrg, nil
 }
 
 func stringSliceFromAny(raw any) []string {
@@ -233,7 +243,7 @@ func recordPlannedTeamChildRunTx(tx *sql.Tx, proofID, parentRunID string, depth 
 }
 
 func (s *AdminServer) auditExecutedPlannedTool(planned protocol.PlannedToolCall, resolvedToolName, auditUser string) {
-	resource := firstNonEmptyString(planned.Arguments["path"], planned.Arguments["team_id"], planned.Arguments["subject"], planned.Arguments["channel"])
+	resource := firstNonEmptyString(planned.Arguments["path"], planned.Arguments["team_id"], planned.Arguments["name"], planned.Arguments["subject"], planned.Arguments["channel"])
 	capabilityID := capabilityForPlannedTool(resolvedToolName)
 	details := buildExecutionAuditDetailsForTool(planned, resolvedToolName)
 	_, _ = s.createAuditEvent(

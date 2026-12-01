@@ -1,4 +1,4 @@
-import type { ChatArtifactRef, ChatMessage, OutputRef, ProposalData } from "@/store/useCortexStore";
+import type { ChatArtifactRef, ChatMessage, FormedOrganizationRef, OutputRef, ProposalData } from "@/store/useCortexStore";
 
 export type SomaWorkspaceState =
   | "intent_formation"
@@ -36,6 +36,7 @@ export interface ManifestationArtifactItem {
 }
 
 export interface ManifestationSnapshot {
+  organizations: FormedOrganizationRef[];
   proposals: ManifestationProposalItem[];
   teams: ManifestationTeamItem[];
   runs: ManifestationRunItem[];
@@ -43,6 +44,7 @@ export interface ManifestationSnapshot {
 }
 
 export function messageHasManifestation(message: ChatMessage): boolean {
+  if (message.formed_organization) return true;
   if (message.proposal && message.proposal_status !== "cancelled") return true;
   if (message.delivery_package) return true;
   if (message.execution_summary) return true;
@@ -79,6 +81,7 @@ export function extractManifestationSnapshot({
   messages: ChatMessage[];
   focusedTeam?: FocusedTeamSummary | null;
 }): ManifestationSnapshot {
+  const organizationsMap = new Map<string, FormedOrganizationRef>();
   const proposals: ManifestationProposalItem[] = [];
   const teamsMap = new Map<string, ManifestationTeamItem>();
   const runsMap = new Map<string, ManifestationRunItem>();
@@ -94,6 +97,10 @@ export function extractManifestationSnapshot({
   }
 
   for (const msg of messages) {
+    if (msg.formed_organization && !organizationsMap.has(msg.formed_organization.id)) {
+      organizationsMap.set(msg.formed_organization.id, msg.formed_organization);
+    }
+
     if (msg.proposal && msg.proposal_status !== "cancelled") {
       proposals.push({
         id: msg.proposal.intent_proof_id || msg.proposal.confirm_token || msg.proposal.intent,
@@ -159,6 +166,7 @@ export function extractManifestationSnapshot({
   }
 
   return {
+    organizations: Array.from(organizationsMap.values()),
     proposals,
     teams: Array.from(teamsMap.values()),
     runs: Array.from(runsMap.values()),

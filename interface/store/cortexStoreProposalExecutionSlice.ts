@@ -4,12 +4,14 @@ import {
     updateProposalLifecycle,
 } from '@/store/cortexStoreChatWorkflow';
 import { buildMissionChatFailure } from '@/lib/missionChatFailure';
+import { rememberLastOrganization } from '@/lib/lastOrganization';
 import type {
     ChatArtifactRef,
     ChatMessage,
     ConfirmProposalResult,
     DeliveryPackageSummary,
     ExecutionSummary,
+    FormedOrganizationRef,
     OutputRef,
 } from '@/store/cortexStoreTypes';
 import type { CortexGet, CortexSet, CortexSlice } from '@/store/cortexStoreSliceTypes';
@@ -67,6 +69,27 @@ function extractOutputRefsFromConfirmResponse(raw: unknown): OutputRef[] {
     return Array.isArray(data?.output_refs) ? data.output_refs as OutputRef[] : [];
 }
 
+function extractFormedOrganizationFromConfirmResponse(raw: unknown): FormedOrganizationRef | undefined {
+    if (!raw || typeof raw !== 'object') {
+        return undefined;
+    }
+    const record = raw as Record<string, unknown>;
+    const data = record.data && typeof record.data === 'object' ? record.data as Record<string, unknown> : null;
+    const org = data?.organization;
+    if (!org || typeof org !== 'object') {
+        return undefined;
+    }
+    const candidate = org as Record<string, unknown>;
+    const id = trimToNonEmpty(candidate.id);
+    const name = trimToNonEmpty(candidate.name);
+    if (!id || !name) {
+        return undefined;
+    }
+    const purpose = trimToNonEmpty(candidate.purpose);
+    const href = trimToNonEmpty(candidate.href) ?? `/organizations/${id}`;
+    return purpose ? { id, name, purpose, href } : { id, name, href };
+}
+
 export function createCortexProposalExecutionSlice(
     set: CortexSet,
     get: CortexGet,
@@ -90,6 +113,13 @@ export function createCortexProposalExecutionSlice(
                 if (res.ok) {
                     const body = await res.json();
                     const runId = extractRunIdFromResponse(body);
+                    const formedOrganization = extractFormedOrganizationFromConfirmResponse(body);
+                    if (formedOrganization) {
+                        rememberLastOrganization({
+                            id: formedOrganization.id,
+                            name: formedOrganization.name,
+                        });
+                    }
                     const proofSummary = trimToNonEmpty(body?.data?.message)
                         ?? trimToNonEmpty(body?.message)
                         ?? trimToNonEmpty(body?.data?.summary)
@@ -101,12 +131,17 @@ export function createCortexProposalExecutionSlice(
                     const outputRefs = explicitOutputRefs.length > 0
                         ? explicitOutputRefs
                         : normalizeOutputRefs({ artifacts, deliveryPackage, executionSummary, runId });
-                    const lifecycle = runId ? 'executed' : 'confirmed_pending_execution';
+                    const hasExecutionOutcome = Boolean(runId || formedOrganization);
+                    const lifecycle = hasExecutionOutcome ? 'executed' : 'confirmed_pending_execution';
                     const systemMsg: ChatMessage = {
                         role: 'system',
-                        content: proofSummary ?? (runId ? 'Mission activated' : 'Proposal confirmed. Waiting for execution proof.'),
-                        mode: runId ? 'execution_result' : 'proposal',
+                        content: proofSummary
+                            ?? (formedOrganization
+                                ? `Formed AI Organization: ${formedOrganization.name}`
+                                : (runId ? 'Mission activated' : 'Proposal confirmed. Waiting for execution proof.')),
+                        mode: hasExecutionOutcome ? 'execution_result' : 'proposal',
                         run_id: runId ?? undefined,
+                        formed_organization: formedOrganization,
                         timestamp: new Date().toISOString(),
                     };
                     const packageMsg: ChatMessage | null = artifacts.length > 0 || deliveryPackage || outputRefs.length > 0
@@ -127,12 +162,12 @@ export function createCortexProposalExecutionSlice(
                         : null;
                     set((s) => ({
                         activeRunId: runId,
-                        activeMode: runId ? 'execution_result' : 'proposal',
+                        activeMode: hasExecutionOutcome ? 'execution_result' : 'proposal',
                         missionChatError: null,
                         missionChatFailure: null,
                         missionChat: [
                             ...updateProposalLifecycle(s.missionChat, pendingProposal.intent_proof_id, lifecycle, {
-                                mode: runId ? 'execution_result' : 'proposal',
+                                mode: hasExecutionOutcome ? 'execution_result' : 'proposal',
                                 run_id: runId ?? undefined,
                             }),
                             systemMsg,
@@ -144,7 +179,9 @@ export function createCortexProposalExecutionSlice(
                     if (!get().isMissionChatting && (get().queuedChatPrompts ?? []).length > 0) {
                         get().dispatchNextQueuedPrompt?.();
                     }
-                    return { ok: true, runId };
+                    return formedOrganization
+                        ? { ok: true, runId, formed_organization: formedOrganization }
+                        : { ok: true, runId };
                 }
 
                 const text = await res.text();
