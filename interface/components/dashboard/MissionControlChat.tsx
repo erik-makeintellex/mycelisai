@@ -255,7 +255,7 @@ export default function MissionControlChat({
                                 onChange={setInput}
                                 onSubmit={handleSubmit}
                                 onQueue={handleQueue}
-                                inputRef={inputRef as React.RefObject<HTMLInputElement | null>}
+                                inputRef={inputRef}
                                 autoFocus={autoFocus}
                                 isLoading={isLoading}
                                 broadcastMode={broadcastMode}

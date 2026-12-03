@@ -160,4 +160,70 @@ test.describe("Soma Three-State Adaptive Executive Workspace", () => {
         await page.getByTestId("soma-manifestation-toggle").click();
         await expect(page.getByTestId("soma-manifestation-panel")).toBeVisible();
     });
+
+    test("supports multi-line paste and triple-backtick markdown quoting in hero and docked composers", async ({ page }) => {
+        const sentPayloads: string[] = [];
+
+        await page.route("**/api/v1/services/status", async (route) => {
+            await route.fulfill({
+                status: 200,
+                contentType: "application/json",
+                body: JSON.stringify({
+                    ok: true,
+                    meta: { workspace_epoch: "epoch-quoted-input-e2e" },
+                    data: [{ name: "cognitive", status: "online" }],
+                }),
+            });
+        });
+        await page.route("**/api/v1/organizations**", async (route) => {
+            await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, data: [] }) });
+        });
+        await page.route("**/api/v1/chat", async (route) => {
+            const body = route.request().postDataJSON() as { messages?: Array<{ content?: string }> };
+            const last = body?.messages?.[body.messages.length - 1]?.content ?? "";
+            sentPayloads.push(last);
+            await route.fulfill({
+                status: 200,
+                contentType: "application/json",
+                body: JSON.stringify({
+                    ok: true,
+                    data: {
+                        meta: { source_node: "admin", timestamp: new Date().toISOString() },
+                        signal_type: "chat.reply",
+                        trust_score: 0.94,
+                        mode: "answer",
+                        payload: { text: "Received your quoted block cleanly.", ask_class: "direct_answer" },
+                    },
+                }),
+            });
+        });
+
+        await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+        const hero = page.getByLabel("Directive for Soma");
+        await expect(hero).toBeVisible();
+
+        const quotedSample = "Review this config:\n```yaml\nservice: core\nmode: fail_closed\n```";
+        await hero.evaluate((el, text) => {
+            const dt = new DataTransfer();
+            dt.setData("text/plain", text);
+            el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+        }, quotedSample.replace(/\n/g, "\r\n"));
+
+        await expect(hero).toHaveValue(quotedSample);
+        await expect(page.getByTestId("soma-quoted-block-indicator")).toContainText("1 quoted block");
+        await hero.press("Enter");
+
+        await expect(page.getByText("Received your quoted block cleanly.")).toBeVisible();
+        expect(sentPayloads[0]).toBe(quotedSample);
+        await expect(page.locator("pre code").first()).toContainText("service: core");
+        await expect(page.getByTestId("markdown-copy-block-btn").first()).toBeVisible();
+
+        const docked = page.getByPlaceholder(/Describe the outcome you need from Soma/i);
+        await docked.evaluate((el, text) => {
+            const dt = new DataTransfer();
+            dt.setData("text/plain", text);
+            el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+        }, "line one\r\nline two\r\nline three");
+        await expect(docked).toHaveValue("line one\nline two\nline three");
+    });
 });

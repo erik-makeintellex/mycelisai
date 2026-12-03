@@ -207,7 +207,15 @@ export default function MissionControlMessageBubble({ msg, simpleMode = false }:
                         ? "bg-cortex-bg text-cortex-text-main border border-cortex-border"
                         : "bg-cortex-info/5 text-cortex-text-main border border-cortex-info/20"
                 }`}>
-                    {isUser ? msg.content : <MissionControlMarkdown content={msg.content} />}
+                    {isUser ? (
+                        msg.content.includes("```") ? (
+                            <MissionControlMarkdown content={msg.content} />
+                        ) : (
+                            <div className="whitespace-pre-wrap">{msg.content}</div>
+                        )
+                    ) : (
+                        <MissionControlMarkdown content={msg.content} />
+                    )}
                 </div>
                 {!isUser && msg.consultations?.length ? (
                     <div className="px-3 pb-2">

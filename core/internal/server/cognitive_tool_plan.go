@@ -62,12 +62,12 @@ func normalizePlannedToolCall(call protocol.PlannedToolCall) protocol.PlannedToo
 }
 
 func inferWriteFilePlanFromRequest(text string) (protocol.PlannedToolCall, bool) {
-	trimmed := strings.TrimSpace(text)
-	if trimmed == "" {
+	directive := stripQuotedMarkdownBlocks(text)
+	if directive == "" {
 		return protocol.PlannedToolCall{}, false
 	}
 
-	pathMatch := namedFilePattern.FindStringSubmatch(trimmed)
+	pathMatch := namedFilePattern.FindStringSubmatch(directive)
 	if len(pathMatch) < 2 {
 		return protocol.PlannedToolCall{}, false
 	}
@@ -78,9 +78,11 @@ func inferWriteFilePlanFromRequest(text string) (protocol.PlannedToolCall, bool)
 	}
 
 	content := ""
-	if quoted := quotedContentPattern.FindStringSubmatch(trimmed); len(quoted) >= 2 {
+	if fenced, ok := firstNonEmptyQuotedBlockContent(text); ok {
+		content = fenced
+	} else if quoted := quotedContentPattern.FindStringSubmatch(directive); len(quoted) >= 2 {
 		content = strings.TrimSpace(quoted[1])
-	} else if prints := printsPattern.FindStringSubmatch(trimmed); len(prints) >= 2 {
+	} else if prints := printsPattern.FindStringSubmatch(directive); len(prints) >= 2 {
 		value := strings.TrimSpace(prints[1])
 		switch strings.ToLower(filepathExt(targetPath)) {
 		case ".py":

@@ -30,11 +30,12 @@ func normalizeUnderstandingText(text string) string {
 // that should stay in collaborative understanding (State 2) instead of firing
 // mutation proposals, unless explicit concrete mutation cues are present.
 func isExploratoryUnderstandingRequest(text string) bool {
-	lower := normalizeUnderstandingText(text)
+	directive := stripQuotedMarkdownBlocks(text)
+	lower := normalizeUnderstandingText(directive)
 	if lower == "" {
 		return false
 	}
-	if hasOrganizationFormationIntent(text) || namedFilePattern.MatchString(text) ||
+	if hasOrganizationFormationIntent(directive) || namedFilePattern.MatchString(directive) ||
 		isCodexTaskBundleRequest(lower) || explicitFilePathRegexp.MatchString(lower) {
 		return false
 	}
@@ -61,7 +62,7 @@ func isExploratoryUnderstandingRequest(text string) bool {
 // hasOrganizationFormationIntent detects explicit operator intent to form or
 // stand up a persistent AI Organization.
 func hasOrganizationFormationIntent(text string) bool {
-	lower := normalizeUnderstandingText(text)
+	lower := normalizeUnderstandingText(stripQuotedMarkdownBlocks(text))
 	if lower == "" {
 		return false
 	}

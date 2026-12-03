@@ -67,6 +67,7 @@ Following the read-only project intake (`.agents/reviews/2026-11-27-intake.md`),
    - Fixed the copy-paste persistence error message in `HandleMemoryResolveConflict` (`core/internal/server/memory_arbitration.go`).
    - Wired in-place trigger rule editing (`PUT /api/v1/triggers/{id}` via `updateTriggerRule`) and condition filter editing/validation into `interface/components/automations/{CreateRuleForm.tsx,TriggerRuleCard.tsx,TriggerRulesTab.tsx}` + `cortexStoreAutomationRuntimeSlice.ts` (`TriggerRulesTab.test.tsx`), and clarified HS256 + RS256/JWKS bearer JWT status in `interface/components/settings/auth-providers/AuthProvidersPage.tsx`.
    - Reconciled `.state/V8_DEV_STATE.md`, `README.md`, `docs/API_REFERENCE.md`, and recorded the skeptic-challenged delivery review in `.agents/reviews/2026-12-01-delivery.md`.
+   - Upgraded Soma (`hero` and `docked`) and Advanced chat composers from single-line `<input>` to auto-resizing `<textarea>` with multi-line CRLF->LF clipboard paste normalization, open-fence-aware `Enter` / `Ctrl+Enter`, 1-click ```` ``` ```` Quote wrapping (`intentInputFormatting.ts`, `SomaIntentInput.tsx`, `MissionControlAdvancedInput.tsx`), copyable markdown blocks for user & assistant messages (`MissionControlMarkdown.tsx`, `MissionControlMessageBubble.tsx`), and backend fenced-quote input parsing (`cognitive_quoted_input.go`) so quoted content inside triple-backtick blocks is preserved verbatim and never triggers false-positive command or mutation shortcuts.
 
 ## Reboot & Client-Update Checkpoint (2026-11-03)
 

@@ -1,8 +1,52 @@
 "use client";
 
+import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ExternalLink } from "lucide-react";
+import { Check, Copy, ExternalLink } from "lucide-react";
+
+function extractTextContent(node: React.ReactNode): string {
+    if (typeof node === "string" || typeof node === "number") return String(node);
+    if (Array.isArray(node)) return node.map(extractTextContent).join("");
+    if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+        return extractTextContent(node.props.children);
+    }
+    return "";
+}
+
+function CopyablePreBlock({ children }: { children?: React.ReactNode }) {
+    const [copied, setCopied] = useState(false);
+
+    const handleCopy = async () => {
+        const text = extractTextContent(children).replace(/\n$/, "");
+        if (!text) return;
+        try {
+            await navigator.clipboard?.writeText(text);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1500);
+        } catch {
+            // Clipboard access may be blocked in restricted browser contexts.
+        }
+    };
+
+    return (
+        <div className="relative group my-2">
+            <button
+                type="button"
+                data-testid="markdown-copy-block-btn"
+                onClick={handleCopy}
+                title="Copy quoted block"
+                className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-md border border-cortex-border bg-cortex-surface/90 px-2 py-0.5 text-[10px] font-mono text-cortex-text-muted opacity-80 transition-opacity hover:border-cortex-primary/40 hover:text-cortex-primary group-hover:opacity-100"
+            >
+                {copied ? <Check className="h-3 w-3 text-cortex-success" /> : <Copy className="h-3 w-3" />}
+                <span>{copied ? "Copied" : "Copy"}</span>
+            </button>
+            <pre className="bg-cortex-bg border border-cortex-border rounded-lg p-3 pr-16 overflow-x-auto text-[11px] leading-relaxed max-h-64 overflow-y-auto [&_code]:block [&_code]:border-0 [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-cortex-text-main [&_code]:font-mono">
+                {children}
+            </pre>
+        </div>
+    );
+}
 
 export default function MissionControlMarkdown({ content }: { content: string }) {
     return (
@@ -20,17 +64,11 @@ export default function MissionControlMarkdown({ content }: { content: string })
                         <ExternalLink className="w-2.5 h-2.5 inline-block flex-shrink-0" />
                     </a>
                 ),
-                pre: ({ children }) => (
-                    <div className="relative group my-2">
-                        <pre className="bg-cortex-bg border border-cortex-border rounded-lg p-3 overflow-x-auto text-[11px] leading-relaxed max-h-64 overflow-y-auto">
-                            {children}
-                        </pre>
-                    </div>
-                ),
+                pre: ({ children }) => <CopyablePreBlock>{children}</CopyablePreBlock>,
                 code: ({ children, className }) => {
-                    const isBlock = className?.includes("language-");
+                    const isBlock = Boolean(className?.includes("language-")) || String(children).includes("\n");
                     if (isBlock) {
-                        return <code className="font-mono">{children}</code>;
+                        return <code className="font-mono text-cortex-text-main">{children}</code>;
                     }
                     return (
                         <code className="font-mono text-[11px] px-1 py-0.5 rounded bg-cortex-bg border border-cortex-border text-cortex-primary">

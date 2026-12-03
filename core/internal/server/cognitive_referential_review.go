@@ -77,24 +77,25 @@ func (r somaReferentialReview) contextBlock() string {
 
 func (s *AdminServer) buildSomaReferentialReview(ctx context.Context, messages []chatRequestMessage) somaReferentialReview {
 	latest := latestUserMessageContent(messages)
+	directive := stripQuotedMarkdownBlocks(latest)
 	review := somaReferentialReview{LatestRequest: latest, EffectiveRequest: latest}
-	if strings.TrimSpace(latest) == "" {
+	if strings.TrimSpace(directive) == "" {
 		return review
 	}
-	if _, ok := inferUserDeliverableBundlePlanFromRequest(latest); ok || isCodexTaskBundleRequest(strings.ToLower(latest)) || requestContainsAny(normalizeIntentText(latest), []string{"tetris", "street fighter", "puzzle game", "launch kit", "onboarding kit", "kpi dashboard", "wireframe"}) {
-		if hasTeamCreationIntent(latest) {
+	if _, ok := inferUserDeliverableBundlePlanFromRequest(directive); ok || isCodexTaskBundleRequest(strings.ToLower(directive)) || requestContainsAny(normalizeIntentText(directive), []string{"tetris", "street fighter", "puzzle game", "launch kit", "onboarding kit", "kpi dashboard", "wireframe"}) {
+		if hasTeamCreationIntent(directive) {
 			return somaReferentialReview{LatestRequest: latest, EffectiveRequest: latest, NeedsConfirmation: false, MutationTools: []string{"create_team", "write_file"}}
 		}
 		return somaReferentialReview{LatestRequest: latest, EffectiveRequest: latest, NeedsConfirmation: false, MutationTools: []string{"write_file"}}
 	}
-	if hasTeamCreationIntent(latest) && !requestContainsAny(normalizeIntentText(latest), []string{"mcp", "mcps", "tool", "tools", "web search", "github", "fetch", "browser", "private service", "api token", "api key", "customer data", "deployment context"}) {
+	if hasTeamCreationIntent(directive) && !requestContainsAny(normalizeIntentText(directive), []string{"mcp", "mcps", "tool", "tools", "web search", "github", "fetch", "browser", "private service", "api token", "api key", "customer data", "deployment context"}) {
 		return somaReferentialReview{LatestRequest: latest, EffectiveRequest: latest, NeedsConfirmation: false, MutationTools: []string{"create_team"}}
 	}
 
-	action, tools := inferSomaReferentialAction(latest)
+	action, tools := inferSomaReferentialAction(directive)
 	review.InferredAction = action
 	review.MutationTools = tools
-	match := matchSomaInteractionTemplate(latest)
+	match := matchSomaInteractionTemplate(directive)
 	if match.Template.ID != "" {
 		review.TemplateID = match.Template.ID
 	}

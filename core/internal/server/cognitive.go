@@ -118,6 +118,7 @@ func requestContainsAny(lower string, needles []string) bool {
 }
 
 func inferMutationToolsFromText(text string) []string {
+	text = stripQuotedMarkdownBlocks(text)
 	lower := strings.ToLower(strings.TrimSpace(text))
 	if lower == "" || isExploratoryUnderstandingRequest(text) {
 		return nil
@@ -200,7 +201,7 @@ func inferMutationToolsFromText(text string) []string {
 }
 
 func isRuntimeStateQuestion(text string) bool {
-	lower := strings.ToLower(strings.Join(strings.Fields(strings.TrimSpace(text)), " "))
+	lower := strings.ToLower(strings.Join(strings.Fields(strings.TrimSpace(stripQuotedMarkdownBlocks(text))), " "))
 	if lower == "" {
 		return false
 	}
@@ -258,19 +259,20 @@ func normalizeChatRequestMessages(messages []chatRequestMessage) ([]chatRequestM
 		return messages, nil
 	}
 
-	trimmed := strings.TrimSpace(messages[idx].Content)
-	mutTools := inferMutationToolsFromText(messages[idx].Content)
+	trimmed := strings.TrimSpace(normalizeChatLineEndings(messages[idx].Content))
+	mutTools := inferMutationToolsFromText(trimmed)
+	quoteHint := quotedContentRoutingHint(trimmed)
 	normalized := make([]chatRequestMessage, len(messages))
 	copy(normalized, messages)
 	if len(mutTools) == 0 {
 		normalized[idx].Content = directAnswerRoutePrefix + "\n" +
-			"Act as Soma, an executive intelligence in collaborative understanding: refine objectives, surface assumptions and tradeoffs, and ask concise clarifying questions when helpful. Format answers cleanly in GitHub-Flavored Markdown (lists, **bold** labels, `##` headings). When sustained multi-team scope emerges, you may suggest forming a persistent AI Organization or specialized team without requiring upfront workflow or org configuration. Do not call mutating tools, emit tool_call JSON, or route work unless explicitly asked.\n\n" +
+			"Act as Soma, an executive intelligence in collaborative understanding: refine objectives, surface assumptions and tradeoffs, and ask concise clarifying questions when helpful. Format answers cleanly in GitHub-Flavored Markdown (lists, **bold** labels, `##` headings). When sustained multi-team scope emerges, you may suggest forming a persistent AI Organization or specialized team without requiring upfront workflow or org configuration. Do not call mutating tools, emit tool_call JSON, or route work unless explicitly asked." + quoteHint + "\n\n" +
 			"Original request:\n" + trimmed
 		return normalized, nil
 	}
 
 	normalized[idx].Content = governedMutationRoutePrefix + "\n" +
-		"Treat this latest request as governed proposal-only work and emit tool_call JSON if a mutation is needed.\n\n" +
+		"Treat this latest request as governed proposal-only work and emit tool_call JSON if a mutation is needed." + quoteHint + "\n\n" +
 		"Original request:\n" + trimmed
 
 	return normalized, mutTools
