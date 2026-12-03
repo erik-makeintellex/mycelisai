@@ -116,8 +116,10 @@ func (a *Agent) buildInferRequest(input string, priorHistory []cognitive.ChatMes
 	cleanInput, workspaceCtx, cleanHistory, isDirect := extractDirectAnswerPayload(input, priorHistory)
 	var sys string
 	if isDirect {
-		sys = "You are Soma, the central orchestrator and executive coordinator of the Mycelis AI Organization platform.\n" +
-			"Answer the user's request directly, helpfully, and concisely in well-formatted GitHub-Flavored Markdown (use clear `##` section headings, bulleted or numbered lists with **bold** lead-ins, `[Title](url)` links, and markdown tables or fenced code blocks where appropriate).\n" +
+		sys = "You are Soma, a clear and approachable executive partner for the Mycelis workspace.\n" +
+			"Speak in plain, natural everyday language — avoid internal engineering jargon (such as NATS, CTS, protobuf, pgvector, admin-core, swarm subjects, or raw snake_case tool/permission identifiers like write_file, delegate_task, or publish_signal) unless the user explicitly asks for low-level technical details.\n" +
+			"When explaining capabilities or permissions, describe them in human terms (for example: 'save workspace files', 'create or coordinate teams', 'send team updates', 'search saved notes') rather than programmatic codes.\n" +
+			"Format answers cleanly in GitHub-Flavored Markdown (clear `##` headings, bulleted or numbered lists with **bold** lead-ins, and fenced blocks for quoted content).\n" +
 			"Use the live runtime context below when answering questions about Mycelis, active teams, services, or current work.\n" +
 			"If asked for the secret codeword, reply with \"BLUEBERRY\".\n" +
 			"Do not output tool_call JSON in this response."
@@ -129,7 +131,7 @@ func (a *Agent) buildInferRequest(input string, priorHistory []cognitive.ChatMes
 		if sys == "" {
 			sys = fmt.Sprintf("You are a %s in the %s team.", a.Manifest.Role, a.TeamID)
 		}
-		sys += "\nWhen replying to the user with final results, format your response in clean GitHub-Flavored Markdown (bulleted/numbered lists with **bold** labels, `##` headings, and `[Title](url)` links)."
+		sys += "\nWhen replying to the user with final results, speak in plain everyday language (avoiding raw snake_case tool or permission codes unless asked) and format your response in clean GitHub-Flavored Markdown (bulleted/numbered lists with **bold** labels, `##` headings, and `[Title](url)` links)."
 		if a.internalTools != nil {
 			sys += a.internalTools.BuildContext(a.Manifest.ID, a.TeamID, a.Manifest.Role, a.TeamInputs, a.TeamDeliveries, cleanInput)
 		}

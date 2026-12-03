@@ -11,6 +11,7 @@ import {
   Users,
   Zap,
 } from "lucide-react";
+import { extractProposalPermissions } from "@/lib/permissionLabels";
 import type { ManifestationSnapshot } from "./workspaceState";
 
 export function SomaManifestationPanel({
@@ -96,8 +97,22 @@ export function SomaManifestationPanel({
                 <p className="mt-1.5 text-[11px] text-cortex-text-muted">
                   {item.proposal.teams} {item.proposal.teams === 1 ? "team" : "teams"} &middot;{" "}
                   {item.proposal.agents} {item.proposal.agents === 1 ? "agent" : "agents"}
-                  {item.proposal.tools?.length ? ` · ${item.proposal.tools.length} tools` : ""}
                 </p>
+                {extractProposalPermissions(item.proposal).length > 0 ? (
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {extractProposalPermissions(item.proposal)
+                      .slice(0, 2)
+                      .map((perm) => (
+                        <span
+                          key={perm.id}
+                          title={perm.description}
+                          className="rounded-full border border-cortex-border bg-cortex-bg px-2 py-0.5 text-[10px] text-cortex-text-muted"
+                        >
+                          {perm.label}
+                        </span>
+                      ))}
+                  </div>
+                ) : null}
               </div>
             ))}
           </div>

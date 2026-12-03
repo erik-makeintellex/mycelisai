@@ -88,14 +88,14 @@ func readableChatText(agentResult chatAgentResult, isMutation bool) string {
 	}
 	if !isMutation {
 		if readable, _, ok := extractReadableStructuredReply(agentResult.Text); ok && strings.TrimSpace(readable) != "" {
-			return readable
+			return humanizeProgrammaticPermissionLabels(readable)
 		}
 	}
 	if !isMutation && (containsToolCallJSON(agentResult.Text) || isUnreadableStructuredReply(agentResult.Text)) {
 		return ""
 	}
 	if strings.TrimSpace(agentResult.Text) != "" {
-		return agentResult.Text
+		return humanizeProgrammaticPermissionLabels(agentResult.Text)
 	}
 	if isMutation {
 		return "I'm ready to start building your project files. Click **Approve & Execute** below to kick it off, or keep typing to stack more work for Soma to review."

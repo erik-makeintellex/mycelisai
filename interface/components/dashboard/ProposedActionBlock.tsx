@@ -1,9 +1,10 @@
 "use client";
 
 import React from "react";
-import { Shield, AlertTriangle, CheckCircle, ChevronDown, ChevronUp, Clock3, ExternalLink, Eye, FileText, XCircle } from "lucide-react";
+import { Shield, AlertTriangle, CheckCircle, ChevronDown, ChevronUp, Clock3, ExternalLink, Eye, FileText, Lock, XCircle } from "lucide-react";
 import { useCortexStore, type ChatMessage, type ProposalData } from "@/store/useCortexStore";
 import { formatProposalHeadline } from "@/lib/labels";
+import { extractProposalPermissions } from "@/lib/permissionLabels";
 import ProposalRunIntent from "./ProposalRunIntent";
 import ProposedActionDetails from "./ProposedActionDetails";
 import { artifactDownloadHref } from "./missionControlChatHelpers";
@@ -87,6 +88,7 @@ export default function ProposedActionBlock({ message, simpleMode = false }: { m
     const visibleResources = affectedResources.length > 0 ? affectedResources : fallbackAffectedResources(proposal);
     const approvalExplanation = explainApprovalPosture(proposal, approvalRequired, approvalMode);
     const attachedArtifacts = message.artifacts ?? [];
+    const requestedPermissions = extractProposalPermissions(proposal);
 
     const lifecycleTone = renderedLifecycle === "cancelled"
         ? "border-cortex-border bg-cortex-bg/60 text-cortex-text-muted"
@@ -161,6 +163,29 @@ export default function ProposedActionBlock({ message, simpleMode = false }: { m
                         </div>
                     </div>
                 )}
+
+                {requestedPermissions.length > 0 ? (
+                    <div
+                        data-testid="proposal-permissions-list"
+                        className="rounded border border-cortex-border bg-cortex-bg/40 px-3 py-2"
+                    >
+                        <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] text-cortex-text-muted">
+                            <Lock className="h-3 w-3 text-cortex-primary" />
+                            Permissions requested
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {requestedPermissions.map((permission) => (
+                                <span
+                                    key={permission.id}
+                                    title={permission.description}
+                                    className="rounded-full border border-cortex-primary/25 bg-cortex-primary/10 px-2.5 py-0.5 text-xs font-medium text-cortex-text-main"
+                                >
+                                    {permission.label}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                ) : null}
 
                 {visibleResources.length > 0 ? (
                     <div className="rounded border border-cortex-border bg-cortex-bg/40 px-3 py-2">

@@ -7,13 +7,12 @@ import (
 	"time"
 )
 
-// BuildDirectAnswerContext generates a concise live runtime context block for direct conversational answers.
+// BuildDirectAnswerContext generates a concise, plain-language live runtime context block for direct conversational answers.
 func (r *InternalToolRegistry) BuildDirectAnswerContext(agentID, teamID, role string, teamInputs, teamDeliveries []string, currentInput string) string {
 	var sb strings.Builder
-	sb.WriteString("\n\n## Runtime Context (Live System State)\n")
+	sb.WriteString("\n\n## Runtime Context (Live Workspace Summary)\n")
 	sb.WriteString(fmt.Sprintf("Timestamp: %s\n\n", time.Now().Format(time.RFC3339)))
-	r.writeTeamRoster(&sb)
-	r.writeAgentTopology(&sb, agentID, teamID, teamInputs, teamDeliveries)
+	r.writeHumanTeamRoster(&sb)
 	r.writeCognitiveStatus(&sb)
 	r.writeMCPServers(&sb)
 	r.writeRecalledMemory(&sb, agentID, currentInput)

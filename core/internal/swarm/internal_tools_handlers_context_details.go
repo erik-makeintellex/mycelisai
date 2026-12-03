@@ -9,6 +9,73 @@ import (
 	"github.com/mycelis/core/pkg/protocol"
 )
 
+func humanCapabilitySummary(tools []string) string {
+	labels := map[string]string{
+		"read_file":                  "read workspace files",
+		"write_file":                 "save workspace files",
+		"create_team":                "create teams",
+		"create_organization":        "create organizations",
+		"delegate_task":              "assign work to teams",
+		"delegate":                   "coordinate teams",
+		"generate_blueprint":         "draft workflow plans",
+		"publish_signal":             "send team updates",
+		"broadcast":                  "message all teams",
+		"read_signals":               "listen to team updates",
+		"web_search":                 "search the web",
+		"search_memory":              "search saved memory",
+		"recall":                     "recall past context",
+		"remember":                   "save notes to memory",
+		"load_deployment_context":    "update shared knowledge",
+		"promote_deployment_context": "promote approved knowledge",
+		"consult_council":            "consult specialist advisors",
+		"generate_image":             "generate media",
+		"save_cached_image":          "save generated media",
+		"local_command":              "run approved local checks",
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, t := range tools {
+		label, ok := labels[strings.TrimSpace(t)]
+		if !ok {
+			continue
+		}
+		if !seen[label] {
+			seen[label] = true
+			out = append(out, label)
+		}
+	}
+	return strings.Join(out, ", ")
+}
+
+func (r *InternalToolRegistry) writeHumanTeamRoster(sb *strings.Builder) {
+	sb.WriteString("### Active Teams\n")
+	if r.somaRef == nil {
+		sb.WriteString("- No active teams loaded right now.\n\n")
+		return
+	}
+	manifests := r.somaRef.ListTeams()
+	if len(manifests) == 0 {
+		sb.WriteString("- No active teams.\n\n")
+		return
+	}
+	for _, m := range manifests {
+		desc := strings.TrimSpace(m.Description)
+		if desc == "" {
+			desc = fmt.Sprintf("%d member(s)", len(m.Members))
+		}
+		sb.WriteString(fmt.Sprintf("- **%s**: %s\n", m.Name, desc))
+		for _, a := range m.Members {
+			caps := humanCapabilitySummary(a.Tools)
+			if caps != "" {
+				sb.WriteString(fmt.Sprintf("  - %s (%s): %s\n", a.Role, a.ID, caps))
+			} else {
+				sb.WriteString(fmt.Sprintf("  - %s (%s)\n", a.Role, a.ID))
+			}
+		}
+	}
+	sb.WriteString("\n")
+}
+
 func (r *InternalToolRegistry) writeTeamRoster(sb *strings.Builder) {
 	sb.WriteString("### Active Teams\n")
 	if r.somaRef == nil {

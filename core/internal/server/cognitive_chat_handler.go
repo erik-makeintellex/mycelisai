@@ -63,20 +63,7 @@ func (s *AdminServer) HandleChat(w http.ResponseWriter, r *http.Request) {
 	req.Messages = normalizeIncomingChatMessages(req.Messages)
 	req.Messages, latestUserText = applyRetryResolution(req.Messages)
 	latestDirective := stripQuotedMarkdownBlocks(latestUserText)
-	if isRuntimeStateQuestion(latestDirective) {
-		s.respondRuntimeStateSummary(w, r, req.OrganizationID, req.TeamID, req.TeamName)
-		return
-	}
-	if playbookKind, ok := isOrchestrationPlaybookQuestion(latestDirective); ok {
-		s.respondOrchestrationPlaybookAnswer(w, r, playbookKind, req.OrganizationID, req.TeamID, req.TeamName)
-		return
-	}
-	if isSearchCapabilityQuestion(latestDirective) {
-		s.respondSearchCapabilitySummary(w, r)
-		return
-	}
-	if query, ok := directSearchQuery(latestDirective); ok {
-		s.respondDirectSearchAnswer(w, r, query)
+	if s.tryRespondDirectChatShortcut(w, r, latestDirective, req.OrganizationID, req.TeamID, req.TeamName) {
 		return
 	}
 

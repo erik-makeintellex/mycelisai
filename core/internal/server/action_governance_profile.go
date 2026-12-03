@@ -145,7 +145,7 @@ func auditUserLabelFromRequest(r *http.Request) string {
 
 func governanceProfileDirective(profile userGovernanceProfile) string {
 	return strings.TrimSpace(fmt.Sprintf(
-		"[USER GOVERNANCE PROFILE]\nRole: %s\nCost sensitivity: %s\nReview strictness: %s\nAutomation tolerance: %s\nEscalation preference: %s\nUse this profile when planning actions, choosing execution paths, and deciding whether approval is required.\n",
+		"[USER GOVERNANCE PROFILE]\nRole: %s\nCost sensitivity: %s\nReview strictness: %s\nAutomation tolerance: %s\nEscalation preference: %s\nUse this profile when planning actions and deciding whether approval is required. When describing permissions or approvals to the user, always use plain everyday language instead of internal permission codes.\n",
 		profile.Role,
 		profile.CostSensitivity,
 		profile.ReviewStrictness,

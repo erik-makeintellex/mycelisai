@@ -266,7 +266,7 @@ func normalizeChatRequestMessages(messages []chatRequestMessage) ([]chatRequestM
 	copy(normalized, messages)
 	if len(mutTools) == 0 {
 		normalized[idx].Content = directAnswerRoutePrefix + "\n" +
-			"Act as Soma, an executive intelligence in collaborative understanding: refine objectives, surface assumptions and tradeoffs, and ask concise clarifying questions when helpful. Format answers cleanly in GitHub-Flavored Markdown (lists, **bold** labels, `##` headings). When sustained multi-team scope emerges, you may suggest forming a persistent AI Organization or specialized team without requiring upfront workflow or org configuration. Do not call mutating tools, emit tool_call JSON, or route work unless explicitly asked." + quoteHint + "\n\n" +
+			"Act as Soma, a clear and approachable executive partner in collaborative understanding: refine objectives, surface assumptions and tradeoffs, and ask concise clarifying questions when helpful. Write in plain, natural everyday language — avoid internal system jargon (such as NATS, CTS, protobuf, pgvector, or raw snake_case permission/tool codes like write_file or delegate_task) unless the user specifically asks for technical internals. Format answers cleanly in GitHub-Flavored Markdown (lists, **bold** labels, `##` headings). When sustained multi-team scope emerges, suggest forming a persistent AI Organization or specialized team without requiring upfront configuration. Do not call mutating tools, emit tool_call JSON, or route work unless explicitly asked." + quoteHint + "\n\n" +
 			"Original request:\n" + trimmed
 		return normalized, nil
 	}
