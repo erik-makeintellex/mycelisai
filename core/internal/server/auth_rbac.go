@@ -144,3 +144,13 @@ func requireOperatorIfAuthenticated(w http.ResponseWriter, r *http.Request, requ
 	_, ok := RequireMinimumRole(w, r, "operator", requiredScope)
 	return ok
 }
+
+// requireAdminIfAuthenticated enforces admin-or-higher RBAC when an authenticated identity
+// is present in context (for high-impact actions such as auto_execute trigger rules).
+func requireAdminIfAuthenticated(w http.ResponseWriter, r *http.Request, requiredScope string) bool {
+	if IdentityFromContext(r.Context()) == nil {
+		return true
+	}
+	_, ok := RequireMinimumRole(w, r, "admin", requiredScope)
+	return ok
+}

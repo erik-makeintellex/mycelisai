@@ -77,9 +77,15 @@ func (s *AdminServer) HandleCreateTrigger(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	// Enforce propose as default — auto_execute must be explicit
+	// Enforce propose as default — auto_execute requires admin role
 	if req.Mode != "auto_execute" {
 		req.Mode = "propose"
+	} else if !requireAdminIfAuthenticated(w, r, "triggers:auto_execute") {
+		return
+	}
+	if err := triggers.ValidateCondition(req.Condition); err != nil {
+		respondAPIError(w, err.Error(), http.StatusBadRequest)
+		return
 	}
 
 	rule := &triggers.TriggerRule{
@@ -129,6 +135,12 @@ func (s *AdminServer) HandleUpdateTrigger(w http.ResponseWriter, r *http.Request
 
 	if req.Mode != "auto_execute" {
 		req.Mode = "propose"
+	} else if !requireAdminIfAuthenticated(w, r, "triggers:auto_execute") {
+		return
+	}
+	if err := triggers.ValidateCondition(req.Condition); err != nil {
+		respondAPIError(w, err.Error(), http.StatusBadRequest)
+		return
 	}
 
 	rule := &triggers.TriggerRule{

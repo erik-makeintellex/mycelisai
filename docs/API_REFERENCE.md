@@ -115,6 +115,11 @@
 | `/api/v1/governance/policy` | GET/PUT | Read/update governance policy rules |
 | `/api/v1/governance/pending` | GET | List pending governance approvals |
 | `/api/v1/governance/resolve/{id}` | POST | Approve/reject a pending governance action |
+| **Trigger Rules (Automations)** | | |
+| `/api/v1/triggers` | GET/POST | List/create CTS event trigger rules (`condition` validated fail-closed with `400` on invalid syntax; `mode: "auto_execute"` requires `admin`/`owner` role, `403` otherwise) |
+| `/api/v1/triggers/{id}` | GET/PUT/DELETE | Read, update, or delete a trigger rule (update enforces the same fail-closed `condition` validation and `admin` role requirement for `auto_execute`) |
+| `/api/v1/triggers/{id}/toggle` | POST | Enable or disable a trigger rule |
+| `/api/v1/triggers/{id}/history` | GET | Execution and skip audit history (`condition_not_met`, `cooldown_active`, `depth_exceeded`) |
 | **Identity** | | |
 | `/api/v1/user/me` | GET | Current user identity, including normalized principal metadata (`principal_type`, `auth_source`, `effective_role`, `break_glass`; supports `MYCELIS_API_KEY`, `MYCELIS_BREAK_GLASS_API_KEY`, `MYCELIS_OPERATOR_API_KEY`, `MYCELIS_VIEWER_API_KEY`, and federated OIDC/JWT Bearer tokens via `MYCELIS_OIDC_ISSUER` + `MYCELIS_OIDC_HS256_SECRET`) plus the deploy-owned People & Access contract surfaced read-only through `settings` (`access_management_tier`, `product_edition`, `identity_mode`, `shared_agent_specificity_owner`) |
 | `/api/v1/user/settings` | GET/PUT | Read or update persisted user preferences (`viewer` is read-only `403` on PUT; `operator` updates general preferences; `admin`/`owner` required for access-posture keys); GET overlays the deploy-owned People & Access contract (`access_management_tier`, `product_edition`, `identity_mode`, `shared_agent_specificity_owner`), while PUT ignores/preserves those deploy-owned fields instead of persisting them |

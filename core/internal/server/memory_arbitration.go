@@ -176,7 +176,7 @@ func (s *AdminServer) HandleMemoryResolveConflict(w http.ResponseWriter, r *http
 	if s.Mem != nil {
 		updated, err := s.Mem.UpdateVectorGovernance(r.Context(), id, updates)
 		if err != nil {
-			http.Error(w, `{"error":"failed to persist memory promotion"}`, http.StatusInternalServerError)
+			http.Error(w, `{"error":"failed to persist memory conflict resolution"}`, http.StatusInternalServerError)
 			return
 		}
 		if updated != nil && len(updated.Metadata) > 0 {

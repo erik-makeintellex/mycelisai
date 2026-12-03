@@ -68,7 +68,7 @@ export function createCortexAutomationRuntimeSlice(
                     console.error('[TRIGGERS] Update failed:', await res.text());
                     return;
                 }
-                get().fetchTriggerRules();
+                await get().fetchTriggerRules();
             } catch (err) {
                 console.error('[TRIGGERS] Update error:', err);
             }

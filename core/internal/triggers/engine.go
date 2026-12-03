@@ -2,7 +2,6 @@ package triggers
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 	"sync"
@@ -93,36 +92,37 @@ func (e *Engine) ReloadRules(ctx context.Context) error {
 // handleCTSEvent processes a lightweight CTS signal from the event bus.
 // The CTS payload contains: mission_event_id, run_id, event_type, source_agent.
 func (e *Engine) handleCTSEvent(ctx context.Context, data []byte) {
-	var cts struct {
-		MissionEventID string `json:"mission_event_id"`
-		RunID          string `json:"run_id"`
-		EventType      string `json:"event_type"`
-		SourceAgent    string `json:"source_agent"`
-	}
-	if err := json.Unmarshal(data, &cts); err != nil {
+	evalCtx, err := parseCTSEvalContext(data)
+	if err != nil {
 		log.Printf("[triggers] CTS unmarshal error: %v", err)
 		return
 	}
-
-	// Skip trigger-originated events to prevent infinite loops at the CTS level
-	if cts.EventType == string(protocol.EventTriggerFired) || cts.EventType == string(protocol.EventTriggerSkipped) {
+	if evalCtx.EventType == string(protocol.EventTriggerFired) || evalCtx.EventType == string(protocol.EventTriggerSkipped) {
 		return
 	}
-
-	// Find rules matching this event type
-	rules := e.store.MatchingRules(cts.EventType)
+	rules := e.store.MatchingRules(evalCtx.EventType)
 	if len(rules) == 0 {
 		return
 	}
-
 	for _, rule := range rules {
-		e.evaluateRule(ctx, rule, cts.MissionEventID, cts.RunID, cts.EventType)
+		e.evaluateRuleWithContext(ctx, rule, evalCtx)
 	}
 }
 
-// evaluateRule checks all guards and either fires, proposes, or skips the trigger.
+// evaluateRule checks all guards using minimal event identifiers.
 func (e *Engine) evaluateRule(ctx context.Context, rule *TriggerRule, eventID, sourceRunID, eventType string) {
+	e.evaluateRuleWithContext(ctx, rule, triggerEvalContext{
+		EventID:   eventID,
+		RunID:     sourceRunID,
+		EventType: eventType,
+	})
+}
+
+// evaluateRuleWithContext checks all guards and either fires, proposes, or skips the trigger.
+func (e *Engine) evaluateRuleWithContext(ctx context.Context, rule *TriggerRule, evalCtx triggerEvalContext) {
 	ruleID := rule.ID
+	eventID := evalCtx.EventID
+	sourceRunID := evalCtx.RunID
 
 	// ── Guard 1: Cooldown ────────────────────────────────────────
 	if rule.LastFiredAt != nil {
@@ -156,13 +156,10 @@ func (e *Engine) evaluateRule(ctx context.Context, rule *TriggerRule, eventID, s
 		return
 	}
 
-	// ── Guard 4: Condition match ─────────────────────────────────
-	// Condition matching is reserved for future implementation.
-	// For now, an empty or "{}" condition always passes.
-	if len(rule.Condition) > 2 { // more than just "{}"
-		// TODO: implement JSONPath or simple key=value condition matching
-		// For V7, non-empty conditions are logged and allowed through
-		log.Printf("[triggers] rule %s has condition — condition matching not yet implemented, allowing", ruleID)
+	// ── Guard 4: Condition match (fail-closed) ───────────────────
+	if matched, reason := evaluateCondition(rule.Condition, evalCtx); !matched {
+		e.logSkip(ctx, ruleID, eventID, "condition_not_met", "%s", reason)
+		return
 	}
 
 	// ── All guards passed — determine action ─────────────────────

@@ -44,7 +44,7 @@ const AUTH_PROVIDER_CONCEPTS: AuthProviderConcept[] = [
         icon: Globe2,
         secretRefs: ["MYCELIS_AUTH_OIDC_CLIENT_SECRET_REF"],
         setupItems: ["Issuer URL", "Client ID", "Redirect URI", "Scopes", "Group claim mapping"],
-        notes: "Use a secret manager reference for client credentials; never paste client secrets into this UI.",
+        notes: "HS256 and RS256/JWKS OIDC bearer JWT verification is available via Core env/Helm config; interactive OAuth2 login remains planned. Use a secret manager reference for client credentials; never paste client secrets into this UI.",
     },
     {
         id: "saml",
