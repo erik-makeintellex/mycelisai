@@ -39,7 +39,19 @@ func (t *Team) Start() error {
 		var agentToolExec MCPToolExecutor = t.toolExecutor
 		if t.compositeExec != nil {
 			mcpRefs := mcp.ExtractMCPRefs(member.Tools)
-			agentToolExec = NewScopedToolExecutor(t.compositeExec, mcpRefs, t.mcpServerNames)
+			agentToolExec = NewScopedToolExecutorWithPolicy(
+				t.compositeExec,
+				member.Tools,
+				mcpRefs,
+				t.mcpServerNames,
+				ScopedToolPolicy{
+					Role:        member.Role,
+					TeamID:      t.Manifest.ID,
+					AgentID:     member.ID,
+					Guard:       t.guard,
+					EnforceRole: true,
+				},
+			)
 		}
 
 		agent := NewAgent(t.ctx, member, t.Manifest.ID, t.nc, t.brain, agentToolExec)

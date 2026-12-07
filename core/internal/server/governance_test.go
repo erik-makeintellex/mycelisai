@@ -20,8 +20,8 @@ func TestHandleGetPolicy(t *testing.T) {
 
 	var cfg governance.PolicyConfig
 	assertJSON(t, rr, &cfg)
-	if cfg.Defaults.DefaultAction != governance.ActionAllow {
-		t.Errorf("Expected default action %q, got %q", governance.ActionAllow, cfg.Defaults.DefaultAction)
+	if cfg.Defaults.DefaultAction != governance.ActionDeny {
+		t.Errorf("Expected default action %q, got %q", governance.ActionDeny, cfg.Defaults.DefaultAction)
 	}
 	if len(cfg.Groups) != 1 {
 		t.Errorf("Expected 1 group, got %d", len(cfg.Groups))
@@ -52,7 +52,7 @@ func TestHandleUpdatePolicy(t *testing.T) {
 
 	s := newTestServer(withGuard(defaultTestPolicyConfig()))
 
-	body := `{"groups":[],"defaults":{"default_action":"DENY"}}`
+	body := `{"groups":[{"name":"safe-read","targets":["*"],"rules":[{"intent":"^tool\\.read_.*$","action":"ALLOW"}]}],"defaults":{"default_action":"DENY"}}`
 	rr := doRequest(t, http.HandlerFunc(s.handleUpdatePolicy), "PUT", "/api/v1/governance/policy", body)
 	assertStatus(t, rr, http.StatusOK)
 
@@ -60,6 +60,9 @@ func TestHandleUpdatePolicy(t *testing.T) {
 	cfg := s.Guard.GetPolicyConfig()
 	if cfg.Defaults.DefaultAction != governance.ActionDeny {
 		t.Errorf("Expected default action updated to %q, got %q", governance.ActionDeny, cfg.Defaults.DefaultAction)
+	}
+	if len(cfg.Groups) != 1 || cfg.Groups[0].Name != "safe-read" {
+		t.Errorf("Expected updated safe-read group, got %+v", cfg.Groups)
 	}
 }
 

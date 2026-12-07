@@ -54,6 +54,7 @@ export const DOC_MANIFEST: DocSection[] = [
     {
         section: "Getting Started",
         docs: [
+            { slug: "product-intent", label: "Product Intent", path: "INTENT.md", description: "North Star principle, three-state adaptive workspace, and emergent organization contract" },
             { slug: "docs-home", label: "Docs Home", path: "docs/README.md", description: "Clean navigation layer between user guidance, developer guidance, testing guidance, and historical references" },
             { slug: "readme", label: "Overview", path: "README.md", description: "Primary development-swarm inception document and layered truth summary" },
             { slug: "local-dev", label: "Local Dev Workflow", path: "docs/LOCAL_DEV_WORKFLOW.md", description: "Setup, config reference, port map, and troubleshooting guidance" },

@@ -41,24 +41,25 @@ Canonical ownership:
 
 Review these before planning or editing:
 
-1. [AGENTS.md](AGENTS.md)
-2. [Architecture Library Index](docs/architecture-library/ARCHITECTURE_LIBRARY_INDEX.md)
-3. [V8 Development State](.state/V8_DEV_STATE.md)
-4. [V8.3 Current-State Convergence PRD](docs/architecture-library/mycelis_soma_updated_prd_v8_3_current_state_convergence.md) and [MYC-RC-003 Proof Envelope Delivery Plan](docs/architecture-library/MYC_RC_003_PROOF_ENVELOPE_DELIVERY_PLAN.md) for package-output proof, plus the [MYC-RC-004 Delivery Experience Plan](docs/architecture-library/MYC_RC_004_DELIVERY_EXPERIENCE_PLAN.md) for company starters, Deployments, and config view/clone/apply
-5. [V8.2 Production Architecture Target](architecture/v8-2.md)
-6. [V8.1 Living Organization Architecture](docs/architecture-library/V8_1_LIVING_ORGANIZATION_ARCHITECTURE.md)
-7. [V8 Runtime Contracts](docs/architecture-library/V8_RUNTIME_CONTRACTS.md)
-8. [V8 Config and Bootstrap Model](docs/architecture-library/V8_CONFIG_AND_BOOTSTRAP_MODEL.md)
-9. [V8 UI/API and Operator Experience Contract](docs/architecture-library/V8_UI_API_AND_OPERATOR_EXPERIENCE_CONTRACT.md)
-10. [Operations](docs/architecture/OPERATIONS.md)
-11. [Testing](docs/TESTING.md)
-12. [Remote User Testing](docs/REMOTE_USER_TESTING.md)
-13. [Target Deliverable V7](docs/architecture-library/TARGET_DELIVERABLE_V7.md)
-14. [Execution And Manifest Library V7](docs/architecture-library/EXECUTION_AND_MANIFEST_LIBRARY_V7.md)
-15. [UI And Operator Experience V7](docs/architecture-library/UI_AND_OPERATOR_EXPERIENCE_V7.md)
-16. [UI Target And Transaction Contract V7](docs/architecture/UI_TARGET_AND_TRANSACTION_CONTRACT_V7.md)
-17. [V7 Development State](.state/V7_DEV_STATE.md)
-18. [Docs Manifest](interface/lib/docsManifest.ts)
+1. [Product Intent](INTENT.md)
+2. [AGENTS.md](AGENTS.md)
+3. [Architecture Library Index](docs/architecture-library/ARCHITECTURE_LIBRARY_INDEX.md)
+4. [V8 Development State](.state/V8_DEV_STATE.md)
+5. [V8.3 Current-State Convergence PRD](docs/architecture-library/mycelis_soma_updated_prd_v8_3_current_state_convergence.md) and [MYC-RC-003 Proof Envelope Delivery Plan](docs/architecture-library/MYC_RC_003_PROOF_ENVELOPE_DELIVERY_PLAN.md) for package-output proof, plus the [MYC-RC-004 Delivery Experience Plan](docs/architecture-library/MYC_RC_004_DELIVERY_EXPERIENCE_PLAN.md) for company starters, Deployments, and config view/clone/apply
+6. [V8.2 Production Architecture Target](architecture/v8-2.md)
+7. [V8.1 Living Organization Architecture](docs/architecture-library/V8_1_LIVING_ORGANIZATION_ARCHITECTURE.md)
+8. [V8 Runtime Contracts](docs/architecture-library/V8_RUNTIME_CONTRACTS.md)
+9. [V8 Config and Bootstrap Model](docs/architecture-library/V8_CONFIG_AND_BOOTSTRAP_MODEL.md)
+10. [V8 UI/API and Operator Experience Contract](docs/architecture-library/V8_UI_API_AND_OPERATOR_EXPERIENCE_CONTRACT.md)
+11. [Operations](docs/architecture/OPERATIONS.md)
+12. [Testing](docs/TESTING.md)
+13. [Remote User Testing](docs/REMOTE_USER_TESTING.md)
+14. [Target Deliverable V7](docs/architecture-library/TARGET_DELIVERABLE_V7.md)
+15. [Execution And Manifest Library V7](docs/architecture-library/EXECUTION_AND_MANIFEST_LIBRARY_V7.md)
+16. [UI And Operator Experience V7](docs/architecture-library/UI_AND_OPERATOR_EXPERIENCE_V7.md)
+17. [UI Target And Transaction Contract V7](docs/architecture/UI_TARGET_AND_TRANSACTION_CONTRACT_V7.md)
+18. [V7 Development State](.state/V7_DEV_STATE.md)
+19. [Docs Manifest](interface/lib/docsManifest.ts)
 
 Fresh-agent rules:
 - V8 docs override V7 migration inputs when they conflict.
@@ -231,7 +232,7 @@ Deployment target contract: Kubernetes / Helm: target self-hosted and enterprise
 
 AI endpoint contract: use a reachable host/IP like `http://192.168.x.x:11434/v1`, not `localhost` (or `http://host.rancher-desktop.internal:11434/v1` on Rancher Desktop); for Compose point it at a host-reachable endpoint such as `http://host.docker.internal:11434`; optional WSL proof may auto-start a WSL-host relay for the AI endpoint when needed.
 
-Kubernetes values contract: on Windows use Rancher Desktop (`rancher-desktop`), and on Linux prefer `k3d` as the local Kubernetes backend when it is available; set `MYCELIS_K8S_BACKEND=kind` only as fallback. `MYCELIS_K8S_VALUES_FILE` may select `charts/mycelis-core/values-k3d.yaml`, `charts/mycelis-core/values-enterprise.yaml`, or `charts/mycelis-core/values-enterprise-windows-ai.yaml`.
+Kubernetes values contract: on Windows / WSL2 use Rancher Desktop (`rancher-desktop`), and on native Linux prefer `k3d` as the local Kubernetes backend when it is available; set `MYCELIS_K8S_BACKEND=kind` only as fallback. `MYCELIS_K8S_VALUES_FILE` may select `charts/mycelis-core/values-k3d.yaml`, `charts/mycelis-core/values-enterprise.yaml`, or `charts/mycelis-core/values-enterprise-windows-ai.yaml`.
 
 Runtime packaging contract: the supported Core container image includes Node/npm/npx for curated stdio MCP servers, and manual `filesystem` library install must be able to launch and bind to the configured `/data/workspace` output block.
 

@@ -30,14 +30,14 @@ func NewRouter(nc *nats.Conn, guard *governance.Guard) *Router {
 
 // Start listens on the swarm network
 func (r *Router) Start() error {
-	log.Println("Router Listening on swarm.>")
+	log.Printf("Router Listening on %s", protocol.TopicSwarmWild)
 	_, err := r.nc.Subscribe(protocol.TopicSwarmWild, r.handleMessage)
 	return err
 }
 
 func (r *Router) handleMessage(msg *nats.Msg) {
 	// 1. Loop Prevention & System Topics
-	if strings.HasPrefix(msg.Subject, "swarm.audit.") {
+	if strings.HasPrefix(msg.Subject, protocol.TopicAuditPrefix) {
 		return
 	}
 
@@ -61,7 +61,7 @@ func (r *Router) handleMessage(msg *nats.Msg) {
 				if err == nil {
 					// Publish the RequestID so UI can fetch details or subscribe
 					// Alternatively publish the entire envelope or a specific GovernanceEvent
-					r.nc.Publish("swarm.governance.needed", []byte(reqID))
+					r.nc.Publish(protocol.TopicGovernanceNeeded, []byte(reqID))
 				}
 
 				// We also emit a log or metric?
@@ -154,7 +154,7 @@ func (r *Router) PublishDirect(envelope *pb.MsgEnvelope) error {
 
 	// Re-construct routing key or use generic broadcast?
 	// If it was "swarm.agent.x.output", we usually want it there.
-	subject := fmt.Sprintf("swarm.team.%s.agent.%s.output", envelope.TeamId, envelope.SourceAgentId)
+	subject := fmt.Sprintf(protocol.TopicTeamAgentOutputFmt, envelope.TeamId, envelope.SourceAgentId)
 
 	// PUBLISH
 	log.Printf("🚀 Re-Publishing Approved Message %s to %s", envelope.Id, subject)

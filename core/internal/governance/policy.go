@@ -59,26 +59,23 @@ func NewEngine(path string) (*Engine, error) {
 	return &Engine{Config: &config}, nil
 }
 
-// Evaluate determines the action for a given request
-// simple evaluation: check if target matches group, then check intent, then condition
-// Evaluate determines the action for a given request
+// Evaluate determines the action for a given request.
+// Fails closed to ActionDeny when the engine, config, or default action is unset.
 func (e *Engine) Evaluate(teamID, agentID, intent string, context map[string]interface{}) string {
+	if e == nil || e.Config == nil {
+		return ActionDeny
+	}
 	// 1. Find matching groups
 	for _, group := range e.Config.Groups {
 		if e.matchesTarget(group.Targets, teamID, agentID) {
 			// 2. Check Rules
 			for _, rule := range group.Rules {
 				// Regex Intent Matching
-				// Cache patterns? For now, re-compile is easier but slow.
-				// Optimization: Compile regex on Load.
 				// Fast path: Exact match or Wildcard
 				matched := false
 				if rule.Intent == "*" || rule.Intent == intent {
 					matched = true
 				} else {
-					// Try RegEx (if it looks like one?)
-					// For safety, treat all as regex if not exact match?
-					// Or assume config provides valid regex.
 					match, err := regexp.MatchString(rule.Intent, intent)
 					if err == nil && match {
 						matched = true
@@ -88,14 +85,27 @@ func (e *Engine) Evaluate(teamID, agentID, intent string, context map[string]int
 				if matched {
 					// 3. Check Condition (Simplified)
 					if e.checkCondition(rule.Condition, context) {
-						return rule.Action
+						return normalizePolicyAction(rule.Action)
 					}
 				}
 			}
 		}
 	}
 
-	return e.Config.Defaults.DefaultAction
+	return normalizePolicyAction(e.Config.Defaults.DefaultAction)
+}
+
+func normalizePolicyAction(action string) string {
+	switch strings.TrimSpace(action) {
+	case ActionAllow:
+		return ActionAllow
+	case ActionRequireApproval:
+		return ActionRequireApproval
+	case ActionDeny:
+		return ActionDeny
+	default:
+		return ActionDeny
+	}
 }
 
 func (e *Engine) matchesTarget(targets []string, teamID, agentID string) bool {

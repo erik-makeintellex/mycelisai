@@ -38,17 +38,17 @@ This same model also applies to governed deployment knowledge:
 - team-shared execution memory belongs in scoped `AGENT_MEMORY`; loading a governed document does not silently make it team memory
 - external/web research used as future context should stay explicitly classified and reviewable
 
-## Capability Risk
+## Capability Risk & Deny-by-Default Allowlists
 
-Current release behavior:
+Current release behavior is **deny-by-default** (`defaults.default_action: "DENY"` in `core/config/policy.yaml`): capabilities and mutating intents must be explicitly allowlisted (`ALLOW` or `REQUIRE_APPROVAL`) and pass capability/policy enforcement before execution. Unallowlisted or unscoped tool calls are denied fail-closed rather than silently allowed.
 
-| Risk | Expected posture |
-|------|------------------|
+| Risk | Expected posture (when allowlisted) |
+|------|-------------------------------------|
 | Low | auto-allowed |
 | Medium | optional approval |
 | High | approval required |
 
-This keeps low-risk answer work lightweight while forcing higher-risk mutations and external actions through explicit review.
+This keeps allowlisted low-risk answer work lightweight while denying unallowlisted capabilities by default and forcing higher-risk mutations and external actions through explicit review.
 
 Examples:
 - ordinary direct explanation -> usually stays `answer`
@@ -82,6 +82,7 @@ A governed proposal should show:
 - approval posture
 - approval reason when relevant
 - capability/tool context
+- risk- and role-aware `approval_steps` (for example, operator review for standard mutations and admin/owner approval steps when capability risk, external data use, or cost thresholds require elevated authority)
 
 You can then:
 - approve and execute
@@ -107,7 +108,8 @@ The default UI should not dump raw logs. It should show normalized, operator-rea
 ## Current Release Boundaries
 
 What exists now:
-- governed proposal/confirm/cancel flow
+- deny-by-default governance policy (`defaults.default_action: "DENY"`) with explicit capability allowlists enforced across policy and tool execution
+- governed proposal/confirm/cancel flow with risk- and role-aware multi-step `approval_steps`
 - capability-aware approval posture
 - user-level governance profile
 - base audit trail and inspect-only activity view
@@ -115,7 +117,7 @@ What exists now:
 
 What is still future work:
 - full multi-user IAM with SAML/OIDC federation, optional lifecycle sync, delegated enterprise admin flows, and hosted management-plane layering
-- delegated approval chains
+- delegated enterprise multi-user approval chains (persisted cross-user routing beyond single-node risk/role approval steps)
 - richer enterprise policy administration
 - one shared organization-owned Soma persona across many users with scoped privacy, audit, and memory/RAG access rules
 - explicit admin-owned Soma-shaping context so root/admin guidance can shape durable organization behavior without letting ordinary user chat silently redefine Soma

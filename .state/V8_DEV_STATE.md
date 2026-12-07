@@ -1,7 +1,7 @@
 # Mycelis V8 - Development State
 > Navigation: [Project README](../README.md) | [Docs Home](../docs/README.md)
 
-> Updated: 2026-12-05
+> Updated: 2026-12-06
 > Canonical state file for active V8 grading and delivery tracking
 > References: `INTENT.md`, `README.md`, `architecture/v8-2.md`, `docs/architecture-library/ARCHITECTURE_LIBRARY_INDEX.md`, `docs/architecture-library/TARGET_DELIVERABLE_V7.md`, `docs/architecture-library/mycelis_soma_updated_prd_v8_3_current_state_convergence.md`, `docs/architecture-library/MYC_RC_003_PROOF_ENVELOPE_DELIVERY_PLAN.md`, `docs/architecture-library/MYC_RC_004_DELIVERY_EXPERIENCE_PLAN.md`, `docs/architecture-library/V8_MYCELIS_SEARCH_CAPABILITY_DELIVERY_PLAN.md`, `docs/architecture-library/V8_RUNTIME_CONTRACTS.md`, `docs/architecture-library/V8_CONFIG_AND_BOOTSTRAP_MODEL.md`, `docs/architecture-library/V8_1_LIVING_ORGANIZATION_ARCHITECTURE.md`, `.agents/reviews/2026-12-01-delivery.md`, `.state/V7_DEV_STATE.md` (legacy migration input)
 
@@ -10,8 +10,8 @@
 <!-- toc -->
 - [Purpose & Active Delivery Frame](#purpose--active-delivery-frame)
 - [Active Delivery Scoreboard (v1.2.4 + dev)](#active-delivery-scoreboard-v124--dev)
-- [Completed Recent Slices (2026-11-27 to 2026-12-05)](#completed-recent-slices-2026-11-27-to-2026-12-05)
-- [Planned V8.2 Full Production Roadmap (Slices D2–D6)](#planned-v82-full-production-roadmap-slices-d2d6)
+- [Completed Recent Slices (2026-11-27 to 2026-12-06)](#completed-recent-slices-2026-11-27-to-2026-12-06)
+- [Planned V8.2 Full Production Roadmap (Slices D4–D6)](#planned-v82-full-production-roadmap-slices-d4d6)
 - [Architecture Synchronization Rule](#architecture-synchronization-rule)
 - [Permanent Contract & Historical Checkpoint Ledger](#permanent-contract--historical-checkpoint-ledger)
 - [Parallel Execution Overlay (2026-04-27)](#parallel-execution-overlay-2026-04-27)
@@ -32,13 +32,13 @@
 | :--- | :---: | :--- |
 | **V8.1 / V8.3 Single-Cluster Self-Hosted Operator Product** | `COMPLETE` | Terminal outcomes (`answer`/`proposal`/`execution_result`/`blocker`), universal `OutputRef` + SHA-256 `OutputProofEnvelope`, 9-stage run timeline, `/playbooks`, 3-state adaptive executive workspace, plain-language Soma voice, multi-line/quoted paste, WSL-first Stage 1 + Rancher Desktop Stage 2 Helm stack (`v1.2.4` + `dev`). |
 | **Intake Hardening (Slices 1–5) & Slice D1 Trigger Safety** | `COMPLETE` | Zero hardcoded `swarm.*` literals in `logging.check-topics`, mutating-route `viewer` `403` RBAC, HS256 + RS256/JWKS OIDC bearer auth, SSE-only `?token=`, `interface`/`searxng` `NetworkPolicy` + non-root pods, fail-closed trigger conditions (`core/internal/triggers/condition.go`), `auto_execute` admin RBAC, and in-place trigger rule editing UI. |
-| **V8.2 Phase 3 — Deny-by-Default Capability Enforcement** | `NEXT` | `ScopedToolExecutor` (`tool_executor.go`) and `core/config/policy.yaml` remain allow-by-default on internal/unscoped tools; Slice D2 converts to explicit deny-by-default allowlists wired through `exchange.canUseCapability` + `governance.Guard`. |
-| **V8.2 Residual Hardening & Rollbacks (Slice D3)** | `REQUIRED` | Widen `logging.check-topics` scan scope, remove `values-k3d.yaml` dev key, backfill remaining `002`–`019` `.down.sql` rollbacks (GitHub CI remains disabled per owner directive). |
-| **V8.2 Enterprise Identity & Multi-User Foundation (Slice D4)** | `REQUIRED` | Local 4-tier keys + HS256/RS256 JWKS OIDC bearer validation shipped; `core/internal/identity/` + `039_identity_auth_foundation.up.sql` remain unwired (`0` server callers) and SAML/Entra/Google/GitHub/SCIM remain scaffolds. |
+| **V8.2 Phase 3 — Deny-by-Default Capability Enforcement (Slice D2)** | `COMPLETE` | Exported `exchange.CanUseCapability` / `CanUseCapabilityForTool` (`capability_gate.go`), flipped `core/config/policy.yaml` + `governance.Engine` + `governance.Guard` to fail-closed `DENY` with explicit safe read/chatter allowlists, removed `ScopedToolExecutor` `allowAll` backdoor (enforcing internal + MCP allowlists + exchange capability + guard checks), and replaced `"future_role_gate"` in `action_governance.go` with risk/role-aware approval chains. |
+| **V8.2 Residual Hardening & Rollbacks (Slice D3)** | `COMPLETE` | Widened `ops/logging.py` `DEFAULT_TOPIC_PATHS` (`router`, `governance`, `triggers`), replaced hardcoded `swarm.*` literals in `router.go`/`guard.go` with `protocol.Topic*`, removed `values-k3d.yaml` hardcoded dev key, backfilled all 18 `002`–`019` `.down.sql` rollbacks (100% parity), and converged README/ops/testing/API/manifest docs. |
+| **V8.2 Enterprise Identity & Multi-User Foundation (Slice D4)** | `NEXT` | Local 4-tier keys + HS256/RS256 JWKS OIDC bearer validation shipped; `core/internal/identity/` + `039_identity_auth_foundation.up.sql` remain unwired (`0` server callers) and SAML/Entra/Google/GitHub/SCIM remain scaffolds. |
 | **V8.2 Phase 2 — Learning Evaluation & Procedure Formation (Slice D5)** | `REQUIRED` | 5-layer Trusted-Memory arbitration and manual `/memory` promotion/conflict resolution shipped; automated outcome evaluation and reusable procedure/skill formation remain unbuilt. |
 | **V8.2 Phase 1 — Distributed Execution Layer (Slice D6)** | `REQUIRED` | Only static seed capability `remote_node_execution` exists (`registries.go`); remote node registration, heartbeats, task dispatch, and worker binary remain unbuilt. |
 
-## Completed Recent Slices (2026-11-27 to 2026-12-05)
+## Completed Recent Slices (2026-11-27 to 2026-12-06)
 
 1. `COMPLETE` **Intake Hardening (Slices 1–5, `v1.2.3` / `bbf2afa8`):** Restored `logging.check-topics`, fixed silent HTTP `200` on memory arbitration DB failures and `/refine` UI errors, fixed `HandleRunInterject` goroutine context leak, added mutating-route `viewer` `403` RBAC, added RS256/JWKS OIDC + SSE-only `?token=`, hardened `interface`/`searxng` Helm pods and `NetworkPolicy`, checked `nc.Subscribe` errors, backfilled 7 V7/V8 `.down.sql` migrations, and upgraded WSL Playwright to `1.65.1` (Ubuntu 26.04 Chromium `v1255`).
 2. `COMPLETE` **Clean Front Door, `workspace_epoch` & Three-State Executive Workspace (`v1.2.4` / `a9e2af1e`):** Added DB-backed `meta.workspace_epoch` browser cache reconciliation, moved Playbooks & Deliverable Starters to `/playbooks`, codified `INTENT.md`, and shipped the 3-state adaptive workspace (`Intent formation` -> `Collaborative understanding` -> `Governed manifestation`), quiet expandable status, persistent organizational context selector, inline contextual activity, and collapsible `Builder & Admin` rail.
@@ -48,13 +48,14 @@
    - Added multi-line auto-resizing `<textarea>` composers with triple-backtick quote wrapping and backend fenced-quote parsing (`cognitive_quoted_input.go`), plus plain-language Soma voice and human-readable permission strips (`cognitive_human_language.go`, `permissionLabels.ts`).
    - Compacted `.state/V8_DEV_STATE.md` (retiring `323` superseded Sept–Nov 2026 markers), purged stale local test/temp artifacts (`interface/test-results/`, `core/bin/`), and verified live against `mother-brain` with host Ollama online.
 
-## Planned V8.2 Full Production Roadmap (Slices D2–D6)
+5. `COMPLETE` **Slice D2 — Deny-by-Default Capability Enforcement (V8.2 Phase 3):** Exported `exchange.CanUseCapability` / `CanUseCapabilityForTool` (`capability_gate.go`), converted `core/config/policy.yaml`, `governance.Engine`, and `governance.Guard` to fail-closed `DENY` with explicit safe read/chatter allowlists, removed `ScopedToolExecutor` `allowAll` backdoor (enforcing internal + MCP allowlists wired through `exchange` + `governance.Guard`), propagated `Soma.guard` to teams, replaced `"future_role_gate"` in `action_governance.go` with deterministic risk/role approval steps, and locked invariants in `tests/test_slice_d2_capability_enforcement_contract.py`.
+6. `COMPLETE` **Slice D3 — Residual Hardening, Rollback Parity & Docs Convergence:** Backfilled all 18 missing `002`–`019` `.down.sql` rollback migrations (100% parity across all 39 migrations), removed hardcoded `k3d-local-dev-key` from `charts/mycelis-core/values-k3d.yaml`, replaced hardcoded `swarm.*` literals in `router.go`/`guard.go` with `protocol.Topic*` constants, widened `ops/logging.py` `DEFAULT_TOPIC_PATHS` (`router`, `governance`, `triggers`), converged `README.md`/`ops/README.md`/`docs/README.md`/`docs/TESTING.md`/`docs/API_REFERENCE.md`/`docs/architecture/OPERATIONS.md`/`docs/user/governance-trust.md`/`ARCHITECTURE_LIBRARY_INDEX.md`/`docsManifest.ts` (`INTENT.md`), and added `tests/test_slice_d3_hardening_rollbacks_contract.py`.
 
-1. `NEXT` **Slice D2 — Deny-by-Default Capability Enforcement (V8.2 Phase 3):** Convert `ScopedToolExecutor` and `core/config/policy.yaml` from allow-by-default to explicit deny-by-default allowlists wired through `exchange.canUseCapability` + `governance.Guard`, and replace `"future_role_gate"` in `action_governance.go`.
-2. `REQUIRED` **Slice D3 — Residual Hardening & Rollback Parity:** Expand `logging.check-topics` scan scope, remove `values-k3d.yaml` dev key, and backfill remaining `002`–`019` `.down.sql` rollbacks (keeping GitHub Actions disabled per owner decision).
-3. `REQUIRED` **Slice D4 — Enterprise Identity & Multi-User Foundation:** Wire `core/internal/identity/` + `039_identity_auth_foundation.up.sql` into `server/` for persisted users, invitations, and organization memberships; connect `UsersDirectorySection.tsx`.
-4. `REQUIRED` **Slice D5 — Governed Learning Evaluation & Procedure Formation (V8.2 Phase 2):** Replace static template prose in `review_loop_learning.go` with real run/outcome evaluation producing classified `LearningCandidate` records and promotable reusable procedures bound to specialist roles.
-5. `REQUIRED` **Slice D6 — Distributed Execution Layer (V8.2 Phase 1):** Implement remote Execution Node registration, heartbeats, capability-scoped NATS task dispatch/result contracts, and standalone worker node runtime.
+## Planned V8.2 Full Production Roadmap (Slices D4–D6)
+
+1. `NEXT` **Slice D4 — Enterprise Identity & Multi-User Foundation:** Wire `core/internal/identity/` + `039_identity_auth_foundation.up.sql` into `server/` for persisted users, invitations, and organization memberships; connect `UsersDirectorySection.tsx`.
+2. `REQUIRED` **Slice D5 — Governed Learning Evaluation & Procedure Formation (V8.2 Phase 2):** Replace static template prose in `review_loop_learning.go` with real run/outcome evaluation producing classified `LearningCandidate` records and promotable reusable procedures bound to specialist roles.
+3. `REQUIRED` **Slice D6 — Distributed Execution Layer (V8.2 Phase 1):** Implement remote Execution Node registration, heartbeats, capability-scoped NATS task dispatch/result contracts, and standalone worker node runtime.
 
 ## Architecture Synchronization Rule
 

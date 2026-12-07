@@ -168,7 +168,7 @@ uv run inv logging.check-schema
 uv run inv logging.check-topics
 uv run inv quality.max-lines --limit 300
 uv run inv release.status
-uv run inv release.stage --tag=v0.8.3
+uv run inv release.stage --tag=v1.2.4
 uv run inv release.prune-branches
 ```
 
@@ -176,7 +176,7 @@ uv run inv release.prune-branches
 
 Choose the runtime lane first: Compose for supported home-runtime proof, k3d/Helm for local cluster proof, source lifecycle for implementation, and WSL proof checkout for release-style validation from Windows.
 
-Windows edit -> git push -> WSL refresh -> WSL validate is the release-proof path (`dev` is the active development/integration branch; `main` is the clean staging and release-candidate branch promoted via `uv run inv release.stage --tag=v0.8.3` with annotated git tags `v0.8.0-rc1`..`v0.8.3` and merged-branch hygiene via `uv run inv release.prune-branches`):
+WSL Linux (`~/Projects/mycelisai`) is the primary Stage 1 source-edit, git, and test surface, while guarded `wsl.*` helpers support Windows-initiated parity checks (`dev` is the active development/integration branch; `main` is the clean staging and release-candidate branch promoted via `uv run inv release.stage --tag=v1.2.4` with annotated git tags `v0.8.0-rc1`..`v1.2.4` and merged-branch hygiene via `uv run inv release.prune-branches`):
 
 ```bash
 uv run inv wsl.status
@@ -186,7 +186,7 @@ uv run inv wsl.validate --lane=release
 
 ### Deployment Guidance Across Host Architectures
 
-- Windows x86_64: edit on Windows; prove through Compose, WSL Compose, or Kubernetes as the slice requires, following the **Two-Stage Windows Execution + Windows Rancher Desktop (`rancher-desktop`) Pipeline** — **Stage 1 (Windows Local Execution & Testing)** runs Go, Python, Vitest, and Playwright checks directly from the Windows workspace without launching WSL, and **Stage 2 (Windows Rancher Desktop Containerization & Deployment)** uses Windows Rancher Desktop (`rancher-desktop` context at `https://127.0.0.1:6443`, `LoadBalancer` on `localhost:8080`, `local-path` storage, and `http://host.rancher-desktop.internal:11434/v1` AI bridge) to manage containerization and Helm deployment after local execution tests pass.
+- Windows x86_64 + WSL2: use the **Two-Stage WSL-First Linux Execution + Rancher Desktop (`rancher-desktop`) Pipeline** — **Stage 1 (WSL Linux Local Execution & Testing)** runs Go, Python, Vitest, Next.js build, and Playwright checks inside the Linux-native WSL checkout (`~/Projects/mycelisai`), and **Stage 2 (Rancher Desktop Containerization & Deployment)** uses Rancher Desktop via WSL integration (`rancher-desktop` context at `https://127.0.0.1:6443`, `LoadBalancer` on `localhost:8080`, `local-path` storage, and `http://host.rancher-desktop.internal:11434/v1` AI bridge) after Stage 1 local tests pass.
 - Linux x86_64: use Compose for home-runtime and k3d/Helm for cluster proof.
 - Linux arm64: prefer Compose or binary/control-node lanes with explicit remote AI.
 - Mixed-architecture deployment rule: keep AI, database, NATS, Core, and Interface addresses explicit.
@@ -233,7 +233,7 @@ Local CI tasks:
 - `ci.service-check`: currently running local stack
 - `ci.release-preflight`: lane-aware release gate
 
-GitHub CI proves repo health without hosted agentry. Live service/browser proof is local, WSL, Compose, or target-cluster evidence.
+GitHub Actions workflows (`.github/workflows/*.yaml`) define repo health gates without hosted agentry and remain intentionally disabled (`if: false`) per owner directive; active verification runs through local WSL Stage 1 gates and Rancher Desktop Stage 2 cluster rollouts. Live service/browser proof is local, WSL, Compose, or target-cluster evidence.
 
 Invoke manages the Next.js server lifecycle for browser proof (`interface/playwright.config.ts` honors `PLAYWRIGHT_CHANNEL=chrome` and `PLAYWRIGHT_SLOW_MO` for visible Windows Chrome E2E grading across `user-deliverable-journeys.spec.ts`, `mvp-settings-and-modals.spec.ts`, and `v8-operator-first-ux.spec.ts`). Merge gates use the built production Interface server path, while CI also keeps a mocked Chromium homepage smoke. Use `uv run inv ci.service-check` for the currently running stack. `ci.release-preflight` supports `--lane=baseline|runtime|service|release`; `--lane=release` is the recommended full runtime/operator gate. Guarded WSL tasks are `wsl.status`, `wsl.refresh`, `wsl.validate`, `wsl.cycle`.
 
@@ -243,7 +243,7 @@ Invoke manages the Next.js server lifecycle for browser proof (`interface/playwr
 
 This chart is the target clustered deployment contract for self-hosted and enterprise Kubernetes. Use Helm with explicit values, secrets, persistent storage, ingress, and reachable AI endpoints. Use `uv run inv k8s.standards --helm --values-file=charts/mycelis-core/values-enterprise.yaml` for chart posture. local Kubernetes now prefers `k3d` when it is installed; fallback with `MYCELIS_K8S_BACKEND=kind` (on Windows Stage 2, `k8s.*` auto-detects `rancher-desktop` at `https://127.0.0.1:6443` with `LoadBalancer` on `localhost:8080`, `local-path` storage, and `http://host.rancher-desktop.internal:11434/v1` AI bridge).
 
-Open-standard resources include Deployment, Service, ServiceAccount, Secret, ConfigMap, PVC, Ingress, NetworkPolicy. `MYCELIS_K8S_VALUES_FILE` may select `values-k3d.yaml`, `values-enterprise.yaml`, or `values-enterprise-windows-ai.yaml` (or `values-rancher-desktop.yaml`).
+Open-standard resources include Deployment, Service, ServiceAccount, Secret, ConfigMap, PVC, Ingress, NetworkPolicy. `MYCELIS_K8S_VALUES_FILE` may select `values-k3d.yaml`, `values-enterprise.yaml`, or `values-enterprise-windows-ai.yaml`.
 
 ### Docker
 

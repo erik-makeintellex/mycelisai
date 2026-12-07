@@ -140,7 +140,7 @@ def test_chart_presets_cover_local_k3d_and_enterprise_postures():
             VALUES_K3D,
             [
                 "serviceAccount:\n  create: false",
-                "coreAuth:\n  apiKey: k3d-local-dev-key",
+                'coreAuth:\n  apiKey: ""',
                 "ingress:\n  enabled: false",
                 "storageClassName: local-path",
                 "storageClass: local-path",

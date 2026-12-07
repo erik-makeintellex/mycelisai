@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
 	pb "github.com/mycelis/core/pkg/pb/swarm"
+	"github.com/mycelis/core/pkg/protocol"
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"gopkg.in/yaml.v3"
@@ -34,6 +36,9 @@ func NewGuard(policyPath string) (*Guard, error) {
 
 // Intercept evaluates a message and returns (proceed bool, action string, requestID string)
 func (g *Guard) Intercept(msg *pb.MsgEnvelope) (bool, string, string) {
+	if g == nil || g.Engine == nil || msg == nil {
+		return false, ActionDeny, ""
+	}
 	// Extract Context
 	ctx := make(map[string]interface{})
 	if msg.SwarmContext != nil {
@@ -49,10 +54,7 @@ func (g *Guard) Intercept(msg *pb.MsgEnvelope) (bool, string, string) {
 		}
 	}
 
-	// Also mix in Event Data for context?
-	// For "amount > 50", usually amount is in the event data, not the header context.
-	// The policy engine might want both.
-	// For this loop, let's also pull data from EventPayload if present.
+	// Also mix in Event Data for context (e.g. amount > 50).
 	if msg.GetEvent() != nil && msg.GetEvent().Data != nil {
 		for k, v := range msg.GetEvent().Data.Fields {
 			if _, ok := v.Kind.(*structpb.Value_NumberValue); ok {
@@ -67,7 +69,9 @@ func (g *Guard) Intercept(msg *pb.MsgEnvelope) (bool, string, string) {
 		intent = msg.GetEvent().EventType
 	}
 
+	g.mu.RLock()
 	action := g.Engine.Evaluate(msg.TeamId, msg.SourceAgentId, intent, ctx)
+	g.mu.RUnlock()
 
 	if action == ActionAllow {
 		return true, action, ""
@@ -84,7 +88,30 @@ func (g *Guard) Intercept(msg *pb.MsgEnvelope) (bool, string, string) {
 		return false, action, reqID
 	}
 
-	return true, ActionAllow, ""
+	log.Printf("DENY: Guard blocked unrecognized action %q for %s from %s", action, intent, msg.SourceAgentId)
+	return false, ActionDeny, ""
+}
+
+// EvaluateToolCall evaluates a tool invocation intent ("tool.<toolName>") against
+// the governance policy engine. Fails closed to ActionDeny when the guard, policy
+// engine, or tool name is missing, or when an unrecognized action is returned.
+func (g *Guard) EvaluateToolCall(teamID, agentID, toolName string, args map[string]any) string {
+	if g == nil || g.Engine == nil {
+		return ActionDeny
+	}
+	name := strings.TrimSpace(toolName)
+	if name == "" {
+		return ActionDeny
+	}
+	g.mu.RLock()
+	action := g.Engine.Evaluate(teamID, agentID, "tool."+name, args)
+	g.mu.RUnlock()
+	switch action {
+	case ActionAllow, ActionDeny, ActionRequireApproval:
+		return action
+	default:
+		return ActionDeny
+	}
 }
 
 func (g *Guard) createApprovalRequest(msg *pb.MsgEnvelope, reason string) string {
@@ -146,13 +173,8 @@ func (g *Guard) ValidateIngress(subject string, data []byte) error {
 	}
 
 	// 2. Subject Allowlists (Basic Guard Rails)
-	// Only allow specific global input channels
-	// swarm.global.input.gui -> User Interface
-	// swarm.global.input.sensor -> Hardware Sensors
-	// swarm.global.input.cli -> Command Line
-	// allowed := []string{"swarm.global.input.gui", "swarm.global.input.sensor", "swarm.global.input.cli"}
-	// For now, just check prefix
-	if len(subject) < 18 || subject[:18] != "swarm.global.input" {
+	// Only allow canonical global ingress subjects under TopicGlobalInputPrefix.
+	if !strings.HasPrefix(subject, protocol.TopicGlobalInputPrefix) {
 		return fmt.Errorf("invalid ingress subject: %s", subject)
 	}
 

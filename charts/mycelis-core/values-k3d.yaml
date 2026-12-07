@@ -6,8 +6,11 @@ replicaCount: 1
 serviceAccount:
   create: false
 
+# Inject local k3d dev keys at deploy time via MYCELIS_API_KEY /
+# --set-string coreAuth.apiKey=... or reference a pre-created existingSecret.
 coreAuth:
-  apiKey: k3d-local-dev-key
+  apiKey: ""
+  existingSecret: ""
 
 ingress:
   enabled: false

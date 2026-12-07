@@ -25,7 +25,10 @@ REQUIRED_LOGGING_DOC_TERMS = {
 }
 
 DEFAULT_SCHEMA_PATHS = "core/internal"
-DEFAULT_TOPIC_PATHS = "core/internal/swarm,core/internal/server,interface/store"
+DEFAULT_TOPIC_PATHS = (
+    "core/internal/swarm,core/internal/server,core/internal/router,"
+    "core/internal/governance,core/internal/triggers,interface/store"
+)
 
 EVENT_CONST_RE = re.compile(r'Event[A-Za-z0-9_]+\s+EventType\s*=\s*"([^"]+)"')
 QUOTED_RE = re.compile(r'"([^"]+)"')

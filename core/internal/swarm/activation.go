@@ -139,6 +139,10 @@ func (s *Soma) ActivateBlueprint(bp *protocol.MissionBlueprint, sensorConfigs ma
 			if s.compositeExec != nil {
 				team.SetMCPBinding(s.compositeExec, s.mcpServerNames, s.mcpToolDescs)
 			}
+			// Propagate Soma governance guard into activated teams for scoped tool enforcement.
+			if s.guard != nil {
+				team.SetGovernanceGuard(s.guard)
+			}
 			// V7: wire event emitter + run_id into team so agents can emit tool events.
 			if s.eventEmitter != nil && runID != "" {
 				team.SetEventEmitter(s.eventEmitter, runID)

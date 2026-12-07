@@ -49,7 +49,7 @@ func withGuard(cfg *governance.PolicyConfig) func(*AdminServer) {
 	}
 }
 
-// defaultTestPolicyConfig returns a minimal valid policy config for testing.
+// defaultTestPolicyConfig returns a minimal deny-by-default valid policy config for testing.
 func defaultTestPolicyConfig() *governance.PolicyConfig {
 	return &governance.PolicyConfig{
 		Groups: []governance.PolicyGroup{
@@ -57,11 +57,11 @@ func defaultTestPolicyConfig() *governance.PolicyConfig {
 				Name:    "test-group",
 				Targets: []string{"*"},
 				Rules: []governance.PolicyRule{
-					{Intent: "*", Action: governance.ActionAllow},
+					{Intent: "^chat\\..*$", Action: governance.ActionAllow},
 				},
 			},
 		},
-		Defaults: governance.DefaultConfig{DefaultAction: governance.ActionAllow},
+		Defaults: governance.DefaultConfig{DefaultAction: governance.ActionDeny},
 	}
 }
 

@@ -80,6 +80,8 @@ func buildApprovalPolicy(profile userGovernanceProfile, planned []protocol.Plann
 		externalDataUse = externalDataUse || externalDataUseForTool(item.Name, item.Arguments)
 	}
 
+	requiredApproverRole := resolveRequiredApproverRole(profile.Role, risk)
+
 	policy := &protocol.ApprovalPolicy{
 		ApprovalRequired:     false,
 		ApprovalMode:         "auto_allowed",
@@ -87,8 +89,7 @@ func buildApprovalPolicy(profile userGovernanceProfile, planned []protocol.Plann
 		CapabilityIDs:        capabilityIDs,
 		ExternalDataUse:      externalDataUse,
 		EstimatedCost:        estimatedCost,
-		RequiredApproverRole: profile.Role,
-		ApprovalSteps:        []string{"operator_review", "future_role_gate"},
+		RequiredApproverRole: requiredApproverRole,
 		GovernanceProfile:    profile.snapshot(),
 	}
 
@@ -120,7 +121,38 @@ func buildApprovalPolicy(profile userGovernanceProfile, planned []protocol.Plann
 		policy.ApprovalReason = "auto_approve"
 	}
 
+	policy.ApprovalSteps = resolveApprovalSteps(policy)
 	return policy
+}
+
+func resolveRequiredApproverRole(profileRole string, risk string) string {
+	role := strings.TrimSpace(strings.ToLower(profileRole))
+	switch role {
+	case "operator", "team_lead", "admin", "owner":
+	default:
+		role = "operator"
+	}
+	if approvalRank(risk) >= 3 && role != "admin" && role != "owner" {
+		return "admin"
+	}
+	return role
+}
+
+func resolveApprovalSteps(policy *protocol.ApprovalPolicy) []string {
+	if policy == nil {
+		return []string{"operator_review"}
+	}
+	if !policy.ApprovalRequired && approvalRank(policy.CapabilityRisk) <= 1 {
+		return []string{"operator_review"}
+	}
+	approver := strings.TrimSpace(strings.ToLower(policy.RequiredApproverRole))
+	if approvalRank(policy.CapabilityRisk) >= 3 || approver == "admin" || approver == "owner" {
+		if approver == "owner" {
+			return []string{"operator_review", "admin_approval", "owner_approval"}
+		}
+		return []string{"operator_review", "admin_approval"}
+	}
+	return []string{"operator_review", "team_lead_approval"}
 }
 
 func policyDecisionForApproval(policy *protocol.ApprovalPolicy) string {

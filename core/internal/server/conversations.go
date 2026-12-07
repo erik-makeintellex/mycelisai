@@ -72,7 +72,7 @@ func (s *AdminServer) logConfirmedRunConversationTurns(ctx context.Context, runI
 		case "create_team":
 			cName := firstNonEmptyString(call.Arguments["name"], callTeamID, teamName)
 			summary = fmt.Sprintf("Spawning team %s (%s)", cName, callTeamID)
-			resultMsg = fmt.Sprintf("Team %s (%s) active and listening on swarm.team.%s.internal.command", cName, callTeamID, callTeamID)
+			resultMsg = fmt.Sprintf("Team %s (%s) active and listening on %s", cName, callTeamID, fmt.Sprintf(protocol.TopicTeamInternalCommand, callTeamID))
 		case "write_file":
 			p := firstNonEmptyString(call.Arguments["path"], call.Arguments["file_path"])
 			t := firstNonEmptyString(call.Arguments["title"], p)

@@ -5,20 +5,24 @@ package protocol
 
 const (
 	// Global Frequencies (Layer 1)
-	TopicGlobalHeartbeat = "swarm.global.heartbeat"
-	TopicGlobalAnnounce  = "swarm.global.announce"
-	TopicAuditTrace      = "swarm.audit.trace"
+	TopicGlobalHeartbeat  = "swarm.global.heartbeat"
+	TopicGlobalAnnounce   = "swarm.global.announce"
+	TopicAuditTrace       = "swarm.audit.trace"
+	TopicAuditPrefix      = "swarm.audit."
+	TopicGovernanceNeeded = "swarm.governance.needed"
 
 	// Global Input (Ingress - guarded)
-	TopicGlobalInputWild = "swarm.global.input.>"
-	TopicGlobalInputUser = "swarm.global.input.user"
-	TopicGlobalInputFmt  = "swarm.global.input.%s" // provider/source suffix
+	TopicGlobalInputPrefix = "swarm.global.input"
+	TopicGlobalInputWild   = "swarm.global.input.>"
+	TopicGlobalInputUser   = "swarm.global.input.user"
+	TopicGlobalInputFmt    = "swarm.global.input.%s" // provider/source suffix
 
 	// Global Broadcast (Mission Control → All Teams)
 	TopicGlobalBroadcast = "swarm.global.broadcast"
 
 	// Format strings requiring fmt.Sprintf with agent/team IDs
 	TopicAgentOutputFmt      = "swarm.agent.%s.output"           // agent ID
+	TopicTeamAgentOutputFmt  = "swarm.team.%s.agent.%s.output"   // team ID, agent ID
 	TopicTeamInternalTrigger = "swarm.team.%s.internal.trigger"  // team ID
 	TopicTeamInternalRespond = "swarm.team.%s.internal.response" // team ID
 	TopicTeamInternalCommand = "swarm.team.%s.internal.command"  // team ID

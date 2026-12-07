@@ -2,6 +2,7 @@ package swarm
 
 import (
 	"github.com/google/uuid"
+	"github.com/mycelis/core/internal/governance"
 	"github.com/mycelis/core/pkg/protocol"
 )
 
@@ -36,4 +37,9 @@ func (t *Team) SetMCPBinding(exec *CompositeToolExecutor, serverNames map[uuid.U
 	t.compositeExec = exec
 	t.mcpServerNames = serverNames
 	t.mcpToolDescs = toolDescs
+}
+
+// SetGovernanceGuard binds the governance guard enforced by per-agent scoped tool executors.
+func (t *Team) SetGovernanceGuard(guard *governance.Guard) {
+	t.guard = guard
 }

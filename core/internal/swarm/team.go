@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/mycelis/core/internal/cognitive"
+	"github.com/mycelis/core/internal/governance"
 	"github.com/mycelis/core/pkg/protocol"
 	"github.com/nats-io/nats.go"
 )
@@ -50,6 +51,7 @@ type Team struct {
 	compositeExec      *CompositeToolExecutor
 	mcpServerNames     map[uuid.UUID]string
 	mcpToolDescs       map[string]string
+	guard              *governance.Guard
 }
 
 // NewTeam creates a new Team instance.

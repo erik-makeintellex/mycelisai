@@ -31,7 +31,7 @@ Mycelis uses a five-tier validation model: backend unit tests, frontend componen
 - Use `uv run inv ...` for real task execution.
 - `uv run inv ci.baseline` is the default branch-readiness gate.
 - Use `uv run inv ci.baseline --no-e2e` only for intentionally narrower debugging.
-- GitHub CI proves codebase health without hosted agentry; live AI/service proof remains local, WSL, Compose, or target-cluster evidence.
+- GitHub Actions workflows (`.github/workflows/*.yaml`) remain intentionally disabled (`if: false`) per owner directive; active verification runs locally through WSL Stage 1 gates (`uv run inv ci.baseline`, `uv run inv quality.max-lines --limit 300`, `uv run inv logging.check-schema`, `uv run inv logging.check-topics`, `uv run inv k8s.standards --helm --values-file=charts/mycelis-core/values-enterprise.yaml`) and Rancher Desktop Stage 2 cluster rollouts, while live AI/service proof remains local, WSL, Compose, or target-cluster evidence.
 - Development uses the **Two-Stage WSL-First Linux Execution + Rancher Desktop (`rancher-desktop`) Pipeline**: **Stage 1 (WSL Linux Local Execution & Testing)** runs Go, Python, Vitest, Next.js build, and Playwright checks directly inside the Linux-native WSL checkout (`~/Projects/mycelisai`); **Stage 2 (Rancher Desktop Containerization & Deployment)** uses Rancher Desktop via WSL integration (`rancher-desktop` context at `https://127.0.0.1:6443`, `LoadBalancer` on `localhost:8080`, `local-path` storage, and `http://host.rancher-desktop.internal:11434/v1` AI bridge) to manage containerization and Helm deployment after local execution tests pass. Guarded `wsl.*` helper lanes remain available when invoked from Windows.
 - When WSL/Docker instability blocks that lane, use the Windows repo with managed `uv run inv interface.e2e ...` full-browser Chromium sessions as the active local product-proof workaround, and record WSL as an environment blocker rather than an application failure.
 - `ci.service-check --live-backend` ensures the `cortex` database exists and proves the managed built server path when service/browser proof is required.
@@ -60,10 +60,12 @@ Use [Remote User Testing](REMOTE_USER_TESTING.md) for human walkthrough proof an
 
 | Target action | Required proof | Status |
 | --- | --- | --- |
-| Soma-first Team Expression and module binding | component/store coverage, adapter integration, product-flow proof | `ACTIVE` |
-| Created-team workspace and channel inspector | selected-team inspector, command/status/result integration, browser proof | `ACTIVE` |
-| Scheduler recurring execution | schedule CRUD/tick tests, restart persistence, recurring-state UI tests | `NEXT` |
-| Causal chain operator UI | `/runs/[id]/chain` page/API/error coverage and focused browser lineage proof | `IN_REVIEW` |
+| V8.1/V8.3 Soma-first workspace, team expression, Deployments, and `/runs/[id]/chain` lineage | Go unit/handler tests, Vitest component/store coverage, `OutputRef`/`OutputProofEnvelope`, Chromium E2E | `COMPLETE` |
+| V8.2 Slice D1 fail-closed trigger conditions, `auto_execute` RBAC, and in-place trigger editing | `core/internal/triggers` + `server` tests, Vitest + `test_slice_d1_trigger_safety_contract.py` | `COMPLETE` |
+| V8.2 Slice D2 deny-by-default capability allowlists & risk/role approval steps | `core/internal/governance` + `ScopedToolExecutor` + `action_governance` tests | `COMPLETE` |
+| V8.2 Slice D3 residual hardening (`logging.check-topics`, `values-k3d.yaml`, `002`–`019` `.down.sql` parity) | `uv run inv logging.check-topics`, `k8s.standards`, migration rollback checks | `COMPLETE` |
+| V8.2 Slice D4 enterprise multi-user identity (`core/internal/identity` wiring) | persisted users/invitations/memberships API + `UsersDirectorySection` proof | `NEXT` |
+| V8.2 Slices D5–D6 governed learning evaluation & distributed execution workers | run outcome evaluation, procedure formation, and remote node dispatch proof | `REQUIRED` |
 
 Related migration inputs:
 - [Intent To Manifestation And Team Interaction V7](architecture-library/INTENT_TO_MANIFESTATION_AND_TEAM_INTERACTION_V7.md)
@@ -142,7 +144,7 @@ uv run inv quality.max-lines --limit 300
 uv run inv logging.check-schema
 uv run inv logging.check-topics
 uv run inv release.status
-uv run inv release.stage --tag=v0.8.3 --dry-run
+uv run inv release.stage --tag=v1.2.4 --dry-run
 uv run inv release.prune-branches --dry-run
 ```
 
@@ -203,7 +205,7 @@ Run `uv run inv interface.test` and `uv run inv interface.typecheck`. The Interf
 ## Tier 3: End-to-End Tests
 
 Run `uv run inv interface.e2e`. Use `--server-mode=start` for production-start proof and `--live-backend` when the spec must hit a real Core backend. Invoke manages server lifecycle, browser cache, serial workers, and cleanup. `--spec` also accepts one quoted, space-separated list of spec paths to run several files in one invocation, e.g. `--spec="e2e/specs/a.spec.ts e2e/specs/b.spec.ts"`.
-**Chromium-only policy for deep MVP specs:** mocked, no-live-backend specs proving MVP workflows (proposal/approve, team creation, workflow output retention/reload, error/recovery, codex package retention, groups, docs-and-runs, deployments, organization starters, config clone/apply) run Chromium only in CI; local ad hoc `--project=firefox`/`--project=webkit` runs remain available when a change plausibly affects another engine. GitHub CI runs this token-free set (no live backend, no Ollama) as the `mvp-browser` job, separate from `browser-smoke` (still scoped to `e2e/specs/homepage.spec.ts`):
+**Chromium-only policy for deep MVP specs:** mocked, no-live-backend specs proving MVP workflows (proposal/approve, team creation, workflow output retention/reload, error/recovery, codex package retention, groups, docs-and-runs, deployments, organization starters, config clone/apply) run Chromium only in the `mvp-browser` set defined in `.github/workflows/ci.yaml` (separate from `browser-smoke`, scoped to `e2e/specs/homepage.spec.ts`; because GitHub Actions workflows remain disabled with `if: false`, run this token-free set locally on WSL Stage 1, with ad hoc `--project=firefox`/`--project=webkit` runs available when a change plausibly affects another engine):
 ```bash
 uv run inv interface.e2e --project=chromium --workers=1 --server-mode=start --spec="e2e/specs/workflow-output.direct.spec.ts e2e/specs/proposals.spec.ts e2e/specs/team-creation.spec.ts e2e/specs/workflow-output.reload-review.spec.ts e2e/specs/error-scenarios.spec.ts e2e/specs/codex-package-retention.spec.ts e2e/specs/groups.spec.ts e2e/specs/docs-and-runs.spec.ts e2e/specs/deployments.spec.ts e2e/specs/organization-starters.spec.ts e2e/specs/config-apply.spec.ts"
 ```
@@ -259,7 +261,7 @@ uv run inv wsl.refresh
 uv run inv wsl.validate --lane=release
 ```
 
-Release-preflight lane presets are `baseline`, `runtime`, `service`, and `release`; use `uv run inv ci.release-preflight --lane=release` for the full release gate. Before promoting `dev` onto `main`, verify branch/tag/version readiness with `uv run inv release.status`, dry-run staging gates (`quality.max-lines --limit 300` + `git diff --check`) via `uv run inv release.stage --tag=v0.8.3 --dry-run`, and promote/tag/prune with `uv run inv release.stage --tag=v0.8.3` and `uv run inv release.prune-branches`.
+Release-preflight lane presets are `baseline`, `runtime`, `service`, and `release`; use `uv run inv ci.release-preflight --lane=release` for the full release gate. Before promoting `dev` onto `main`, verify branch/tag/version readiness with `uv run inv release.status`, dry-run staging gates (`quality.max-lines --limit 300` + `git diff --check`) via `uv run inv release.stage --tag=v1.2.4 --dry-run`, and promote/tag/prune with `uv run inv release.stage --tag=v1.2.4` and `uv run inv release.prune-branches`.
 
 Deployment proof contracts:
 - Windows Docker Desktop Compose with the Windows browser on the same machine for rapid local proof.
@@ -268,7 +270,7 @@ Deployment proof contracts:
 - clustered Kubernetes proof: `uv run inv k8s.standards --helm --values-file=charts/mycelis-core/values-enterprise.yaml` is the static chart gate that must pass before any live cluster check.
 - when the validation target is local Kubernetes, prefer `k3d`; fallback with `MYCELIS_K8S_BACKEND=kind`; on Windows Stage 2, `k8s.*` auto-detects Windows Rancher Desktop (`rancher-desktop` context at `https://127.0.0.1:6443`, `LoadBalancer` on `localhost:8080`, and `local-path` storage).
 - use `MYCELIS_K8S_TEXT_ENDPOINT` and optional `MYCELIS_K8S_MEDIA_ENDPOINT`, an explicit reachable AI host instead of a chart-baked or localhost default, and keep it container-reachable instead of `localhost`, `127.0.0.1`, or `0.0.0.0`; Compose may relay `MYCELIS_COMPOSE_OLLAMA_HOST` through the WSL host, and Windows Rancher Desktop uses `http://host.rancher-desktop.internal:11434/v1`.
-- `MYCELIS_K8S_VALUES_FILE` may select `charts/mycelis-core/values-k3d.yaml`, `charts/mycelis-core/values-enterprise.yaml`, or `charts/mycelis-core/values-enterprise-windows-ai.yaml` (or `charts/mycelis-core/values-rancher-desktop.yaml` for Windows Rancher Desktop).
+- `MYCELIS_K8S_VALUES_FILE` may select `charts/mycelis-core/values-k3d.yaml`, `charts/mycelis-core/values-enterprise.yaml`, or `charts/mycelis-core/values-enterprise-windows-ai.yaml`.
 - prove the deployed Core image can launch the curated `filesystem` stdio MCP server through `npx` and runtime workspace normalization for filesystem installs.
 
 Guarded WSL tasks: `uv run inv wsl.status`, `uv run inv wsl.refresh`, `uv run inv wsl.validate`, `uv run inv wsl.cycle`. Clean Docker build context rules: `.dockerignore` excludes untracked `.state/*` dumps while keeping tracked `.state/V8_DEV_STATE.md` and `.state/V7_DEV_STATE.md`.

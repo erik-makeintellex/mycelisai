@@ -32,7 +32,7 @@ Recommended host posture:
 - if you switch a repo between Windows and WSL/Linux/macOS, recreate host-specific generated surfaces such as `.venv`, `interface/node_modules`, and `interface/.next`
 
 Proof-checkout contract:
-- `dev` is the active development and integration branch; `main` is the clean staging and release-candidate branch marked with annotated git tags (`v0.8.0-rc1`, `v0.8.0-rc2`, `v0.8.0-rc3`) as waves stabilize
+- `dev` is the active development and integration branch; `main` is the clean staging and release-candidate branch marked with annotated git tags (`v0.8.0-rc1` through `v1.2.4`) as waves stabilize
 - `.dockerignore` excludes untracked `.state/*` dumps while keeping tracked `.state/V8_DEV_STATE.md` and `.state/V7_DEV_STATE.md` so Docker build contexts remain clean across Windows and WSL
 - the Windows repo is not the authoritative proof environment; use it to edit, review, and push
 - after a Windows-side commit/push, refresh the WSL proof checkout from git before running authoritative evidence
@@ -60,13 +60,13 @@ Deployment selection rule:
 
 ### `version.py` (Identity)
 Calculates the **Immutable Tag**: `v{SEMVER}-{SHA}` and validates canonical semver (`read_semver`) and release tags (`validate_release_tag`).
-- Source: `../VERSION` file (`0.8.3`).
+- Source: `../VERSION` file (`1.2.4`).
 - Git: `git rev-parse --short HEAD`.
 
 ### `release.py` (Staging, Tagging & Branch Hygiene)
 Automates promoting verified `dev` waves onto the staging `main` branch, creating annotated release/RC tags, and pruning merged feature/archive branches while protecting `main` and `dev`:
 - **Status**: `uv run inv release.status` (reports current branch, clean/dirty working tree, tracked `VERSION`, latest tag on `main`, `main...dev` ahead/behind counts, and merged branches eligible for pruning)
-- **Stage**: `uv run inv release.stage --tag=v0.8.3 --message="..."` (validates tag format `v<MAJOR>.<MINOR>.<PATCH>[-rc<N>]`, requires a clean working tree, enforces `quality.max-lines --limit 300` and `git diff --check`, fast-forwards `main` from `dev`, creates the annotated tag, prunes merged local branches, and returns to `dev`; supports `--dry-run` and `--no-prune`)
+- **Stage**: `uv run inv release.stage --tag=v1.2.4 --message="..."` (validates tag format `v<MAJOR>.<MINOR>.<PATCH>[-rc<N>]`, requires a clean working tree, enforces `quality.max-lines --limit 300` and `git diff --check`, fast-forwards `main` from `dev`, creates the annotated tag, prunes merged local branches, and returns to `dev`; supports `--dry-run` and `--no-prune`)
 - **Prune Branches**: `uv run inv release.prune-branches` (deletes local branches merged into `main` while never deleting `main`, `dev`, or the checked-out branch; supports `--dry-run` and `--remote` for `git fetch --prune origin`)
 
 ### `k8s.py` (Deployment)
@@ -79,7 +79,7 @@ Handles standards-first Kubernetes/Helm deployment automation, with `k3d` prefer
 - **Recover**: `uv run inv k8s.recover` now fails closed when the cluster is unreachable and waits for rollout readiness before claiming recovery.
 - **Backend selection**: local Kubernetes auto-detects Rancher Desktop (`rancher-desktop` context at `https://127.0.0.1:6443` + `rdctl` CLI, `LoadBalancer` on `localhost:8080`, `local-path` storage, and `http://host.rancher-desktop.internal:11434/v1` AI bridge, or explicit `MYCELIS_K8S_BACKEND=rancher-desktop` / `rancher`); local Kubernetes now prefers `k3d` when available; set `MYCELIS_K8S_BACKEND=kind` when you intentionally need the older Kind workflow.
 - **External AI endpoint contract**: `k8s.deploy` accepts `MYCELIS_K8S_TEXT_ENDPOINT` and `MYCELIS_K8S_MEDIA_ENDPOINT`, forwarding them into Helm so deployed providers can target a reachable external AI host (such as `http://host.rancher-desktop.internal:11434/v1` on Rancher Desktop) without editing chart source.
-- **Preset values contract**: `k8s.deploy` also accepts `MYCELIS_K8S_VALUES_FILE`; repo-relative paths such as `charts/mycelis-core/values-k3d.yaml` (or `charts/mycelis-core/values-rancher-desktop.yaml`) are resolved from the repo root and the task fails fast if the requested values file does not exist.
+- **Preset values contract**: `k8s.deploy` also accepts `MYCELIS_K8S_VALUES_FILE`; repo-relative paths such as `charts/mycelis-core/values-k3d.yaml`, `charts/mycelis-core/values-enterprise.yaml`, or `charts/mycelis-core/values-enterprise-windows-ai.yaml` are resolved from the repo root and the task fails fast if the requested values file does not exist.
 - **Verification packaging**: `k8s.deploy --verify-package` is the release-packaging path for promoted values files; it renders, lints, packages, and writes manifest/checksum artifacts under `dist/helm/` without contacting a cluster.
 - **Open-standard surfaces**: the standards gate keeps the chart on standard Kubernetes resources: Deployment, Service, ServiceAccount, Secret, ConfigMap, PVC, Ingress, NetworkPolicy, probes, non-root pod/container security context, image pull/digest posture, and cluster-managed output storage.
 - **Enterprise Windows-AI guardrail**: the `values-enterprise-windows-ai` preset fails closed unless `MYCELIS_K8S_TEXT_ENDPOINT` is set to the real Windows GPU host endpoint.
@@ -238,7 +238,7 @@ Delivery-focused validation, runner checks, and release preflight.
 - **Runtime Posture Gate**: `--runtime-posture` adds a 12 GiB disk-headroom check, reads explicit AI endpoints from process env plus `.env.compose` / `.env`, fails closed when no supported non-loopback endpoint contract is configured before baseline proof runs, and mirrors `host.docker.internal` through WSL localhost when the probe itself is running inside WSL before Compose relay startup.
 - Interface-facing CI steps now perform the same repo-local worker cleanup after `build`, `tsc`, `vitest`, and Playwright runs, and they execute from the `interface/` working directory so Windows and Linux share the same `npm`/`node` task path
 - GitHub validation workflows should keep dependency/bootstrap steps workflow-native (`actions/setup-*`, `npm ci`, Playwright browser install), then hand real build/test execution back to the same `uv run inv ...` task surfaces so local and CI validation stay aligned
-- GitHub CI now runs on PRs and `main` / `develop` pushes with token-free checks for repo hygiene, Core, Interface, mocked Chromium browser smoke, and Helm standards; live agentry/runtime proof remains in local/WSL release lanes.
+- GitHub Actions workflows (`.github/workflows/*.yaml`) remain intentionally disabled (`if: false`) per owner directive; active verification runs through local WSL Stage 1 gates (`uv run inv ci.baseline`, `quality.max-lines`, `logging.check-schema`, `logging.check-topics`, `k8s.standards`) and Rancher Desktop Stage 2 cluster rollouts.
 - Delivery reporting should include the commands run plus the docs changed and the touched docs reviewed unchanged.
 
 ### `misc.py` (Team Coordination)

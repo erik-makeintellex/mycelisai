@@ -37,6 +37,7 @@ These are the best entry points for someone using Mycelis through the product:
 These are the active authority surfaces for contributors changing or reviewing the repo:
 
 - **Repository Entry Point**: `../README.md`
+- **Product Intent (North Star)**: `../INTENT.md` for the three-state adaptive workspace and emergent organization contract
 - **Repository Standards**: `../AGENTS.md`
 - **Active Development State**: `../.state/V8_DEV_STATE.md`
 - **Workflow Index**: `./WORKFLOWS.md` for routing from the retired monolithic workflow spec to current focused authority

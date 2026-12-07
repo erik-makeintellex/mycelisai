@@ -49,6 +49,9 @@ func (s *Soma) configureTeam(team *Team, toolDescs map[string]string) {
 	if s.compositeExec != nil {
 		team.SetMCPBinding(s.compositeExec, s.mcpServerNames, s.mcpToolDescs)
 	}
+	if s.guard != nil {
+		team.SetGovernanceGuard(s.guard)
+	}
 	if s.conversationLogger != nil {
 		team.SetConversationLogger(s.conversationLogger)
 	}
@@ -73,9 +76,11 @@ func (s *Soma) SpawnTeam(manifest *TeamManifest) error {
 	}
 
 	team := NewTeam(s.applyProviderPolicy(manifest), s.nc, s.brain, s.toolExecutor)
+	toolDescs := map[string]string(nil)
 	if s.internalTools != nil {
-		s.configureTeam(team, s.internalTools.ListDescriptions())
+		toolDescs = s.internalTools.ListDescriptions()
 	}
+	s.configureTeam(team, toolDescs)
 	if err := team.Start(); err != nil {
 		return err
 	}

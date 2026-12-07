@@ -74,5 +74,53 @@ groups:
       - intent: "delivery.*"
         action: "REQUIRE_APPROVAL"
 
+  # 5. Default Safe Read And Chatter (Slice D2 — Deny-by-Default Allowlist)
+  # Explicitly permits benign read, status, chatter, and non-mutating coordination
+  # intents while keeping all undeclared or mutating intents denied by default.
+  - name: "Default Safe Read And Chatter"
+    description: "Allow benign chatter, heartbeats, status checks, and read-only coordination tools"
+    targets: ["*"]
+    rules:
+      - intent: "^chat\\..*$"
+        action: "ALLOW"
+      - intent: "^agent\\.heartbeat$"
+        action: "ALLOW"
+      - intent: "^agent\\.status$"
+        action: "ALLOW"
+      - intent: "^tool\\.read_.*$"
+        action: "ALLOW"
+      - intent: "^tool\\.list_.*$"
+        action: "ALLOW"
+      - intent: "^tool\\.search_.*$"
+        action: "ALLOW"
+      - intent: "^tool\\.web_search$"
+        action: "ALLOW"
+      - intent: "^tool\\.recall.*$"
+        action: "ALLOW"
+      - intent: "^tool\\.consult_council$"
+        action: "ALLOW"
+      - intent: "^tool\\.get_system_status$"
+        action: "ALLOW"
+      - intent: "^tool\\.get_available_tools$"
+        action: "ALLOW"
+      - intent: "^tool\\.load_deployment_context$"
+        action: "ALLOW"
+      - intent: "^tool\\.research_for_blueprint$"
+        action: "ALLOW"
+      - intent: "^tool\\.temp_memory_read$"
+        action: "ALLOW"
+
+  # 6. Standing Core Governed Operations (Slice D2)
+  # Explicit allowlist for bounded Soma/Council internal planning & memory tools,
+  # while routing standing-team mutations to REQUIRE_APPROVAL rather than silent DENY.
+  - name: "Standing Core Governed Operations"
+    description: "Explicitly govern standing Soma and Council coordination and mutation tools"
+    targets: ["team:admin-core", "team:council-core"]
+    rules:
+      - intent: "^tool\\.(generate_blueprint|delegate_task|remember|store_artifact)$"
+        action: "ALLOW"
+      - intent: "^tool\\.(write_file|create_team|broadcast|publish_signal|generate_image|save_cached_image|local_command)$"
+        action: "REQUIRE_APPROVAL"
+
 defaults:
-  default_action: "ALLOW" # Allow benign chatter and thinking
+  default_action: "DENY" # Deny-by-default: only explicitly allowlisted intents pass
