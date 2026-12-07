@@ -1,7 +1,7 @@
 # Mycelis V8 - Development State
 > Navigation: [Project README](../README.md) | [Docs Home](../docs/README.md)
 
-> Updated: 2026-12-06
+> Updated: 2026-12-07
 > Canonical state file for active V8 grading and delivery tracking
 > References: `INTENT.md`, `README.md`, `architecture/v8-2.md`, `docs/architecture-library/ARCHITECTURE_LIBRARY_INDEX.md`, `docs/architecture-library/TARGET_DELIVERABLE_V7.md`, `docs/architecture-library/mycelis_soma_updated_prd_v8_3_current_state_convergence.md`, `docs/architecture-library/MYC_RC_003_PROOF_ENVELOPE_DELIVERY_PLAN.md`, `docs/architecture-library/MYC_RC_004_DELIVERY_EXPERIENCE_PLAN.md`, `docs/architecture-library/V8_MYCELIS_SEARCH_CAPABILITY_DELIVERY_PLAN.md`, `docs/architecture-library/V8_RUNTIME_CONTRACTS.md`, `docs/architecture-library/V8_CONFIG_AND_BOOTSTRAP_MODEL.md`, `docs/architecture-library/V8_1_LIVING_ORGANIZATION_ARCHITECTURE.md`, `.agents/reviews/2026-12-01-delivery.md`, `.state/V7_DEV_STATE.md` (legacy migration input)
 
@@ -9,8 +9,8 @@
 
 <!-- toc -->
 - [Purpose & Active Delivery Frame](#purpose--active-delivery-frame)
-- [Active Delivery Scoreboard (v1.2.4 + dev)](#active-delivery-scoreboard-v124--dev)
-- [Completed Recent Slices (2026-11-27 to 2026-12-06)](#completed-recent-slices-2026-11-27-to-2026-12-06)
+- [Active Delivery Scoreboard (v1.2.5 + dev)](#active-delivery-scoreboard-v125--dev)
+- [Completed Recent Slices (2026-11-27 to 2026-12-07)](#completed-recent-slices-2026-11-27-to-2026-12-07)
 - [Planned V8.2 Full Production Roadmap (Slices D4–D6)](#planned-v82-full-production-roadmap-slices-d4d6)
 - [Architecture Synchronization Rule](#architecture-synchronization-rule)
 - [Permanent Contract & Historical Checkpoint Ledger](#permanent-contract--historical-checkpoint-ledger)
@@ -26,11 +26,11 @@
 - Full pre-`v1.2.4` wave history (Waves 1–Z, `v0.8.0-rc1` through `v1.2.4`) is preserved verbatim in git history (`git show v1.2.4:.state/V8_DEV_STATE.md`) and `.state/V7_DEV_STATE.md`.
 - GitHub Actions workflows (`.github/workflows/*.yaml`) remain intentionally disabled (`if: false`); verification runs through local WSL Stage 1 gates and Rancher Desktop Stage 2 cluster rollouts.
 
-## Active Delivery Scoreboard (v1.2.4 + dev)
+## Active Delivery Scoreboard (v1.2.5 + dev)
 
 | Domain / Target | Status | Current Truth (Evidence-Backed) |
 | :--- | :---: | :--- |
-| **V8.1 / V8.3 Single-Cluster Self-Hosted Operator Product** | `COMPLETE` | Terminal outcomes (`answer`/`proposal`/`execution_result`/`blocker`), universal `OutputRef` + SHA-256 `OutputProofEnvelope`, 9-stage run timeline, `/playbooks`, 3-state adaptive executive workspace, plain-language Soma voice, multi-line/quoted paste, WSL-first Stage 1 + Rancher Desktop Stage 2 Helm stack (`v1.2.4` + `dev`). |
+| **V8.1 / V8.3 Single-Cluster Self-Hosted Operator Product** | `COMPLETE` | Terminal outcomes (`answer`/`proposal`/`execution_result`/`blocker`), universal `OutputRef` + SHA-256 `OutputProofEnvelope`, 9-stage run timeline, `/playbooks`, 3-state adaptive executive workspace, plain-language Soma voice, multi-line/quoted paste, WSL-first Stage 1 + Rancher Desktop Stage 2 Helm stack (`v1.2.5` + `dev`). |
 | **Intake Hardening (Slices 1–5) & Slice D1 Trigger Safety** | `COMPLETE` | Zero hardcoded `swarm.*` literals in `logging.check-topics`, mutating-route `viewer` `403` RBAC, HS256 + RS256/JWKS OIDC bearer auth, SSE-only `?token=`, `interface`/`searxng` `NetworkPolicy` + non-root pods, fail-closed trigger conditions (`core/internal/triggers/condition.go`), `auto_execute` admin RBAC, and in-place trigger rule editing UI. |
 | **V8.2 Phase 3 — Deny-by-Default Capability Enforcement (Slice D2)** | `COMPLETE` | Exported `exchange.CanUseCapability` / `CanUseCapabilityForTool` (`capability_gate.go`), flipped `core/config/policy.yaml` + `governance.Engine` + `governance.Guard` to fail-closed `DENY` with explicit safe read/chatter allowlists, removed `ScopedToolExecutor` `allowAll` backdoor (enforcing internal + MCP allowlists + exchange capability + guard checks), and replaced `"future_role_gate"` in `action_governance.go` with risk/role-aware approval chains. |
 | **V8.2 Residual Hardening & Rollbacks (Slice D3)** | `COMPLETE` | Widened `ops/logging.py` `DEFAULT_TOPIC_PATHS` (`router`, `governance`, `triggers`), replaced hardcoded `swarm.*` literals in `router.go`/`guard.go` with `protocol.Topic*`, removed `values-k3d.yaml` hardcoded dev key, backfilled all 18 `002`–`019` `.down.sql` rollbacks (100% parity), and converged README/ops/testing/API/manifest docs. |
@@ -38,7 +38,7 @@
 | **V8.2 Phase 2 — Learning Evaluation & Procedure Formation (Slice D5)** | `REQUIRED` | 5-layer Trusted-Memory arbitration and manual `/memory` promotion/conflict resolution shipped; automated outcome evaluation and reusable procedure/skill formation remain unbuilt. |
 | **V8.2 Phase 1 — Distributed Execution Layer (Slice D6)** | `REQUIRED` | Only static seed capability `remote_node_execution` exists (`registries.go`); remote node registration, heartbeats, task dispatch, and worker binary remain unbuilt. |
 
-## Completed Recent Slices (2026-11-27 to 2026-12-06)
+## Completed Recent Slices (2026-11-27 to 2026-12-07)
 
 1. `COMPLETE` **Intake Hardening (Slices 1–5, `v1.2.3` / `bbf2afa8`):** Restored `logging.check-topics`, fixed silent HTTP `200` on memory arbitration DB failures and `/refine` UI errors, fixed `HandleRunInterject` goroutine context leak, added mutating-route `viewer` `403` RBAC, added RS256/JWKS OIDC + SSE-only `?token=`, hardened `interface`/`searxng` Helm pods and `NetworkPolicy`, checked `nc.Subscribe` errors, backfilled 7 V7/V8 `.down.sql` migrations, and upgraded WSL Playwright to `1.65.1` (Ubuntu 26.04 Chromium `v1255`).
 2. `COMPLETE` **Clean Front Door, `workspace_epoch` & Three-State Executive Workspace (`v1.2.4` / `a9e2af1e`):** Added DB-backed `meta.workspace_epoch` browser cache reconciliation, moved Playbooks & Deliverable Starters to `/playbooks`, codified `INTENT.md`, and shipped the 3-state adaptive workspace (`Intent formation` -> `Collaborative understanding` -> `Governed manifestation`), quiet expandable status, persistent organizational context selector, inline contextual activity, and collapsible `Builder & Admin` rail.

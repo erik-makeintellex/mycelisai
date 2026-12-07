@@ -15,20 +15,23 @@
 - [Embedding](#embedding)
 - [Hardware Grading](#hardware-grading)
 
-Mycelis supports **multiple self-hosted and commercial inference engines** — configure any combination of vLLM, Ollama, LM Studio, OpenAI, Anthropic, and Google via `cognitive.yaml` or the AI Engines settings surface.
+Mycelis supports **multiple self-hosted and commercial inference engines** — configure any combination of local (`Ollama`, `vLLM`, `LM Studio`) and commercial/OpenAI-compatible providers (`OpenAI`, `Anthropic Claude`, `Google Gemini`, `OpenRouter`, `Groq Cloud`, `DeepSeek`, `Mistral AI`, `xAI Grok`) via `cognitive.yaml` or the AI Engines settings surface.
 
 ## Provider Registry
 
 | Provider ID | Type | Default Endpoint | Description |
 | :--- | :--- | :--- | :--- |
+| `ollama` | `openai_compatible` | `http://127.0.0.1:11434/v1` | Ollama — default local model runner (`qwen2.5-coder:7b-instruct`) |
 | `vllm` | `openai_compatible` | `http://127.0.0.1:8000/v1` | vLLM inference server — high throughput, GPU-optimized |
-| `ollama` | `openai_compatible` | `http://127.0.0.1:11434/v1` | Ollama — local model runner, easy setup |
 | `lmstudio` | `openai_compatible` | `http://127.0.0.1:1234/v1` | LM Studio — GUI-based local inference |
-| `production_gpt4` | `openai` | `https://api.openai.com/v1` | OpenAI GPT-4 (requires `OPENAI_API_KEY`) |
-| `production_claude` | `anthropic` | — | Anthropic Claude (requires `ANTHROPIC_API_KEY`) |
-| `production_gemini` | `google` | — | Google Gemini (requires `GEMINI_API_KEY`) |
+| `production_gpt4` | `openai` | `https://api.openai.com/v1` | OpenAI (`gpt-4o`, requires `OPENAI_API_KEY`) |
+| `production_claude` | `anthropic` | `https://api.anthropic.com/v1/messages` | Anthropic Claude (requires `ANTHROPIC_API_KEY`) |
+| `production_gemini` | `google` | `https://generativelanguage.googleapis.com/v1beta/models` | Google Gemini (requires `GEMINI_API_KEY`) |
+| `openrouter` | `openai_compatible` | `https://openrouter.ai/api/v1` | OpenRouter gateway (requires `OPENROUTER_API_KEY`) |
+| `groq` | `openai_compatible` | `https://api.groq.com/openai/v1` | Groq Cloud inference (requires `GROQ_API_KEY`) |
+| `deepseek` | `openai_compatible` | `https://api.deepseek.com/v1` | DeepSeek API (requires `DEEPSEEK_API_KEY`) |
 
-All `openai_compatible` providers can point to **any host on the network** — they are not restricted to localhost. Configure endpoints via `/settings` → **AI Engines** (Advanced mode) or edit `core/config/cognitive.yaml` directly.
+Web Agentry UI presets (`/settings` → **AI Engines**) ship **8 hosted presets** (`OpenAI`, `Anthropic Claude`, `Google Gemini`, `OpenRouter`, `Groq Cloud`, `DeepSeek`, `Mistral AI`, `xAI Grok`) alongside local `Ollama`, `vLLM`, and `LM Studio` presets. All `openai_compatible` providers can point to **any host on the network** — they are not restricted to localhost. Configure endpoints via `/settings` → **AI Engines** (Advanced mode) or edit `core/config/cognitive.yaml` directly.
 
 Startup behavior:
 - Mycelis only performs startup connectivity calibration against default `ollama` plus providers explicitly routed by active profiles.
@@ -46,6 +49,7 @@ Current supported auth patterns:
 | OpenAI | `openai` | `Authorization: Bearer $OPENAI_API_KEY` | Remote hosted provider |
 | Anthropic | `anthropic` | `x-api-key: $ANTHROPIC_API_KEY` plus `anthropic-version` | Remote hosted provider |
 | Google Gemini | `google` | `x-goog-api-key: $GEMINI_API_KEY` | Remote hosted provider |
+| OpenRouter / Groq / DeepSeek / Mistral AI / xAI Grok | `openai_compatible` | `Authorization: Bearer $<PROVIDER>_API_KEY` | Remote hosted OpenAI-compatible presets |
 
 Secret-handling rules:
 - prefer `api_key_env` for hosted providers so secrets stay in env or deployment secret stores
@@ -66,15 +70,17 @@ Profiles map agent roles to providers. Each profile routes to a provider ID:
 
 ```yaml
 profiles:
-  admin: "ollama"       # Could be "vllm", "lmstudio", "production_gpt4", etc.
+  admin: "ollama"       # Could be "vllm", "lmstudio", "production_gpt4", "openrouter", etc.
   architect: "ollama"
   coder: "vllm"
   creative: "ollama"
   sentry: "ollama"
   chat: "ollama"
+  embed: "ollama"
+  overseer: "ollama"
 ```
 
-- **Default Model:** `qwen2.5-coder:7b` (via Ollama).
+- **Default Model:** `qwen2.5-coder:7b-instruct` (via Ollama).
 - **Agent Overrides:** Each agent can specify a custom `model` field to override the profile default.
 
 ## AI Engines UI
@@ -118,7 +124,7 @@ providers:
   ollama:
     type: "openai_compatible"
     endpoint: "http://127.0.0.1:11434/v1"
-    model_id: "qwen2.5-coder:7b"
+    model_id: "qwen2.5-coder:7b-instruct"
     api_key: "ollama"
     enabled: true
 
@@ -132,8 +138,26 @@ providers:
   production_gpt4:
     type: "openai"
     endpoint: "https://api.openai.com/v1"
-    model_id: "gpt-4-turbo"
+    model_id: "gpt-4o"
     api_key_env: "OPENAI_API_KEY"
+
+  openrouter:
+    type: "openai_compatible"
+    endpoint: "https://openrouter.ai/api/v1"
+    model_id: "anthropic/claude-3.7-sonnet"
+    api_key_env: "OPENROUTER_API_KEY"
+
+  groq:
+    type: "openai_compatible"
+    endpoint: "https://api.groq.com/openai/v1"
+    model_id: "llama-3.3-70b-versatile"
+    api_key_env: "GROQ_API_KEY"
+
+  deepseek:
+    type: "openai_compatible"
+    endpoint: "https://api.deepseek.com/v1"
+    model_id: "deepseek-chat"
+    api_key_env: "DEEPSEEK_API_KEY"
 
 profiles:
   sentry: "ollama"
@@ -142,6 +166,8 @@ profiles:
   coder: "ollama"
   chat: "ollama"
   admin: "ollama"
+  embed: "ollama"
+  overseer: "ollama"
 
 media:
   provider:
@@ -182,6 +208,7 @@ For optional repo-local vLLM:
 
 Host support note:
 - repo-local `cognitive.*` helpers are intended for supported Linux GPU hosts
+- in WSL2 Linux local execution (`~/Projects/mycelisai`), Stage 1 tests run natively in WSL while local inference can target either WSL-native Ollama/vLLM or Windows-hosted Ollama bridged via mirrored networking (`http://127.0.0.1:11434/v1`) or the configured host address in `.env` (`MYCELIS_COMPOSE_OLLAMA_HOST` / `MYCELIS_PROVIDER_OLLAMA_ENDPOINT`)
 - on Windows, keep Ollama as the local default or point the `vllm` provider at a remote OpenAI-compatible vLLM server
 
 For local model changes without touching YAML by hand, you can also use env overrides such as:

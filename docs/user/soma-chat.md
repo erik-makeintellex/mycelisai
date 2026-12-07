@@ -7,24 +7,27 @@
 
 ## Overview
 
-Open `Workspace` (`/dashboard`) and type naturally. Soma receives every message, coordinates the rest, and should execute deliverable outcomes rather than instruct you step-by-step on manual work.
-Workspace should open with Soma already active, so you should not need to manually switch to Soma just to begin a normal session.
+Open `Soma Work` (`/dashboard`) and type naturally. Soma receives every message, responds in **plain language** (translating technical governance into human-readable permission strips), and orchestrates execution across a **three-state adaptive executive workspace**:
+
+1. **Intent formation (State 1):** Clean canvas with Soma active by default and quiet **Optional directions** chips. Browse all 11 Playbooks & Deliverable Starters (6 Deliverable Starters + 5 Orchestration & Council Playbooks) anytime from **`Playbooks`** (`/playbooks`) in the left rail.
+2. **Collaborative understanding (State 2):** Soma refines scope in plain language, consults Council when needed, and states any inferred permissions clearly before mutating state.
+3. **Governed manifestation (State 3):** Confirmed proposals materialize deliverables, launch teams, or form an emergent AI Organization (`create_organization`, surfaced under **Formed Organizations**).
 
 Display-name customization: open `Settings -> Profile`, set **Assistant Name**, and save to update Workspace/status labels that normally show "Soma".
 
 ```
 You type -> Soma reasons (ReAct, up to 10 iterations)
          -> optional council consultation
-         -> answer and/or governed proposal
+         -> plain-language answer and/or governed proposal
 ```
 
 ---
 
 ## Sending Messages
 
-1. Go to `Workspace` (`/dashboard`).
-2. Enter your intent in the bottom input.
-3. Press `Enter` or click send.
+1. Go to `Soma Work` (`/dashboard`) or launch a starter from **`Playbooks`** (`/playbooks`).
+2. Enter your intent in the multi-line auto-resizing `<textarea>`: press `Enter` or `Ctrl/Cmd+Enter` to send, and `Shift+Enter` for a newline.
+3. Wrap pasted excerpts or logs in triple backticks (` ``` `) so Soma treats quoted passages as verbatim reference data rather than instructions.
 
 Concrete central Soma phrases:
 
@@ -34,7 +37,6 @@ Concrete central Soma phrases:
 - `Use the host data under workspace/shared-sources to answer this question, and tell me which files or records shaped the answer.`
 - `Review the current MCP tool structure, tell me which tools are available to Soma and teams, and recommend what should be connected next.`
 - `Review my latest request, match it to related prior commands and tool metadata, tell me the action you infer, and ask me to confirm before you execute.`
-- `Create the smallest useful team for this outcome, have Council help choose the specialists and outputs, include target MCP tools, and walk me through any missing MCP enablement.`
 
 Live activity text indicates current steps such as thinking, consulting, searching memory, and invoking tools.
 
@@ -82,56 +84,19 @@ Good protected prompts:
 - `Review customer data from deployment context, tell me the visibility scope, and ask before retaining any output.`
 - `Make this a reusable conversation template only after you summarize the trigger phrase, protected scope, and approval posture.`
 
-AI Organization home adds a guided Soma entrypoint: type a team/delivery request and choose `Start team design`, leave the field blank and use `Run a quick strategy check`, create or reshape teams from the root organization workspace, and use `AI Engine Settings` to set one shared model or detected output-type models for planning, research, code, and vision work.
+AI Organization home and emergent formation: ask Soma to form an AI Organization directly in chat (`create_organization`) to enter State 3 (**Formed Organizations**), or use the guided organization workspace (`Start team design`, `Run a quick strategy check`, and `AI Engine Settings`). Leaving and returning preserves the active draft and last successful guidance.
 
-If you leave the organization workspace and come back later, the current guided Soma draft and the last successful guidance for that organization should still be there.
-
-Team workspaces are different from the root Soma workspace:
-- the root workspace is Soma-first and organization-wide
-- the root Soma home also carries a live interaction stream so an admin can review active team output without leaving the main chat surface
-- the root Soma chat should stay in a bounded panel and scroll message history internally, so long conversations do not push the live stream and review panels farther down the page
-- that stream can be filtered by multiple teams and by available output aspects such as status, results, artifacts, tools, governance, and errors
-- the `Teams` page is where admins review available teams, open focused lead workspaces, and define the reusable member templates Soma should apply when creating new team members
-- the dedicated guided team-creation workflow now lives at `/teams/create`, so detailed team creation is a step-by-step Soma lane instead of a dense roster-side form
-- when Soma returns a native execution path there, the same lane can now launch a temporary workflow group directly, hand you into `Groups`, and continue through archive/closure while keeping retained outputs reviewable
-- team defaults should start from 3 precise roles: Team Lead, Architect Prime, and the focused builder/developer role needed for the requested output
-- a single team should stay at 5 members or fewer; if more roles seem useful, Soma should split the work into several small teams or lanes coordinated by Soma and Council over NATS and managed exchange
-- entering a created team should center the team's focused lead entity first
-- that team lead can still coordinate back through Soma using scoped memory, RAG retrieval, and broader organization context when needed
-- the team's lead and specialists inherit the organization output-model policy unless an admin changes it
-
-Groups are a separate workflow surface:
-- use `Groups` when you want a temporary or standing collaboration lane without cluttering the root Soma home
-- the Groups screen uses a compact list/detail layout: select a group from the left rail, then use the main pane for lane data, broadcast/review, outputs, and retained artifacts
-- each group should expose the focused lead context, runtime/config posture such as work mode, approval policy, capabilities, and current model-inheritance status, plus output/contributing-lead summaries
-- Soma remains the root reviewer that can summarize groups, pull forward outputs, and route you into the right team lead when needed
+Team workspaces vs. root Soma workspace:
+- root Soma is organization-wide, scrolls internally in a bounded chat panel, and includes a filterable live interaction stream (by team and aspect: status, results, artifacts, tools, governance, errors)
+- clicking `Teams` in the primary rail redirects `/teams` to `/deployments`, where operators review standing/mission teams, open focused lead workspaces, and launch outputs; guided step-by-step team design lives at `/teams/create` (and can hand off into `Groups`)
+- teams start lean at 3 roles (Team Lead, Architect Prime, focused Builder) and stay at 5 members or fewer, splitting broader asks into coordinated lanes; team leads inherit organization output-model policy unless an admin overrides it
+- `Groups` (`/groups`) provides a compact list/detail lane for temporary or standing collaborations with focused lead context, approval/capability posture, and archived output review
 
 ---
 
 ## Output Model Routing
 
-Admins can configure how output models are assigned inside an AI Organization.
-
-Available modes:
-- `One model for everyone`: all team members use the same default model
-- `Detected by output type`: team leads and specialists inherit the best-fit model for the kind of work they are doing
-
-Current self-hosted starting points shown in product:
-- `Qwen3 8B`
-- `Llama 3.1 8B`
-- `Qwen3 14B` when installed and latency is acceptable
-- `Qwen2.5 Coder 14B` or `DeepSeek Coder V2 16B` for heavier code / website generation lanes
-- `BGE-M3` and `nomic-embed-text` remain retrieval/embedding candidates, not chat-output models
-
-Current detected output-type defaults:
-- general text -> `Qwen3 8B`
-- research and reasoning -> `Llama 3.1 8B`
-- code generation -> `Qwen2.5 Coder 7B`
-- vision analysis -> `LLaVA 7B`
-
-When an admin has not pinned a specific output type, Soma should choose from installed self-hosted models using explicit criteria: match the detected output type first, prefer higher-capacity local models when latency and memory allow, and be honest about engine boundaries. Ollama vision/text models can help plan, code, critique, or review media, but pixel or voice generation still requires the configured media engine.
-
-This routing is durable organization policy, so ordinary user chats should not silently rewrite it. Soma should ask the owner/admin before reviewing potential model behavior for a requested output or changing saved routing.
+Admins configure organization output-model routing as either `One model for everyone` or `Detected by output type` (general text -> `Qwen3 8B`, research/reasoning -> `Llama 3.1 8B`, code -> `Qwen2.5 Coder 7B`, vision -> `LLaVA 7B`; larger installed local models such as `Qwen3 14B`, `Qwen2.5 Coder 14B`, or `DeepSeek Coder V2 16B` are used when host capacity allows, while `BGE-M3` and `nomic-embed-text` remain embedding models). Ollama text/vision models plan, code, or critique media, while pixel/voice generation requires a configured media engine. Routing is durable admin policy and is never silently rewritten by ordinary chat.
 
 ---
 
@@ -153,21 +118,14 @@ Soma responses can include:
 3. **Delegation Trace**
 - compact cards showing which council members were consulted
 
-4. **Proposal block (mutation paths)**
-- explicit action preview with confirm/cancel, including whether the task runs once, is scheduled, remains active as monitoring, or connects to a current-team/multi-team NATS lane
-
-No mutation executes until you confirm.
-
-6. **Memory-backed continuity**
-- central Soma chat uses a scoped session id so backend conversation turns can be persisted and replayed for that same workspace/session when available
-- this session continuity is separate from semantic memory promotion: it helps Soma keep a conversation thread coherent, but it does not automatically promote raw interaction content into durable Soma memory or reflection memory
-- durable memory stays available for scoped recall when it has been intentionally promoted
-- ordinary draft planning and return-visit continuity can stay useful without automatically becoming long-term semantic memory
+4. **Proposal block & human-readable permission strips (mutation paths)**
+- explicit plain-language action preview with human-readable permission labels, confirm/cancel controls, and execution posture (one-time, scheduled, monitoring, organization formation, or team NATS lane). No mutation executes until you confirm.
 
 5. **Inline image outputs**
-- if a response generates an image, it is rendered directly in chat
-- generated images are cache-first and expire after 60 minutes unless saved
-- use the inline `Save` action or ask Soma to save it (for example: "save this image to saved-media")
+- generated images render directly in chat, are cache-first (60-minute expiry unless saved), and offer an inline `Save` action (or ask Soma to save to `saved-media`).
+
+6. **Memory-backed continuity**
+- central Soma chat uses a scoped session id so backend turns replay cleanly for that session without automatically promoting raw chat into durable semantic memory or `REFLECTION_MEMORY`. Durable memory stays intentionally promoted.
 
 ---
 
@@ -248,32 +206,17 @@ To send directly to a specialist:
 
 ---
 
-## Launch Crew Flow
+## Launch Crew & Playbooks Flow
 
-For multi-step execution:
+For multi-step deliverables, team runs, or emergent organization formation:
 
-1. Open the AI Organization workspace (`/dashboard`) or advanced team design (`/teams/create`).
-2. Describe your deliverable, team execution, or interacting multi-app intent in natural language.
-3. Receive a `<50ms` deterministic fast-path proposal (`dev_project_bundle`, `multi_app_bundle`, `team_execution_bundle`, `chained_pipeline_bundle`, `mcp_addition_bundle`) or a tailored team proposal.
-4. Queue follow-on instructions with **`+ Queue` / `Run Next`** (`Stacked Work Queue for Soma`) while Soma is busy or proposing.
-5. Review the generated proposal, team roles, Ideal Reviewer gate (`council-sentry`), or blocker recovery guidance.
-6. Confirm execution (`POST /api/v1/intent/confirm-action`) when Soma returns a proposal.
+1. Open `Soma Work` (`/dashboard`), pick any of the **11 Playbooks & Deliverable Starters** in **`Playbooks`** (`/playbooks`), or open `/teams/create`.
+2. Describe your deliverable, team execution, or organization goal in natural language.
+3. Receive a `<50ms` deterministic fast-path proposal across all 12 starter/playbook bundles (see `/playbooks` and [User & Operator Guide](../USER_GUIDE.md)) or a tailored team/organization proposal.
+4. When work is active or queued, use the contextual **`+ Queue` / `Run Next`** controls (`Stacked Work Queue for Soma`) to queue follow-on instructions.
+5. Review the plain-language proposal, human-readable permission strips, Ideal Reviewer gate (`council-sentry`), or blocker guidance, then confirm (`POST /api/v1/intent/confirm-action`).
 
-On success, a system message includes a run link (`/runs/{run_id}`).
-
-When crew creation is needed, Soma should start from a lean 3-role shape:
-
-1. Team Lead: owns the operator-facing state, handoffs, and final output summary.
-2. Architect Prime: shapes the plan, dependencies, and acceptance criteria.
-3. Focused Builder: produces the requested artifact, implementation, media direction, website draft, data review, or delivery payload.
-
-Soma can add a 4th or 5th role only when the output needs a separate reviewer/tester, domain specialist, or second focused builder. If the work needs more than 5 people, Soma should split the request into multiple compact lanes and explain what each lane will produce.
-
-When specialized output is needed, Soma should prefer to:
-1. plan the need at the root workspace
-2. shape the right team or specialist lane
-3. let the team's lead inherit the configured output model policy
-4. only override delivery routing through governed admin configuration, not ad hoc user chat
+On success, a system message includes a run link (`/runs/{run_id}`). Crews start from 3 lean roles (Team Lead, Architect Prime, Focused Builder), adding at most a 4th/5th specialist or splitting into coordinated lanes when larger scope is needed, while inheriting the organization's governed output-model policy.
 
 ---
 

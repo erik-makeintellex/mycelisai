@@ -7,6 +7,7 @@ Use this file for local setup and day-to-day runtime choices. Use [Operations](a
 
 - [Prerequisites](#prerequisites)
 - [Deployment Method Selection](#deployment-method-selection)
+- [Deployment Guidance By Host Architecture](#deployment-guidance-by-host-architecture)
 - [Configuration Reference](#configuration-reference)
 - [Recommended Host Paths](#recommended-host-paths)
 - [WSL/Linux Proof Checkout Handoff](#wsllinux-proof-checkout-handoff)
@@ -52,11 +53,15 @@ Task runner contract:
 | Source development | lifecycle tasks | best for implementation, not the operator deployment story |
 
 Promoted chart presets:
-- `charts/mycelis-core/values-k3d.yaml`
+- `charts/mycelis-core/values-k3d.yaml` (Slice D3 removed the hardcoded dev key: inject `MYCELIS_API_KEY` via `--set-string coreAuth.apiKey=...` or `existingSecret`)
 - `charts/mycelis-core/values-enterprise.yaml`
 - `charts/mycelis-core/values-enterprise-windows-ai.yaml`
 
 Set `MYCELIS_K8S_VALUES_FILE` before `uv run inv k8s.deploy` or `uv run inv k8s.up` to apply a preset.
+
+Two-stage local execution & cluster posture:
+- **Stage 1 (WSL-first Linux Local Execution):** Run active Go/Python/UI tests and builds natively in WSL (`~/Projects/mycelisai`) with Linux-native `.venv`, `interface/node_modules`, and `workspace/tool-cache/`.
+- **Stage 2 (Rancher Desktop Deployment):** After Stage 1 passes, run container builds and cluster deploys via Rancher Desktop (`rancher-desktop` Moby Docker + `kubectl` + `helm` at `https://127.0.0.1:6443` through WSL integration).
 
 ## Deployment Guidance By Host Architecture
 
@@ -80,13 +85,12 @@ Important files:
 - `charts/mycelis-core/values*.yaml`: Helm deployment shape
 
 Common runtime variables:
-- `MYCELIS_API_KEY`: primary local-admin credential
-- `MYCELIS_BREAK_GLASS_API_KEY`: optional recovery credential
+- `MYCELIS_API_KEY`, `MYCELIS_BREAK_GLASS_API_KEY`: primary local-admin and optional recovery credentials
+- `MYCELIS_OPERATOR_API_KEY`, `MYCELIS_VIEWER_API_KEY`: scoped RBAC API keys (`operator` / read-only `viewer`)
+- `MYCELIS_OIDC_ISSUER`, `MYCELIS_OIDC_AUDIENCE`, `MYCELIS_OIDC_HS256_SECRET`, `MYCELIS_OIDC_JWKS_URL`: optional OIDC bearer validation (`HS256` or `RS256`/JWKS)
 - `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`: local Core database connection
-- `NATS_URL`: Core NATS connection
-- `MYCELIS_WORKSPACE`: workspace sandbox root
-- `MYCELIS_COMPOSE_OLLAMA_HOST`: Compose-reachable text model endpoint
-- `MYCELIS_K8S_TEXT_ENDPOINT`: Kubernetes/Helm text model endpoint
+- `NATS_URL`, `MYCELIS_WORKSPACE`: Core NATS connection and workspace sandbox root
+- `MYCELIS_COMPOSE_OLLAMA_HOST`, `MYCELIS_K8S_TEXT_ENDPOINT`: Compose / Kubernetes text model endpoints
 - `MYCELIS_MEDIA_ENDPOINT`, `MYCELIS_MEDIA_MODEL_ID`: media provider overrides
 - `MYCELIS_SEARCH_PROVIDER`, `MYCELIS_SEARXNG_ENDPOINT`, `MYCELIS_SEARCH_LOCAL_API_ENDPOINT`, `MYCELIS_SEARCH_MAX_RESULTS`: governed search posture
 
@@ -119,98 +123,41 @@ Do not share `.venv`, `interface/node_modules`, `.next`, or generated runtime st
 
 ## WSL/Linux Proof Checkout Handoff
 
-Windows is the edit/review/git surface. WSL is the release-proof surface.
+For day-to-day Windows development, keep the Windows repo as the edit/review/push surface. Refresh the WSL proof checkout from git rather than copying source trees across the host boundary, and use the Windows browser at `http://localhost:3000` when verifying a WSL-hosted stack.
 
-Guarded sequence:
+Use this as the canonical deployment-mimic proof path when Windows editing is ready for authoritative build, API, UI, runtime, or release-style validation:
 
 ```bash
 uv run inv wsl.status
-uv run inv wsl.refresh
-uv run inv wsl.validate --lane=release
+uv run inv wsl.refresh --branch <name>
+uv run inv wsl.validate
+uv run inv wsl.cycle --branch <name>
+uv run inv ci.release-preflight --lane=release
 ```
 
-Rules:
-- refresh the proof checkout from git
-- do not copy source trees across the host boundary
-- keep destructive source cleanup scoped to the dedicated WSL proof checkout
-- use the Windows browser at `http://localhost:3000` when proving a WSL-hosted stack on the same machine
+These tasks keep the WSL proof checkout git-backed and disposable instead of turning it into a second editing worktree. Always keep the WSL `mother-brain` checkout git-backed and disposable for deployment-mimic proof.
+
+Guarded commands: `uv run inv wsl.status`, `uv run inv wsl.refresh --branch <name>`, `uv run inv wsl.validate`, `uv run inv wsl.cycle --branch <name>`.
 
 ## Quick Start Paths
 
-Source-mode development:
-
-```bash
-uv run inv install
-uv run inv auth.dev-key
-uv run inv lifecycle.up --frontend
-uv run inv lifecycle.health
-```
-
-Compose home runtime:
-
-```bash
-uv run inv compose.up --build --wait-timeout=240
-uv run inv compose.status
-uv run inv compose.health
-```
-
-Local Kubernetes:
-
-```bash
-uv run inv k8s.up
-uv run inv lifecycle.up --frontend
-uv run inv lifecycle.health
-```
+- **Source-mode:** `uv run inv install && uv run inv auth.dev-key && uv run inv lifecycle.up --frontend && uv run inv lifecycle.health`
+- **Compose home runtime:** `uv run inv compose.up --build --wait-timeout=240 && uv run inv compose.status && uv run inv compose.health`
+- **Local Kubernetes:** `uv run inv k8s.up && uv run inv lifecycle.up --frontend && uv run inv lifecycle.health`
 
 ## First-Time Setup
 
-1. Copy environment examples:
-
-```bash
-cp .env.example .env
-cp .env.compose.example .env.compose
-```
-
-2. Stamp local credentials:
-
-```bash
-uv run inv auth.dev-key
-```
-
-3. Install dependencies:
-
-```bash
-uv run inv install
-```
-
-4. Choose one runtime lane from [Deployment Method Selection](#deployment-method-selection), then run the matching quick start.
+1. Copy examples: `cp .env.example .env && cp .env.compose.example .env.compose`
+2. Stamp local credentials and install deps: `uv run inv auth.dev-key && uv run inv install`
+3. Choose one runtime lane from [Deployment Method Selection](#deployment-method-selection), then run the matching quick start.
 
 Startup now instantiates the runtime organization only through a selected bundle. Core fails closed when no valid bundle exists in `core/config/templates/`. Use `MYCELIS_BOOTSTRAP_TEMPLATE_ID` when multiple bundles are mounted; no-bundle operation is not a normal startup path.
 
 ## Daily Startup Sequence
 
-Source-mode:
-
-```bash
-uv run inv lifecycle.up --frontend
-uv run inv lifecycle.status
-uv run inv lifecycle.health
-```
-
-Compose:
-
-```bash
-uv run inv compose.up --wait-timeout=180
-uv run inv compose.status
-uv run inv compose.health
-```
-
-Shutdown:
-
-```bash
-uv run inv lifecycle.down
-uv run inv compose.down
-```
+- **Source-mode start / check:** `uv run inv lifecycle.up --frontend`, `uv run inv lifecycle.status`, `uv run inv lifecycle.health`
+- **Compose start / check:** `uv run inv compose.up --wait-timeout=180`, `uv run inv compose.status`, `uv run inv compose.health`
+- **Shutdown:** `uv run inv lifecycle.down` or `uv run inv compose.down`
 
 ## Port Map
 
@@ -235,23 +182,7 @@ uv run inv interface.check
 uv run inv cognitive.status
 ```
 
-Treat `compose.health` as product availability proof: the text cognitive engine must be reachable before browser proof is valid.
-
-For day-to-day Windows development, keep the Windows repo as the edit/review/push surface.
-
-Use this as the canonical deployment-mimic proof path when Windows editing is ready for authoritative build, API, UI, runtime, or release-style validation:
-
-```bash
-uv run inv wsl.status
-uv run inv wsl.refresh --branch <name>
-uv run inv wsl.validate
-uv run inv wsl.cycle --branch <name>
-uv run inv ci.release-preflight --lane=release
-```
-
-These tasks keep the WSL proof checkout git-backed and disposable instead of turning it into a second editing worktree. Always keep the WSL `mother-brain` checkout git-backed and disposable for deployment-mimic proof.
-
-Guarded commands: `uv run inv wsl.status`, `uv run inv wsl.refresh --branch <name>`, `uv run inv wsl.validate`, `uv run inv wsl.cycle --branch <name>`.
+Treat `compose.health` as product availability proof: the text cognitive engine must be reachable before browser proof is valid. Run `uv run inv logging.check-topics` to verify canonical NATS topic usage across `swarm`, `server`, `router`, `governance`, `triggers`, and `interface/store`.
 
 ## Troubleshooting
 
@@ -280,10 +211,12 @@ uv run inv cognitive.status
 
 ## Binary Release Process
 
-Package Core with:
+Package Core and inspect or promote releases (`v1.2.5+`) with:
 
 ```bash
 uv run inv core.package
+uv run inv release.status
+uv run inv release.stage --tag=v1.2.5 --message="Release v1.2.5"
 ```
 
 Run release gates from [Testing](TESTING.md) before handoff.

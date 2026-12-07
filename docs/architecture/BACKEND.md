@@ -25,7 +25,7 @@ Dependency changes should be intentional, reflected in `go.mod`/`go.sum`, and va
 
 ### Soma (Executive Cell) - `swarm/soma.go`
 
-Soma is the operator-facing orchestrator. It maps intent to answers, proposals, team activity, and retained outputs while respecting governance.
+Soma is the operator-facing orchestrator. It maps intent to answers, proposals, team activity, and retained outputs while respecting governance, propagating `Soma.guard` down to every standing and dynamically instantiated team so policy checks never bypass spawned workers.
 
 ### Axon (Messenger) - `swarm/axon.go`
 
@@ -41,15 +41,15 @@ Sensor agents ingest external or device-like signals. They must keep device/feed
 
 ### Team - `swarm/team.go`
 
-Teams coordinate agents for scoped work. Default team shaping should stay compact and reviewable.
+Teams coordinate agents for scoped work. Default team shaping should stay compact and reviewable, receiving `Soma.guard` on activation.
 
 ### Internal Tool Registry - `swarm/internal_tools.go`
 
 Internal tools are governed runtime capabilities. Tool metadata must identify source, scope, and intended consumer.
 
-### Composite Tool Executor - `swarm/tool_executor.go`
+### Composite & Scoped Tool Execution - `swarm/tool_executor.go`, `tool_executor_capability.go`
 
-Composite execution must preserve bounded outputs, error normalization, and auditability.
+`CompositeToolExecutor` preserves bounded outputs, error normalization, and auditability. Slice D2 enforces deny-by-default `ScopedToolExecutor` (`tool_executor_capability.go`): `allowAll` is removed, `EnforceRole: true` is always active, and every internal or MCP tool call passes through exported `exchange.CanUseCapability` / `exchange.CanUseCapabilityForTool` (`capability_gate.go`) plus the team's fail-closed `governance.Guard`.
 
 ### Blueprint Activation - `swarm/activation.go`, `converter.go`, `seeds.go`
 
@@ -69,9 +69,9 @@ Adapters normalize provider-specific request/response behavior for supported mod
 
 Discovery reports provider availability and health without leaking secrets.
 
-### Architect - `cognitive/architect.go`
+### Architect & Soma Voice - `cognitive/architect.go`, `server/cognitive_*.go`
 
-Architect behavior decomposes intent into structured plans, teams, and governed proposals.
+Architect behavior decomposes intent into structured plans, teams, and governed proposals. Slice C/UX adds emergent org synthesis (`cognitive_emergent_org.go`), triple-backtick quoted input parsing (`cognitive_quoted_input.go`), and plain-language Soma executive voice normalization (`cognitive_human_language.go`).
 
 ## IV. Execution Pipelines
 
@@ -135,7 +135,7 @@ Handlers should return normalized degraded/blocker states when dependencies are 
 
 ## VI. NATS Topic Architecture
 
-Use canonical subject constants from Go protocol/topic definitions. Do not hardcode `swarm.*` literals in runtime code.
+Use canonical subject constants from Go protocol/topic definitions. Do not hardcode `swarm.*` literals in runtime code. Slice D3 widened `uv run inv logging.check-topics` to enforce canonical subject usage across `swarm`, `server`, `router`, `governance`, `triggers`, and `interface/store`.
 
 ### Global Control Plane
 
@@ -173,12 +173,12 @@ SQL owns schema and migration contracts. Runtime tables cover identity, organiza
 
 ### Migration Index
 
-Use migration files as the source of exact DDL truth. When API behavior or payload meaning changes, review [API Reference](../API_REFERENCE.md) and the affected migration docs/tests.
+Use migration files as the source of exact DDL truth. Slice D3 achieved 100% `.up.sql`/`.down.sql` rollback parity across all 39 migrations (`001`–`041`). When API behavior or payload meaning changes, review [API Reference](../API_REFERENCE.md) and the affected migration docs/tests.
 
 ## VIII. API Surface (50+ Endpoints)
 
-### Identity & Users
-User, local-admin, break-glass, and future enterprise auth endpoints.
+### Identity, RBAC & OIDC Auth (`auth_rbac.go`, `auth_oidc.go`, `auth_oidc_jwks.go`)
+Shipped 4-tier RBAC API keys (`owner`, `admin`, `operator`, `viewer`), break-glass recovery, mutating-route `viewer` `403` enforcement, `auto_execute` admin/owner RBAC gating (`auth_rbac.go`), and HS256 + RS256/JWKS OIDC bearer token validation (`auth_oidc.go`, `auth_oidc_jwks.go`).
 
 ### Chat & Council
 Soma, council, and member chat/proposal routes.
@@ -220,13 +220,13 @@ Readiness, liveness, and dependency health routes.
 
 Deploy-owned identity posture is backend-owned: deploy-owned People & Access posture surfaced read-only, and settings PUT ignores/preserves those deploy-owned fields instead of persisting them.
 
-### Guard - `governance/guard.go`
+### Guard & Engine - `governance/guard.go`, `governance/engine.go`, `server/action_governance.go`
 
-The guard decides whether an action is allowed, blocked, or requires proposal/approval. It must be deterministic and auditable.
+The guard decides whether an action is allowed, blocked, or requires proposal/approval. Slice D2 hardens `governance.Engine` with `normalizePolicyAction` (unknown or missing actions fail closed to `DENY`), propagates `Soma.guard` to all teams, and replaces legacy `"future_role_gate"` placeholders in `action_governance.go` with deterministic risk/role `approval_steps`. Slice D1 also makes trigger rule conditions fail closed (`core/internal/triggers/condition.go`) and restricts `auto_execute` to `admin`/`owner` roles (`auth_rbac.go`).
 
 ### Default Rules (`core/config/policy.yaml`)
 
-Default policy should be safe for self-hosted operation and explicit about mutating actions, external services, private data, and tool use.
+`core/config/policy.yaml` is fail-closed by default (`defaults.default_action: "DENY"`), pairing explicit safe read/chatter and standing-core allowlists with strict approval or block rules for mutating actions, external services, private data, and tool use.
 
 ## X. MCP Integration
 

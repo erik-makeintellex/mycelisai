@@ -11,7 +11,7 @@
 
 > Baseline source of truth for this document:
 > code-audited against `interface/app/**`, `interface/components/**`, `interface/store/useCortexStore.ts`,
-> `core/internal/server/admin.go`, and `core/cmd/server/main.go` on 2026-03-31.
+> `core/internal/server/admin.go`, and `core/cmd/server/main.go` on 2026-12-07.
 
 ---
 
@@ -21,10 +21,10 @@
 | --- | --- | --- |
 | Next.js | 16.1.6 | App Router, Turbopack |
 | React | 19.2.3 | Client components for stateful/interactive surfaces |
-| Tailwind CSS | v4 | Cortex tokenized theme |
+| Tailwind CSS | v4 | Cortex tokenized theme (`aero-light` default, `midnight-cortex` alternate) |
 | Zustand | 5.0.11 | Single shared app store |
 | Vitest | 4.0.18 | Unit/component/store tests |
-| Playwright | 1.58.2 | Browser e2e and live-backend checks |
+| Playwright | 1.65.1 | Browser e2e and live-backend checks |
 
 ---
 
@@ -32,92 +32,77 @@
 
 Primary app layout is implemented in `interface/app/(app)/layout.tsx` and `interface/components/shell/ShellLayout.tsx`.
 
-Release-candidate MVP note:
-- default operator navigation is intentionally smaller than the full route set: `Soma`, the current AI Organization when available, `Docs`, `Status`, and `Settings` stay visible by default, while `Groups`, `Activity/Runs`, `Resources/MCP`, `Memory`, and `System` are advanced/admin support routes
+Default operator navigation (`ZoneA_Rail.tsx`):
+- primary links: `Soma Work` (`/dashboard`), `Playbooks` (`/playbooks`), `Teams` (`/teams` -> `/deployments`), `Durable Files` (`/resources`), plus conditional `Organization` (`/organizations/[id]`) when an AI Organization is active
+- collapsible `Builder & Admin` rail section (Automations, Groups, Activity, Runs, Memory, System)
+- footer controls: `Advanced` mode toggle, `Status` drawer trigger, `Docs` (`/docs`, indexing `INTENT.md` as `product-intent` in `docsManifest.ts`), and `Settings` (`/settings`)
 
 | Shell area | Component | Purpose |
 | --- | --- | --- |
-| Rail | `ZoneA_Rail.tsx` | Workflow-first navigation + advanced toggle + settings |
+| Rail | `ZoneA_Rail.tsx` | Workflow-first navigation, collapsible `Builder & Admin` rail, footer `Advanced`/`Status`/`Settings` |
 | Main workspace container | `ZoneB_Workspace.tsx` | Hosts route content |
+| Adaptive executive workspace | `SomaOperatingSurface.tsx` + `workspaceState.ts` + `SomaManifestationPanel.tsx` | 3-state executive workspace (idle/focused intake, active execution/consultation, manifestation/review) |
+| Multi-line intent input | `SomaIntentInput.tsx`, `MissionControlAdvancedInput.tsx` | Multi-line `<textarea>` input with triple-backtick quote wrapping for structured prompts |
+| Plain-language permissions | `permissionLabels.ts` | Translates RBAC/policy/governance tiers into operator-readable labels |
 | Global degraded feedback | `DegradedModeBanner.tsx` | Recovery-oriented degraded state messaging |
 | Global status inspector | `StatusDrawer.tsx` | Unified service/chat failure diagnostics |
 
 Implementation note:
 - governed approval review is store-driven through `GovernanceModal.tsx` in advanced workspace contexts, not a legacy shell side rail
 - stream/telemetry surfaces are route-local, with `NatsWaterfall.tsx` and `SignalDetailDrawer.tsx` carrying the active advanced inspection path
-- Soma chat renders returned artifacts inline, including images, audio, video, charts, code, and documents; governed proposals surface whether work is one-shot, scheduled, continuous, event-driven, and whether it connects to current-team or multi-team NATS lanes
+- Soma chat renders returned artifacts inline (images, audio, video, charts, code, documents); governed proposals surface execution cadence and team NATS lane binding
 
 ---
 
 ## 3. Full GUI Route Set
 
-Current `page.tsx` route count: `22`.
+Current `page.tsx` route count: `20`.
 
 ### 3.1 Primary workflow routes
 
 | Route | Source | Primary surface |
 | --- | --- | --- |
 | `/` | `app/(marketing)/page.tsx` | Product landing |
-| `/dashboard` | `app/(app)/dashboard/page.tsx` | Soma intent start and AI Organization entry flow |
+| `/dashboard` | `app/(app)/dashboard/page.tsx` | `Soma Work` 3-state executive workspace and AI Organization entry |
 | `/organizations/[id]` | `app/(app)/organizations/[id]/page.tsx` | Soma-primary AI Organization workspace |
-| `/automations` | `app/(app)/automations/page.tsx` | Automation hub + tabs |
-| `/resources` | `app/(app)/resources/page.tsx` | Advanced resources (tools/files/AI engines/roles) |
+| `/playbooks` | `app/(app)/playbooks/page.tsx` | Reusable playbooks and workflow templates |
+| `/deployments` | `app/(app)/deployments/page.tsx` | Team roster, deployed leads, and specialization hub |
+| `/teams` | `app/(app)/teams/page.tsx` | Teams entrypoint redirecting/routing to `/deployments` |
+| `/teams/create` | `app/(app)/teams/create/page.tsx` | Guided team-creation workflow with Soma handoff |
+| `/automations` | `app/(app)/automations/page.tsx` | Automation hub (`active`, `triggers`, `approvals`, `teams`, `wiring`) |
+| `/resources` | `app/(app)/resources/page.tsx` | `Durable Files` + Advanced resources hub (7 tabs) |
 | `/memory` | `app/(app)/memory/page.tsx` | Advanced memory explorer |
-| `/docs` | `app/(app)/docs/page.tsx` | In-app markdown docs browser |
+| `/docs` | `app/(app)/docs/page.tsx` | In-app markdown docs browser (`docsManifest.ts`, includes `product-intent`) |
 | `/system` | `app/(app)/system/page.tsx` | Advanced diagnostics and quick checks |
-| `/settings` | `app/(app)/settings/page.tsx` | Profile, mission profiles, people/access, and advanced setup |
+| `/settings` | `app/(app)/settings/page.tsx` | Profile, mission profiles, people/access, auth, and advanced setup (6 tabs) |
 
-### 3.2 Execution and inspection routes
+### 3.2 Execution, inspection, and access routes
 
 | Route | Source | Primary surface |
 | --- | --- | --- |
 | `/groups` | `app/(app)/groups/page.tsx` | Advanced group operations |
+| `/activity` | `app/(app)/activity/page.tsx` | Unified operator activity feed |
 | `/runs` | `app/(app)/runs/page.tsx` | Run list and status summary |
-| `/runs/[id]` | `app/(app)/runs/[id]/page.tsx` | Run conversation/events tabs |
+| `/runs/[id]` | `app/(app)/runs/[id]/page.tsx` | Run conversation and events tabs |
+| `/runs/[id]/chain` | `app/(app)/runs/[id]/chain/page.tsx` | Causal execution chain inspector |
 | `/missions/[id]/teams` | `app/(app)/missions/[id]/teams/page.tsx` | Mission team actuation view |
-| `/settings/tools` | `app/(app)/settings/tools/page.tsx` | Redirect into Settings tools tab |
+| `/access-denied` | `app/(app)/access-denied/page.tsx` | Role/RBAC access-denied posture screen |
 
-### 3.3 In-app docs API routes
+### 3.3 Next.js App Router API handlers
 
 | Route | Source | Purpose |
 | --- | --- | --- |
 | `/docs-api` | `app/docs-api/route.ts` | Docs manifest for in-app browser |
 | `/docs-api/[slug]` | `app/docs-api/[slug]/route.ts` | Slug-validated doc content |
 | `/api/chat` | `app/(app)/api/chat/route.ts` | Secondary proxy path to `/api/v1/chat` |
-
-### 3.4 Legacy redirect routes (still shipped)
-
-| Route | Redirect target |
-| --- | --- |
-| `/wiring` | `/automations?tab=wiring` |
-| `/architect` | `/automations?tab=wiring` |
-| `/catalogue` | `/resources?tab=roles` |
-| `/marketplace` | `/resources?tab=roles` |
-| `/approvals` | `/automations?tab=approvals` |
-| `/telemetry` | `/system?tab=health` |
-| `/matrix` | `/settings?tab=engines` |
-| `/settings/brain` | `/settings?tab=engines` |
+| `/api/v1/chat` | `app/api/v1/chat/route.ts` | Long-timeout proxy handler for Soma chat |
+| `/api/v1/council/[member]/chat` | `app/api/v1/council/[member]/chat/route.ts` | Long-timeout proxy handler for direct council chat |
 
 ---
 
 ## 4. GUI Surface Inventory
 
-Component files under `interface/components`: `96` (`.tsx` and `.ts`) across `27` folders.
-
-| Folder | Count | Primary responsibility |
-| --- | ---: | --- |
-| `dashboard/` | 10 | Workspace mission-control chat, proposal/inspector, and shared support surfaces |
-| `workspace/` | 10 | Wiring/editor and launch workflow surfaces |
-| `settings/` | 9 | Providers, MCP, profiles, users/groups |
-| `automations/` | 6 | Hub, approvals tab, trigger rules, instantiation wizard |
-| `shell/` | 5 | Layout and navigation shell |
-| `wiring/` | 3 | Graph/wiring editor node-edge surfaces |
-| `runs/` | 4 | Run timeline and conversation components |
-| `teams/` | 4 | Team and group management |
-| `memory/` | 4 | Hot/warm/cold memory panes |
-| `catalogue/` | 3 | Capability cards/editor |
-| `matrix/` | 3 | Cognitive matrix views |
-| Other folders | 35 | Shared, charts, missions, stream, system, command, organization, and utility surfaces |
+Component files under `interface/components`: `208` (`.tsx` and `.ts`) across `28` folders, covering `dashboard/` (Soma 3-state workspace, intent input, manifestation panel, mission-control chat), `workspace/`, `settings/` (including RBAC/auth and 8 Web Agentry presets), `automations/`, `shell/` (`ZoneA_Rail`, `ZoneB_Workspace`, `StatusDrawer`, `DegradedModeBanner`), `teams/`, `runs/`, `memory/`, `resources/`, `playbooks/`, `wiring/`, `catalogue/`, `matrix/`, `organization/`, `stream/`, `system/`, and shared utility modules (`permissionLabels.ts`, `workspaceState.ts`).
 
 ---
 
@@ -126,25 +111,15 @@ Component files under `interface/components`: `96` (`.tsx` and `.ts`) across `27
 | Surface | Tabs / modes | Notes |
 | --- | --- | --- |
 | `/automations` | `active`, `triggers`, `approvals`, `teams`, `wiring` | `teams` and `wiring` are advanced-mode gated |
-| `/teams` | direct route | team roster, lead-entry hub, and template specialization |
-| `/teams/create` | direct route | guided team-creation workflow with Soma handoff |
-| `/resources` | `tools`, `workspace`, `engines`, `roles` | Advanced support hub |
+| `/deployments` (`/teams`) | direct route + `/teams/create` | Team roster, lead-entry hub, and guided team creation |
+| `/resources` | `deliverables`, `tools`, `exchange`, `deployment-context`, `workspace`, `engines`, `roles` | `Durable Files` + 7 Advanced resource tabs |
 | `/system` | `health`, `nats`, `database`, `services` | Advanced diagnostics |
-| `/settings` | `profile`, `profiles`, `users`, `engines`, `tools` | Preferences, access, and optional advanced setup |
-| `/runs/[id]` | `conversation`, `events` | Split run investigation view |
+| `/settings` | `profile`, `profiles`, `users`, `auth`, `engines`, `tools` | 6 tabs: preferences, access/RBAC, OIDC/key auth, and optional advanced setup |
+| `/runs/[id]` | `conversation`, `events` + `/runs/[id]/chain` | Split run investigation and causal chain view |
 
-### 5.1 MVP audit decisions (RC lock)
-
-| Route / tab | Decision | Team Lead-first reason |
-| --- | --- | --- |
-| `/dashboard` | keep | first-run entry and AI Organization creation remain the primary operator start |
-| `/organizations/[id]` | keep | Team Lead workspace is the compatibility-protected Soma-primary operating surface |
-| `/automations` `active`, `triggers`, `approvals` | keep | directly support guided operation, recurring work, and governed decisions |
-| `/automations` `teams`, `wiring` | revise | keep available, but only in advanced mode so the default workflow stays simpler |
-| `/groups`, `/activity`, `/runs`, `/resources`, `/memory`, `/system` | revise | remain shipped as advanced/admin support routes, not default operator navigation |
-| `/settings` `profile`, `profiles`, `users` | keep | operator-visible preferences and access are still MVP-worthy |
-| `/settings` `engines`, `tools` | revise | advanced setup belongs behind explicit advanced mode |
-| legacy redirects | keep as redirects | preserve bookmarks while funneling usage back into the reduced MVP route set |
+Navigation policy:
+- Default operator rail centers on `Soma Work`, `Playbooks`, `Teams`, `Durable Files`, and active `Organization`; `Builder & Admin` collapses advanced routes (`/automations`, `/groups`, `/activity`, `/runs`, `/memory`, `/system`) while `Advanced`, `Status`, `Docs`, and `Settings` anchor the rail footer.
+- Retired legacy V7 redirect routes (`/wiring`, `/architect`, `/catalogue`, `/marketplace`, `/approvals`, `/telemetry`, `/matrix`, `/settings/brain`, `/settings/tools`) have been removed; use the canonical routes and tabs above.
 
 ---
 
@@ -209,14 +184,15 @@ Rules:
 
 ---
 
-## 8. Current Gaps And Risks
+## 8. V8.2 Delivery Status & Active Focus
 
-| Area | Current state | Delivery status |
+| Workstream | Current state | Status |
 | --- | --- | --- |
-| MVP browser gate scope | default Playwright coverage is now trimmed to Team Lead-first MVP routes/tabs; legacy V7 operational and raw telemetry specs remain out of the default RC gate | `COMPLETE` audit alignment |
-| Max-lines gate pressure | `core/internal/swarm/agent.go`, `core/internal/swarm/internal_tools.go`, and the largest remaining store slices (`cortexStoreMissionChatSlice.ts`, `cortexStoreMissionDraftSlice.ts`, `cortexStoreResourceCatalogSlice.ts`) still carry the main frontend cap pressure | `REQUIRED` Slice 4 |
-| Created-team communications inspector | architecture contract exists but dedicated team workspace/communications tabs are not fully delivered | `BLOCKED` Slice 7 |
-| Docs and runs route browser depth | route-level smoke coverage now exists, but failure/recovery depth (error branches + interjection/terminal transitions) still needs expansion | `NEXT` |
+| Adaptive executive workspace & UX (`Slice C/UX`) | 3-state `SomaOperatingSurface`, `SomaManifestationPanel`, multi-line quote-wrapped intent inputs, plain-language `permissionLabels.ts`, and `INTENT.md` (`product-intent`) shipped | `COMPLETE` |
+| RBAC, OIDC & trigger hardening (`Slice D1`) | 4-tier API keys, `/settings?tab=auth`, `/access-denied`, and fail-closed trigger UI/API alignment shipped | `COMPLETE` |
+| Fail-closed capability & governance gates (`Slice D2`) | Deterministic `approval_steps` surfaced in governance modals; deny-by-default tool/policy posture active | `COMPLETE` |
+| Migration rollback parity & topic/packaging hygiene (`Slice D3`) | All 39 migrations paired, `logging.check-topics` widened to `interface/store`, k3d hardcoded key removed | `COMPLETE` |
+| Next delivery wave (`Slice D4`) | Continued browser-depth hardening, runtime observability polish, and live-cluster verification | `NEXT` |
 
 ---
 
@@ -225,66 +201,16 @@ Rules:
 Current baseline references live in `docs/TESTING.md`.
 
 Required proof for UI-affecting changes:
-1. Vitest component/store tests for affected terminal states and failure behavior
-2. integration checks proving route/API mapping correctness
-3. Playwright flow proof for user-critical paths (Workspace, automations, degraded/recovery)
+1. Vitest component/store tests (`uv run inv interface.test`) for affected terminal states and failure behavior
+2. production build and typecheck (`uv run inv interface.typecheck`, `uv run inv interface.build`)
+3. Playwright flow proof (Playwright `1.65.1`) for user-critical paths (Soma Work, Playbooks, Deployments/Teams, Automations, Settings, degraded/recovery)
 4. live-backend Playwright proof when proxy/back-end contract is touched
 
 ---
 
-## 10. Development Strategy (Frontend-Facing)
+## 10. Implementation Guardrails
 
-This strategy aligns GUI work with active architecture slices and avoids speculative rewrites.
-
-### 10.1 Stream A - Slice 2 UX stabilization (`ACTIVE`)
-
-Scope:
-- simplify default Workspace density while preserving diagnostics via progressive disclosure
-- lock Soma direct-first chat behavior for routine prompts
-- align reroute/recovery copy and interactions across `MissionControlChat`, `CouncilCallErrorCard`, and `DegradedModeBanner`
-
-Proof targets:
-- focused Vitest for Team Lead action, blocker, and degraded-state components
-- Playwright MVP route/tab coverage (`navigation`, `layout`, `missions`, `automations`, `settings`, `teams`, `proposals`, `accessibility`)
-
-### 10.2 Stream B - Contract-safe store/API cleanup (`ACTIVE`)
-
-Scope:
-- split hot-path store logic into bounded modules without changing API contracts
-- keep MCP tool registry surfaces aligned to the curated-library install contract and disabled raw-admin boundary
-- keep API endpoint usage aligned with backend route ownership
-
-Proof targets:
-- `uv run inv interface.test`
-- `cd interface && npx vitest run --reporter=dot`
-- `uv run inv interface.build`
-
-### 10.3 Stream C - Slice 4 complexity reduction (`REQUIRED`)
-
-Scope:
-- extract high-risk logic from oversized files while preserving existing behavior and telemetry semantics
-- prioritize no-regression extraction over feature addition
-
-Proof targets:
-- `uv run inv quality.max-lines --limit 300`
-- `uv run inv ci.baseline`
-
-### 10.4 Stream D - Slice 7 team workspace contract (`BLOCKED -> NEXT once prerequisites land`)
-
-Scope once unblocked:
-- deliver created-team workspace tabs and communication filters
-- add explicit operator controls for interject/reroute/pause-resume where valid
-- map team command + `signal.status`/`signal.result` outputs to inspectable UI state
-
-Proof targets:
-- route-level Vitest coverage for communications inspector
-- integration and product-flow tests for team command/result lifecycle
-
----
-
-## 11. Implementation Guardrails
-
-1. do not add new UI flows without explicit terminal-state mapping
-2. do not introduce new API calls before confirming handler ownership in backend routes
-3. keep `/docs` manifest in sync for any new authoritative architecture/development document
-4. maintain runner contract: `uv run inv ...` for operational commands and test gates
+1. Do not add new UI flows without explicit terminal-state mapping (`answer`, `proposal`, `execution_result`, `blocker`).
+2. Do not introduce new API calls before confirming handler ownership in backend routes (`core/internal/server/**`) and updating `docs/API_REFERENCE.md`.
+3. Keep `interface/lib/docsManifest.ts` in sync for any new authoritative architecture, intent, or user document.
+4. Keep touched files under 300 lines (`uv run inv quality.max-lines --limit 300`) and use `uv run inv ...` for all task/test gates.

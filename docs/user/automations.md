@@ -56,13 +56,20 @@ Trigger rules evaluate mission/event activity and decide whether to route new wo
 Typical fields:
 - name
 - event pattern/type
+- condition predicate (fail-closed evaluation)
 - target mission
-- mode (`propose` or `execute` when policy allows)
+- mode (`propose` or `auto_execute` when policy and role allow)
 - cooldown/depth/concurrency guards
+
+### Trigger Safety, Conditions & In-Place Editing (Slice D1)
+
+- **Fail-closed condition evaluation:** Rules can guard execution using structured JSON predicates (`eq`, `neq`, `contains`, `in`) or inline clause syntax (`key=value`, `key!=value`, `key~=substring`). Malformed conditions or missing target fields always fail closed and skip firing rather than silently matching.
+- **Role-gated `auto_execute` RBAC:** Creating or updating a rule in `auto_execute` mode requires `admin` or `owner` role. Requests from `operator` or `viewer` principals return `403 Forbidden`.
+- **In-place rule editing:** Click the pencil edit button on any rule card to update its pattern, condition, target mission, guards, or mode directly in place (`PUT /api/v1/triggers/{id}`) without deleting and recreating the rule.
 
 Safety posture:
 - start in `propose`
-- move to automated execution only after validation
+- move to `auto_execute` only after validation and with `admin`/`owner` authority
 
 ---
 
@@ -75,10 +82,19 @@ You review:
 - propose-mode trigger outcomes
 - manual mutation proposals from Workspace flows
 
+### Deterministic Risk/Role-Aware Approval Chains (Slice D2)
+
+Governed actions route through deterministic, risk- and role-aware approval chains rather than placeholder gates (replacing the legacy `"future_role_gate"` stub):
+
+- `operator_review` — routine bounded mutations requiring operator confirmation
+- `team_lead_approval` — team-scoped or multi-member workflow changes
+- `admin_approval` — elevated policy, automation, or external-capability actions
+- `owner_approval` — highest-risk security, auth, or organization-wide mutations
+
 Core actions:
 - approve
 - reject
-- inspect structured payload details
+- inspect structured payload details and human-readable permission labels
 
 If a fetch fails (Core unreachable, a non-OK response, or an unexpected payload), Trigger Rules, Approvals, Policy, and the Audit log now show a load-failure message with Retry instead of an empty list.
 
@@ -118,9 +134,10 @@ This should appear as roadmap context, not a dead error state.
 
 ## What "Healthy" Looks Like
 
-For the current V7 UX baseline, `/automations` should show:
+For the current V8.2 (`v1.2.5`) UX baseline, `/automations` should show:
 - Active Automations tab content with the Automation Hub
 - **Set Up Your First Automation Chain** primary CTA
 - **Open Wizard** control in the Guided Setup panel
+- Trigger rule cards with fail-closed condition display and in-place pencil editing (`PUT /api/v1/triggers/{id}`)
 
 If those are missing, verify you are on the current build and then refresh the app session.

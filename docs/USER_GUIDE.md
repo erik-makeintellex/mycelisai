@@ -14,19 +14,17 @@ Mycelis is an AI Organization platform where you collaborate with **Soma** to pl
 
 ## 1. Start With Soma & Deliverable Starters
 
-When you open the Soma workspace (`/dashboard` or `/organizations/[id]`), Soma's **Start with Soma** suggestion bar surfaces **Popular deliverable starters** alongside collapsible **Advanced orchestration & council playbooks**:
+When you open the Soma workspace (`/dashboard` or `/organizations/[id]`), you enter a **three-state adaptive executive workspace** designed to stay calm and focused:
 
-- **Marketing Launch Kit** (`marketing_launch_bundle`)
-- **Playable Puzzle Game / Street Fighter II Tetris** (`interactive_game_bundle`)
-- **Customer Onboarding Kit** (`customer_onboarding_bundle`)
-- **Interactive KPI Dashboard** (`kpi_dashboard_bundle`)
-- **Product Spec & Wireframe** (`product_wireframe_bundle`)
-- **Engineering Task Pack** (`codex_task_bundle`)
+1. **Intent formation (State 1):** A clean, conversational canvas with Soma and quiet **Optional directions** chips below the input. Use the left-nav **Playbooks** launcher (`/playbooks`) whenever you want to browse all 11 Playbooks & Deliverable Starters (6 Deliverable Starters — **Marketing Launch Kit**, **Playable Puzzle Game**, **Customer Onboarding Kit**, **Interactive KPI Dashboard**, **Product Spec & Wireframe**, **Engineering Task Pack** — plus 5 Orchestration & Council Playbooks).
+2. **Collaborative understanding (State 2):** Soma responds in plain language, refines scope with you, and summarizes governance posture using human-readable permission labels rather than raw internal identifiers.
+3. **Governed manifestation (State 3):** When work materializes teams, deliverables, or an emergent AI Organization (`create_organization`), the workspace surfaces **Formed Organizations**, governed proposal confirmation, and retained deliverable verification.
 
-Selecting a starter or typing a casual or structured goal routes through Soma:
-- **Direct Answer (`answer`):** Read-only questions, runtime state checks, and specialist playbook consultations return immediately in chat.
-- **Governed Proposal (`proposal`):** Actions that write files, launch team workflows, or bind MCP additions present an outcome-first proposal card (`<50ms` deterministic fast-path) showing plain-English intent, planned deliverables/teams, and **Approve & Execute** / **Cancel** buttons. Technical telemetry stays tucked behind **`[View Proof Details]`**.
-- **Stackable Work Queue (`+ Queue` / `Run Next`):** Click **`+ Queue`** next to the prompt input (or keep typing while Soma is working) to stack follow-up work items into the **Stacked Work Queue for Soma** tray. When you click **Approve & Execute** on an active proposal (or click **`Run Next`** in the queue tray), Soma automatically drains and dispatches the next stacked work item.
+Prompting & Queueing in Soma:
+- **Multi-line composer:** The prompt box is an auto-resizing `<textarea>` (`Enter` sends, `Shift+Enter` inserts a newline). Pasted or quoted passages wrapped in triple backticks (` ``` `) are treated as verbatim reference data rather than instructions.
+- **Direct Answer (`answer`):** Read-only questions, runtime state checks, and specialist playbook consultations return immediately in plain-language chat.
+- **Governed Proposal (`proposal`):** Actions that write files, launch team workflows, form organizations, or bind MCP additions present an outcome-first proposal card (`<50ms` deterministic fast-path) showing plain-English intent, human-readable permission labels, planned deliverables/teams, and **Approve & Execute** / **Cancel** buttons. Technical telemetry stays tucked behind **`[View Proof Details]`**.
+- **Contextual Stackable Work Queue (`+ Queue` / `Run Next`):** When work is active or already queued, the contextual **`+ Queue`** button appears next to the prompt input so you can stack follow-up work items into the **Stacked Work Queue for Soma** tray. When you click **Approve & Execute** on an active proposal (or click **`Run Next`** in the queue tray), Soma drains and dispatches the next stacked work item.
 
 ## 2. Governed Confirmation & 12 Deliverable Bundles
 
@@ -57,7 +55,7 @@ Every confirmed package records an **`OutputProofEnvelope`** verifying SHA-256 c
 
 ## 4. AI Organizations, Ideal Delivery Reviewer & Learning Loops
 
-All 4 company starter templates (`engineering-starter`, `marketing-starter`, `research-starter`, and `operations-starter`) render in a compact 2-column selector with a full **Target Delivery & Execution Breakdown** and instantiate with bundle-defined **`review`** and **`learning`** loop profiles (`GET /api/v1/organizations/{id}/learning-insights`).
+All 4 company starter templates (`starter-client-delivery-studio`, `starter-product-delivery-team`, `starter-operations-desk`, and `starter-governed-enterprise-program` under `core/config/templates/starters/`) render in a compact 2-column selector with a full **Target Delivery & Execution Breakdown** and instantiate with bundle-defined **`review`** and **`learning`** loop profiles (`GET /api/v1/organizations/{id}/learning-insights`). You can also form an organization emergently from Soma chat (`create_organization`), which transitions the workspace to State 3 (**Formed Organizations**) upon approval.
 
 ## 5. Trusted-Memory Arbitration & Promotion
 
@@ -65,6 +63,6 @@ The **Memory & Continuity** surface (`/memory`) and `GET /api/v1/memory/search` 
 
 ## 6. Multi-Role RBAC, Web Agentry Presets & Navigation Modes
 
-- **Multi-Role RBAC & OIDC/JWT Federation:** Enforces `owner`, `admin`, `operator`, and `viewer` roles across API keys and federated OIDC/JWT Bearer tokens (`MYCELIS_OIDC_*`).
-- **1-Click Web Agentry Service Presets (`/settings` -> `AI Engines`):** Pre-filled templates and secret-reference (`api_key_env`) wiring for `OpenAI`, `Anthropic Claude`, `Google Gemini`, `OpenRouter`, `Groq Cloud`, `DeepSeek`, `Mistral AI`, and `xAI Grok` alongside self-hosted `Ollama` / `vLLM`.
-- **Calm Default vs. Advanced Mode:** Default Operator Mode shows `Soma Work` (`/dashboard`), `Teams` (`/deployments`), `Durable Files` (`/resources`), and `Settings` (`/settings`); Advanced Mode unlocks `/activity`, `/runs`, `/memory`, `/groups`, `/automations`, `/system`, and `/docs`.
+- **4-Tier RBAC, OIDC/JWT Federation & Deny-by-Default Capabilities:** Enforces `owner`, `admin`, `operator`, and `viewer` roles across local API keys and live HS256 + RS256/JWKS OIDC Bearer tokens (`MYCELIS_OIDC_*`). Mutating HTTP routes reject `viewer` principals with `403`, trigger `auto_execute` rules require `admin` or `owner` role, and Slice D2 enforces deny-by-default capability policy with deterministic risk/role-aware approval steps.
+- **1-Click Web Agentry Service Presets (`/settings` -> `AI Engines`):** Pre-filled templates and secret-reference (`api_key_env`) wiring for `OpenAI`, `Anthropic Claude`, `Google Gemini`, `OpenRouter`, `Groq Cloud`, `DeepSeek`, `Mistral AI`, and `xAI Grok` alongside self-hosted `Ollama` / `vLLM` / `LM Studio`.
+- **Calm Left-Nav Rail & Builder/Admin Mode:** The primary rail shows `Soma Work` (`/dashboard`), `Playbooks` (`/playbooks`), `Teams` (redirects to `/deployments`), and `Durable Files` (`/resources`), with footer **`Status`** and **`Settings`** (`/settings`). Expanding the collapsible **`Builder & Admin`** rail (or toggling Advanced Mode) reveals `Deployments`, `Activity`, `Runs`, `Memory`, `Groups`, `Automations`, `System`, and `Docs`.

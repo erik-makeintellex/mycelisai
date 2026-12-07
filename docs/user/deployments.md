@@ -21,7 +21,7 @@
 
 `/deployments` lists every standing team, mission team, group, and planned department in one place, and serves as both the live status view and the actionable team & delivery hub. Click **`+ Start a New Team in Soma`** (`deployments-start-new-team`) in the header to launch a new team directly in Soma with a prefilled goal prompt, or pick a filter chip to narrow by kind or state, then select a row to open its detail pane, inspect outputs inline, add MCP capabilities, or dispatch follow-on work through Soma.
 
-`/teams` now redirects here. Deployments is in the main navigation rail for every user, not just Advanced mode.
+`/teams` redirects here. In the left navigation rail, clicking **`Teams`** in the primary operator section opens `/deployments`, and **`Deployments`** also appears under the collapsible **`Builder & Admin`** rail. Every user can view `/deployments`, not just Advanced mode.
 
 ## The Four Kinds
 
@@ -49,7 +49,7 @@ Selecting a row opens a detail pane with:
   - `View Deliverables` and `Chain This Team's Output to Another Team in Soma ->` (`chained_pipeline_bundle`)
 - **Generated Team Outputs & Inline Preview Drawer:** retained outputs show a count and proof status (or **unknown** when Core has not reported a summary yet — never shown as zero, because zero and unknown mean different things), and clicking `View / Open` opens `DeploymentOutputPreviewDrawer` with playable HTML5 `<iframe sandbox="allow-scripts">` / source preview and the **Review Team Audit Certificate** (`VERIFIED BY IDEAL REVIEWER & DELIVERY REVIEW TEAM`)
 - **MCP Additions (`Standard Deployment MCPs` & `Custom Developed MCPs`):** 1-click `+ Add to Deployment` and `+ Scaffold & Bind Custom MCP` (`mcp_addition_bundle`)
-- work mode and approval posture, written as one plain-language sentence
+- **Governance & Capability Posture:** work mode, human-readable permission labels, and approval posture written in plain language; under Slice D2 deny-by-default capability enforcement, teams and agents only execute capabilities explicitly granted by their policy/tool manifest (and higher-risk mutations route through deterministic role-aware approval chains)
 - since and last-activity timestamps
 
 Advanced mode adds origin, scope, and provider-origin detail (for example, whether a member's model came from the manifest, a routing profile, or a fallback).

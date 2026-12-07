@@ -7,22 +7,14 @@
 
 ## Soma
 
-Soma is your executive orchestrator. Every Workspace message goes to Soma first.
+Soma is your executive orchestrator in a **three-state adaptive workspace** (`Intent formation` -> `Collaborative understanding` -> `Governed manifestation`). Every Workspace message goes to Soma first and receives **plain-language** responses paired with human-readable permission labels.
 
 Soma can:
-- reason through your request (ReAct loop, up to 10 iterations)
-- consult council specialists
-- call internal and MCP tools
-- return an answer or a governed proposal
-- generate images inline and persist them on request
-- execute root-admin configuration work across the full platform (providers, policies, MCP, profiles, groups, and runtime settings), not only team creation
+- reason through your request (ReAct loop, up to 10 iterations), consult council specialists, and invoke governed internal or MCP tools
+- return a direct answer, a governed proposal, or form an emergent AI Organization (`create_organization`, surfaced in State 3 **Formed Organizations**)
+- launch any of the 12 Playbooks & Deliverable Starters from **`Playbooks`** (`/playbooks`), generate inline images, and execute root-admin configuration across providers, policies, MCP, profiles, groups, and runtime settings
 
-You do not need to manually pick Soma. It is the default route in Workspace chat.
-On normal startup, Workspace opens with Soma already selected and starts the live stream automatically, so you should not need a recovery click just to begin.
-For AI Organizations, the organization-wide AI Engine, Response Style, and Memory & Continuity posture chosen during setup become Soma's starting posture until you intentionally change them.
-At the root organization workspace, admins should ask Soma to create, reshape, and coordinate teams rather than bypassing Soma to manually assemble the operating structure first.
-You can rename Soma from `Settings -> Profile -> Assistant Name`; the updated name appears across chat and operational UI labels.
-Root admins can also configure output-model routing for the organization so all team members either share one default model or inherit detected models by output type.
+Workspace opens with Soma active and the live stream started automatically. You can rename Soma from `Settings -> Profile -> Assistant Name`, and root admins can configure organization-wide output-model routing (`single_model` or `detected_output_types`).
 
 ---
 
@@ -67,13 +59,10 @@ Use a Team Lead workspace when you want to:
 - review that lane's inputs, deliveries, and agent roster
 - keep interaction focused before escalating back to Soma
 
-Use `Teams` when you want to:
-- review which teams currently exist
-- open a specific lead workspace
-- define or edit the reusable member templates Soma should use when specializing future teams
-- decide when a certain kind of work should prefer a specific specialist role, model, toolset, or output contract
-- enter the guided team-creation workflow at `/teams/create` instead of building a new team from a raw field list
-- launch a temporary workflow group directly from Soma's guided execution path when the design should move immediately into a bounded delivery lane
+Use `Teams` (clicking `Teams` in the primary rail redirects `/teams` to `/deployments`) when you want to:
+- review standing teams, mission teams, groups, and planned departments in one live hub
+- open a specific lead workspace or preview retained team deliverables inline
+- define reusable member templates or enter guided team creation at `/teams/create` (which can launch a temporary workflow group directly)
 
 ---
 
@@ -112,17 +101,11 @@ Mission : Run = definition : execution instance.
 
 ---
 
-## Proposal
+## Proposal & Capability Policy
 
-When your request requires mutation (files, teams, schedules, external actions), Soma returns a proposal block.
+When your request requires mutation (files, teams, emergent organizations, schedules, or external actions), Soma returns a governed proposal block with **human-readable permission labels**, intended action, tool path, risk context, and explicit **Approve & Execute** / **Cancel** controls. No mutation executes until confirmed.
 
-Proposals show:
-- intended action
-- tool path
-- risk context
-- explicit confirm/cancel controls
-
-No mutation executes until confirmation.
+Under **Slice D2 deny-by-default capability enforcement**, teams and agents can invoke only capabilities explicitly allowed by their policy and manifest, and governed mutations route through deterministic risk/role-aware approval steps (`operator_review`, `team_lead_approval`, `admin_approval`, `owner_approval`).
 
 ---
 
@@ -167,34 +150,23 @@ Common examples:
 
 ---
 
-## Operational Status UX (Gate A)
+## Operational Status UX
 
-V7 includes global operator-recovery UX:
+Current Mycelis (`V8.2`) includes global operator-recovery UX:
 
-- **Degraded Mode Banner**: appears when critical subsystems degrade
-- **Status Drawer**: global health panel (open via ribbon or floating status action)
-- **Structured Council Error Card**: retry/reroute/copy diagnostics in chat
+- **Degraded Mode Banner**: appears when critical subsystems degrade (`Retry`, `Open Status`, and `Switch to Soma` when off the Soma route)
+- **Status Drawer**: global health panel with council reachability and service health (footer `Status` trigger)
+- **Structured Council Error Card**: retry/reroute/copy diagnostics inline in chat
 - **Focus Mode (`F`)**: collapse ops panel while keeping critical status strip
-- **System Checks**: run targeted checks from `/system`
-
-These are designed to keep workflows recoverable without page switching.
-
-Expected user-visible controls:
-- global **Degraded Mode** banner actions (`Retry`, `Open Status`, and `Switch to Soma` only when you are not already on the Soma route)
-- right-side **Status Drawer** with council reachability + service health
-- `/system` **System Checks** with run + copy diagnostics actions
+- **System Checks**: run targeted checks and copy diagnostics from `/system`
 
 ---
 
-## Advanced Mode
+## Builder & Admin Rail (Advanced Mode)
 
-Advanced Mode reveals deeper operational surfaces (for power operators).
-Toggle from the rail footer (`Advanced: On/Off`).
-
-Typical unlocks:
-- System diagnostics depth
-- Workflow Builder tab in Automations
-- Workspace telemetry row (hidden in standard mode to keep chat-first layout)
+Default Operator Mode keeps the left rail calm (`Soma Work`, `Playbooks`, `Teams` -> `/deployments`, `Durable Files`, plus footer `Status` and `Settings`). Expanding the collapsible **`Builder & Admin`** rail (or toggling `Advanced: On/Off` in the rail footer) reveals deeper operational surfaces:
+- `Deployments`, `Activity`, `Runs`, `Memory`, `Groups`, `Automations` (including Workflow Builder), `System`, and `Docs`
+- Workspace telemetry row (hidden in default mode to keep the chat-first layout clean)
 
 ---
 

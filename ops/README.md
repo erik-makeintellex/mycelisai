@@ -32,7 +32,7 @@ Recommended host posture:
 - if you switch a repo between Windows and WSL/Linux/macOS, recreate host-specific generated surfaces such as `.venv`, `interface/node_modules`, and `interface/.next`
 
 Proof-checkout contract:
-- `dev` is the active development and integration branch; `main` is the clean staging and release-candidate branch marked with annotated git tags (`v0.8.0-rc1` through `v1.2.4`) as waves stabilize
+- `dev` is the active development and integration branch; `main` is the clean staging and release-candidate branch marked with annotated git tags (`v0.8.0-rc1` through `v1.2.5`) as waves stabilize
 - `.dockerignore` excludes untracked `.state/*` dumps while keeping tracked `.state/V8_DEV_STATE.md` and `.state/V7_DEV_STATE.md` so Docker build contexts remain clean across Windows and WSL
 - the Windows repo is not the authoritative proof environment; use it to edit, review, and push
 - after a Windows-side commit/push, refresh the WSL proof checkout from git before running authoritative evidence
@@ -60,13 +60,13 @@ Deployment selection rule:
 
 ### `version.py` (Identity)
 Calculates the **Immutable Tag**: `v{SEMVER}-{SHA}` and validates canonical semver (`read_semver`) and release tags (`validate_release_tag`).
-- Source: `../VERSION` file (`1.2.4`).
+- Source: `../VERSION` file (`1.2.5`).
 - Git: `git rev-parse --short HEAD`.
 
 ### `release.py` (Staging, Tagging & Branch Hygiene)
 Automates promoting verified `dev` waves onto the staging `main` branch, creating annotated release/RC tags, and pruning merged feature/archive branches while protecting `main` and `dev`:
 - **Status**: `uv run inv release.status` (reports current branch, clean/dirty working tree, tracked `VERSION`, latest tag on `main`, `main...dev` ahead/behind counts, and merged branches eligible for pruning)
-- **Stage**: `uv run inv release.stage --tag=v1.2.4 --message="..."` (validates tag format `v<MAJOR>.<MINOR>.<PATCH>[-rc<N>]`, requires a clean working tree, enforces `quality.max-lines --limit 300` and `git diff --check`, fast-forwards `main` from `dev`, creates the annotated tag, prunes merged local branches, and returns to `dev`; supports `--dry-run` and `--no-prune`)
+- **Stage**: `uv run inv release.stage --tag=v1.2.5 --message="..."` (validates tag format `v<MAJOR>.<MINOR>.<PATCH>[-rc<N>]`, requires a clean working tree, enforces `quality.max-lines --limit 300` and `git diff --check`, fast-forwards `main` from `dev`, creates the annotated tag, prunes merged local branches, and returns to `dev`; supports `--dry-run` and `--no-prune`)
 - **Prune Branches**: `uv run inv release.prune-branches` (deletes local branches merged into `main` while never deleting `main`, `dev`, or the checked-out branch; supports `--dry-run` and `--remote` for `git fetch --prune origin`)
 
 ### `k8s.py` (Deployment)

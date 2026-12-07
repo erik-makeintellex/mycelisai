@@ -7,36 +7,36 @@
 
 ## Overview
 
-In both default Operator Mode (`mycelis-advanced-mode` off) and Advanced Mode, `/resources` opens on the **`Deliverables`** tab (**Durable Files & Deliverables**, `DurableFilesOperatorView`) as its first tab:
-- Inspect retained workspace deliverables and multi-file bundles (`marketing_launch_bundle`, `interactive_game_bundle`, `customer_onboarding_bundle`, `kpi_dashboard_bundle`, `product_wireframe_bundle`, `codex_task_bundle`, `dev_project_bundle`, `multi_app_bundle`, `team_execution_bundle`, `chained_pipeline_bundle`, `mcp_addition_bundle`) with package folder badges, `Preview`, `Open`, `Download`, **`Ask Soma to Refine`**, **`+ Queue Follow-Up`**, and **`Export Bundle`** actions, plus the **Review Team Audit Certificate** (`VERIFIED BY IDEAL REVIEWER & DELIVERY REVIEW TEAM`).
+In **default Operator Mode** (`mycelis-advanced-mode` off), `/resources` renders the focused **`Deliverables`** experience (**Durable Files & Deliverables**, `DurableFilesOperatorView`) without advanced infrastructure tabs:
+- Inspect retained workspace deliverables across all 12 multi-file bundle kinds (`marketing_launch_bundle`, `interactive_game_bundle`, `customer_onboarding_bundle`, `kpi_dashboard_bundle`, `product_wireframe_bundle`, `codex_task_bundle`, `dev_project_bundle`, `multi_app_bundle`, `team_execution_bundle`, `chained_pipeline_bundle`, `mission_blueprint_bundle`, `mcp_addition_bundle`) with package folder badges, `Preview`, `Open`, `Download`, **`Ask Soma to Refine`**, **`+ Queue Follow-Up`**, and **`Export Bundle`** actions, plus the **Review Team Audit Certificate** (`VERIFIED BY IDEAL REVIEWER & DELIVERY REVIEW TEAM`).
 - For playable HTML deliverables (`.html` / `text/html`, such as the Sliding-Tile Puzzle Game, Executive KPI Dashboard, or interacting multi-app frontends), click **`Play / Live Preview`** to mount an interactive sandboxed `<iframe sandbox="allow-scripts">` directly inside `/resources`.
 
-Turning on Advanced mode adds the remaining operator support tabs alongside `Deliverables`:
+Turning on **Advanced Mode** (or expanding `Builder & Admin`) keeps `Deliverables` as the first tab and unlocks the remaining operator support tabs alongside it:
 
 | Tab | Purpose |
 |-----|---------|
-| Deliverables | Durable Files & Deliverables (`DurableFilesOperatorView`) with package folder badges, live HTML5 preview, and `+ Queue Follow-Up` |
+| Deliverables | Durable Files & Deliverables (`DurableFilesOperatorView`) across all 12 bundles with package folder badges, live HTML5 preview, and `+ Queue Follow-Up` |
 | Connected Tools | Installed MCP servers, `Standard Deployment MCPs` vs. `Custom Developed MCPs` filter tabs, and tool capability visibility |
 | Exchange | Inspect managed channels, research/result threads, trust labels, and review posture |
 | Knowledge | Load governed private/user records, customer context, approved company knowledge, Soma operating context, and reflection/synthesis observations into separate governed context lanes |
 | Workspace Files | Filesystem MCP-backed browsing and file operations inside workspace boundary |
-| AI Engines | Global AI engine configuration and health |
+| AI Engines | Global AI engine configuration, Web Agentry presets, and health |
 | Role Library | Reusable specialist-role definitions |
 
 ---
 
 ## AI Engines
 
-AI engines define the curated model posture available to advanced operators.
+AI engines define the curated model posture available to operators (`Resources -> AI Engines` in Advanced mode, or `Settings -> AI Engines`).
 
-Provider families:
-- local/self-hosted (Ollama, vLLM, LM Studio)
-- remote/commercial (OpenAI, Anthropic, Google)
+Provider families & 1-click presets:
+- **Local / self-hosted:** `Ollama`, `vLLM`, `LM Studio`
+- **Remote / commercial (8 Web Agentry presets with `api_key_env` secret-ref wiring):** `OpenAI`, `Anthropic`, `Google`, `OpenRouter`, `Groq Cloud`, `DeepSeek`, `Mistral AI`, `xAI Grok`
 
 What you can do:
-- add/edit/delete providers
+- add/edit/delete providers from 1-click presets without pasting raw secrets into UI config
 - probe health
-- manage role routing through profiles
+- manage role routing through `Mission Profiles`
 
 ---
 

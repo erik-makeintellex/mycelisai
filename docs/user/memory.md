@@ -7,15 +7,20 @@
 
 ## Overview
 
-The **Memory** page (`/memory`) is available in Advanced mode and provides a unified view of the system's three storage temperatures:
+The **Memory** page (`/memory`, available under `Builder & Admin` / Advanced mode) uses a **3-column workspace** (`Recent Work` | `Search Memory` | `Memory Details`) paired with a collapsible **`Signal Stream`** drawer (HOT tier) in Advanced mode:
+
+- **Left — `Recent Work`:** Recent SitReps, artifacts, and active agent work summaries (WARM tier).
+- **Center — `Search Memory`:** Semantic search bar plus layer filter pills across all five canonical memory layers (`GOVERNED_DOCTRINE`, `PROJECT_MEMORY`, `AGENT_MEMORY`, `SOMA_MEMORY`, `REFLECTION_MEMORY`, COLD vector tier).
+- **Right — `Memory Details`:** Selected entry provenance, trust/arbitration status, and governance actions (**Promote** via `POST /api/v1/memory/promote` and **Resolve Conflict** via `POST /api/v1/memory/resolve-conflict`).
+- **Collapsible `Signal Stream` Drawer:** Real-time live events (HOT tier) kept tucked out of the way until opened.
 
 ```
-HOT   → Live signal stream (real-time events, last N minutes)
-WARM  → Structured logs, SitReps, artifacts (recent history)
-COLD  → Semantic vector store (long-term, searchable by meaning)
+HOT   → Collapsible Signal Stream drawer (real-time events, last N minutes)
+WARM  → Recent Work: structured logs, SitReps, artifacts (recent history)
+COLD  → Search Memory: semantic vector store (long-term, searchable by meaning)
 ```
 
-All three tiers are populated automatically as agents work. They are separate from the memory-layer model below, and the HOT/WARM/COLD temperature view is operational storage posture rather than the governing authority model.
+All three tiers are populated automatically as agents work. They are separate from the memory-layer authority model below: the HOT/WARM/COLD temperature view is operational storage posture rather than the governing arbitration order.
 
 You can also intentionally load governed private records, customer/deployment knowledge, approved company guidance, admin-shaped Soma operating context, and reflection/synthesis observations through **Resources → Knowledge** so Soma has durable goal-relevant context to reuse later without mixing it into ordinary remembered facts.
 
@@ -23,24 +28,25 @@ You can also intentionally load governed private records, customer/deployment kn
 
 ## Memory Classes
 
-Mycelis now treats memory as several different classes with different purposes:
+Mycelis organizes recall across **five canonical memory layers** (shown as layer filter pills in `Search Memory`, ordered from highest to lowest authority):
 
-- **`SOMA_MEMORY`**: Soma-owned continuity and reviewed orchestrator facts. Admin-shaped Soma behavior belongs in the governed `soma_operating_context` sublane, not casual chat memory.
-- **`AGENT_MEMORY`**: team-shared and specialist-shared continuity, decisions, and execution lessons. This is the canonical lane for team-shared vector memory.
-- **`PROJECT_MEMORY`**: governed source context for work, including `user_private_context`, `customer_context`, and `company_knowledge`.
-- **`REFLECTION_MEMORY`**: distilled lessons, inferred patterns, contradictions, trajectory shifts, and meta-observations. Reflection starts as a Managed Exchange `LearningCandidate` before promotion into `reflection_synthesis`.
-- **Durable semantic memory**: reusable facts, decisions, SitReps, recipes, and intentionally promoted summaries. This is the pgvector-backed recall substrate.
-- **User-private context store**: user-uploaded or pasted records, diary notes, finance/legal/health references, and other sensitive material intentionally made available for specific target goal sets. This is private/restricted by default and is not company knowledge.
-- **Customer context store**: operator- or customer-provided docs, notes, briefs, and research intentionally loaded into pgvector so Soma, Council, and teams can reason with deployment-specific requirements across future sessions.
-- **Company knowledge store**: approved company-authored guidance or playbooks that Soma or teams are explicitly allowed to treat as durable organizational reference.
-- **Reflection / synthesis memory**: distilled lessons, inferred patterns, contradictions, user-trajectory shifts, and meta-observations about what is changing over time. This is stored as `reflection_synthesis`, private/restricted by default, and should not be treated as raw transcript or customer content.
-- **Temporary continuity**: restart-safe planning checkpoints and in-flight working context. This stays in temporary memory channels and does **not** automatically become long-term semantic memory.
-- **Trace and audit**: conversation turns, mission events, and operational review logs used for causality, inspection, and governance. These are review surfaces, not default semantic memory.
+- **`GOVERNED_DOCTRINE`** *(highest precedence)*: Approved, promoted organizational doctrine, admin-shaped `soma_operating_context`, and ratified `company_knowledge` that outranks project, team, personal, and reflection recall during Trusted-Memory Arbitration.
+- **`PROJECT_MEMORY`**: Governed source context for work, including `user_private_context`, `customer_context`, and project-scoped `company_knowledge`.
+- **`AGENT_MEMORY`**: Team-shared and specialist-shared continuity, decisions, and execution lessons. This is the canonical lane for team-shared vector memory.
+- **`SOMA_MEMORY`**: Soma-owned continuity and reviewed orchestrator facts. Admin-shaped Soma behavior belongs in `GOVERNED_DOCTRINE` / `soma_operating_context`, not casual chat memory.
+- **`REFLECTION_MEMORY`**: Distilled lessons, inferred patterns, contradictions, trajectory shifts, and meta-observations. Reflection starts as a Managed Exchange `LearningCandidate` before promotion into `reflection_synthesis`.
+
+Operational storage types alongside those five layers:
+- **Durable semantic memory**: reusable facts, decisions, SitReps, recipes, and intentionally promoted summaries in the pgvector-backed recall substrate.
+- **User-private / customer / company context stores**: governed intake lanes loaded via `Resources -> Knowledge` with explicit visibility, sensitivity, and goal-set scope.
+- **Temporary continuity**: restart-safe planning checkpoints and in-flight working context that do **not** automatically become long-term semantic memory.
+- **Trace and audit**: conversation turns, mission events, and operational review logs used for causality, inspection, and governance.
 
 Important distinction:
+- `GOVERNED_DOCTRINE` carries the highest retrieval authority in `/memory` and `GET /api/v1/memory/search`
 - `SOMA_MEMORY` is Soma's personal durable continuity
 - `AGENT_MEMORY` is shared team execution memory
-- governed organization doctrine belongs in `company_knowledge`, `soma_operating_context`, and approved `reflection_synthesis`, not in ordinary chat memory
+- governed organization doctrine belongs in `GOVERNED_DOCTRINE` (`company_knowledge`, `soma_operating_context`, and promoted doctrine), not in ordinary chat memory
 
 Rule of thumb:
 
@@ -87,22 +93,26 @@ Governed deployment knowledge is stored under dedicated vector types:
 
 That lets Soma, Council, and teams recall deployment knowledge independently from ordinary remembered facts when a stricter context boundary is needed.
 
-## Trusted Recall
+## Trusted Recall, Promote & Resolve Conflict
 
-Semantic search finds relevant memories by meaning. It does not decide final authority by itself.
+Semantic search finds relevant memories by meaning, while **Trusted-Memory Arbitration** decides authority across the five canonical layers:
 
-When multiple memories disagree, the intended precedence is:
 1. deterministic logs, turns, artifacts, and explicit run evidence
-2. governed organization memory such as `company_knowledge`, `soma_operating_context`, and approved `reflection_synthesis`
-3. team-shared `AGENT_MEMORY`
-4. Soma personal `SOMA_MEMORY`
-5. temporary continuity and unreviewed candidates
+2. `GOVERNED_DOCTRINE` (highest-precedence memory layer: approved `company_knowledge`, `soma_operating_context`, and promoted doctrine)
+3. `PROJECT_MEMORY` (`customer_context`, `user_private_context`, project guidance)
+4. team-shared `AGENT_MEMORY`
+5. Soma personal `SOMA_MEMORY`
+6. `REFLECTION_MEMORY`, temporary continuity, and unreviewed `candidate` entries
+
+In the right-hand **`Memory Details`** pane, operators have two governed arbitration actions:
+- **Promote (`POST /api/v1/memory/promote`):** Elevates a `candidate` memory (or reviewed reflection/project insight) into durable governed status with preserved lineage and trust metadata.
+- **Resolve Conflict (`POST /api/v1/memory/resolve-conflict`):** Clears a `contradicted` memory halt by selecting the authoritative record and superseding conflicting entries so retrieval resumes cleanly.
 
 That means:
 - team-shared memory can guide team execution
 - Soma can read team memory without turning it into global doctrine
 - personal continuity can shape style and relationship memory
-- lower-order recalled memory should not silently override newer governed policy or verified evidence
+- lower-order recalled memory never silently overrides `GOVERNED_DOCTRINE` or verified run evidence
 
 ---
 

@@ -5,14 +5,18 @@ Use this guide when enabling or reviewing local auth, break-glass recovery, or e
 
 ## Current Boundary
 
-Current self-hosted release authentication is deploy-owned:
+Current self-hosted release authentication is deploy-owned and enforces **4-tier RBAC** (`owner`, `admin`, `operator`, `viewer`):
 
 - `.env` is the local secret store
-- `MYCELIS_API_KEY` is the normal local admin credential
-- `MYCELIS_LOCAL_ADMIN_USERNAME` and `MYCELIS_LOCAL_ADMIN_USER_ID` name that local principal
+- `MYCELIS_API_KEY` is the primary local owner/admin credential (`MYCELIS_LOCAL_ADMIN_USERNAME` and `MYCELIS_LOCAL_ADMIN_USER_ID` name that principal)
+- `MYCELIS_BREAK_GLASS_API_KEY` provides a separate recovery admin credential
+- `MYCELIS_OPERATOR_API_KEY` provisions a scoped `operator` principal (can run day-to-day workflows and `propose` rules, but cannot create/edit `auto_execute` triggers)
+- `MYCELIS_VIEWER_API_KEY` provisions a read-only `viewer` principal; mutating HTTP routes reject `viewer` principals with `403 Forbidden`
+- Creating or updating a trigger rule in `auto_execute` mode requires `admin` or `owner` role (`403 Forbidden` for `operator` and `viewer`)
+- Bearer tokens support live OIDC/JWT validation (HS256 and RS256/JWKS); query-string `?token=` authentication is restricted strictly to SSE event-stream endpoints
 - Settings shows access posture, but user chat cannot rewrite it
 
-Enterprise provider rows in Auth Providers are currently a review/setup scaffold unless the deployment explicitly enables the matching adapter. External providers may prove identity, but Mycelis still owns roles, organization membership, Soma access, approvals, capabilities, and audit visibility.
+External IdP workflows for SAML, Entra ID, Google Workspace, GitHub, SCIM, and persisted multi-user directories remain **Slice D4 / planned** scaffolds unless the deployment enables the matching adapter. External providers prove identity, while Mycelis still owns roles, organization membership, Soma access, approvals, capabilities, and audit visibility.
 
 ## Deployment Posture
 
@@ -36,18 +40,20 @@ MYCELIS_SHARED_AGENT_SPECIFICITY_OWNER=root_admin
 
 Use `federated` only when normal users are expected to authenticate through an external identity provider. Any `hybrid` or `federated` posture needs a separate break-glass principal.
 
-## Local Owner Mode
+## Local Owner Mode & 4-Tier Local Keys
 
 Use this for Free Node and simple self-hosted release.
 
-1. Generate or set `MYCELIS_API_KEY`.
-2. Set `MYCELIS_LOCAL_ADMIN_USERNAME`.
-3. Set `MYCELIS_LOCAL_ADMIN_USER_ID`.
-4. Keep `MYCELIS_IDENTITY_MODE=local_only`.
+1. Generate or set `MYCELIS_API_KEY` (local `owner`/`admin` key).
+2. Set `MYCELIS_LOCAL_ADMIN_USERNAME` and `MYCELIS_LOCAL_ADMIN_USER_ID`.
+3. Optionally configure scoped local keys for least-privilege access:
+   - `MYCELIS_OPERATOR_API_KEY` (`operator` role — runs workflows and `propose`-mode automations; blocked with `403` on `auto_execute` triggers)
+   - `MYCELIS_VIEWER_API_KEY` (`viewer` role — read-only inspection; blocked with `403` on all mutating routes and `auto_execute` triggers)
+4. Keep `MYCELIS_IDENTITY_MODE=local_only` (or `hybrid` when combining local keys with OIDC/JWT bearer auth).
 5. Run `uv run inv auth.posture` or `uv run inv auth.posture --compose`.
 6. Verify Settings -> People & Access shows local-only/self-hosted release posture.
 
-Do not reuse the same value for local admin and break-glass credentials.
+Do not reuse the same value across `MYCELIS_API_KEY`, `MYCELIS_BREAK_GLASS_API_KEY`, `MYCELIS_OPERATOR_API_KEY`, and `MYCELIS_VIEWER_API_KEY`.
 
 ## Break-Glass Recovery
 
@@ -66,79 +72,65 @@ Rules:
 - keep the user id separate from the primary local admin id
 - audit recovery use when audit-backed auth is active
 
-## OIDC Or OAuth
+## Live OIDC / JWT Bearer Validation
 
-Use OIDC/OAuth for standard enterprise SSO providers and custom identity platforms.
+Mycelis ships live OIDC/JWT bearer-token validation (`Authorization: Bearer <jwt>`) for both symmetric **HS256** and asymmetric **RS256/JWKS** tokens:
 
-1. Create an application in the provider.
-2. Register the Mycelis redirect URI shown in Auth Providers.
-3. Store client secret material in `.env` or the deployment secret backend.
-4. Configure issuer, client id, scopes, and secret reference in Auth Providers.
-5. Require issuer, audience, email, and domain validation.
-6. Map claims to internal Mycelis users and roles.
-7. Test login, logout, invalid-token rejection, and disabled-user rejection.
+- **HS256:** Set `MYCELIS_OIDC_HS256_SECRET` in `.env` (or secret backend).
+- **RS256 / JWKS:** Set `MYCELIS_OIDC_JWKS_URL` (remote JWKS discovery) or `MYCELIS_OIDC_JWKS_JSON` (inline JWKS keyset).
+- **Claim & role validation:**
+  - `MYCELIS_OIDC_ISSUER` — required token issuer (`iss`)
+  - `MYCELIS_OIDC_AUDIENCE` — required token audience (`aud`)
+  - `MYCELIS_OIDC_ROLE_CLAIM` — claim name carrying the Mycelis role (`owner`, `admin`, `operator`, or `viewer`)
+  - `MYCELIS_OIDC_DEFAULT_ROLE` — fallback role when the role claim is absent (keep least-privileged)
+- **SSE transport note:** Query-string `?token=` auth is accepted only on SSE stream routes where browser `EventSource` cannot send custom `Authorization` headers; standard API routes require the header.
 
-Secret values should never appear in UI, logs, docs, or state files.
+Secret values and private signing keys must never appear in UI, logs, docs, or state files.
 
-## Entra ID
+## Entra ID (Slice D4 / Planned)
 
-Use Entra ID through OIDC first.
+Full interactive Entra ID login/directory sync is planned for Slice D4 (federated RS256/JWKS bearer tokens issued by Entra ID already validate via the `MYCELIS_OIDC_*` contract above).
 
 1. Register an enterprise app in Entra ID.
 2. Record tenant id, issuer, client id, and redirect URI.
 3. Store the client secret in `.env` or the enterprise secret backend.
-4. Configure group or app-role claims.
-5. Map Entra groups/app roles to internal Mycelis roles.
-6. Keep Mycelis approval authority internal even when Entra supplies groups.
+4. Configure group or app-role claims and map them via `MYCELIS_OIDC_ROLE_CLAIM`.
+5. Keep Mycelis approval authority internal even when Entra supplies groups.
 
-## Google Workspace
+## Google Workspace (Slice D4 / Planned)
 
-Use Google Workspace through OIDC/OAuth.
+Interactive Google Workspace OAuth flows and persisted user directories are planned for Slice D4.
 
-1. Create an OAuth client in Google Cloud.
-2. Restrict allowed domains where required.
-3. Store the client secret outside committed config.
-4. Configure issuer, client id, scopes, and domain restrictions.
-5. Map verified email/domain to a Mycelis user and tenant.
-6. Keep organization access and approval rights in Mycelis roles.
+1. Create an OAuth client in Google Cloud and restrict allowed domains where required.
+2. Store the client secret outside committed config.
+3. Configure issuer, audience, and verified email/domain mapping to internal Mycelis roles.
+4. Keep organization access and approval rights in Mycelis roles.
 
-## GitHub
+## GitHub (Slice D4 / Planned)
 
-Use GitHub for team login only when the organization accepts GitHub identity as a login proof.
+Interactive GitHub OAuth/App login and persisted user mapping are planned for Slice D4.
 
-1. Create a GitHub OAuth app or GitHub App.
-2. Set callback/redirect URI.
-3. Store client secret or app private key by secret reference.
-4. Restrict allowed GitHub organizations or teams when needed.
-5. Map GitHub identity to Mycelis users and roles.
-6. Do not confuse GitHub login with GitHub MCP/tool access; tool credentials remain separate Connected Tools configuration.
+1. Create a GitHub OAuth app or GitHub App and set the callback/redirect URI.
+2. Store client secret or app private key by secret reference and restrict allowed GitHub organizations/teams when needed.
+3. Do not confuse GitHub login with GitHub MCP/tool access; tool credentials remain separate Connected Tools configuration.
 
-## SAML
+## SAML (Slice D4 / Planned)
 
-Use SAML for enterprise identity providers that require metadata exchange.
+SAML metadata exchange and assertion validation are planned for Slice D4.
 
-1. Create the SAML app in the IdP.
-2. Configure entity ID and ACS URL from Auth Providers.
-3. Provide IdP metadata URL or uploaded metadata.
-4. Validate signing certificate and signatures.
-5. Map NameID/email, groups, and roles into Mycelis principals.
-6. Test invalid signature, missing claim, disabled user, and logout/recovery behavior.
+1. Create the SAML app in the IdP and configure entity ID, ACS URL, and IdP metadata.
+2. Validate signing certificates, signatures, and NameID/email/group claim mapping into internal Mycelis principals.
+3. Never log or display SAML assertions or private key material.
 
-SAML assertions and private key material must never be logged or displayed.
+## SCIM & Persisted Users (Slice D4 / Planned)
 
-## SCIM Provisioning
-
-SCIM is future enterprise-only lifecycle sync.
+SCIM lifecycle sync and database-persisted multi-user directories are planned enterprise features for Slice D4 and are not required for Free Node or base self-hosted releases.
 
 Expected enablement flow:
 
-1. Create a SCIM token through the enterprise admin surface.
-2. Store token material as a secret reference.
-3. Configure create, update, deactivate, and group-sync behavior.
-4. Keep authorization decisions in Mycelis role mappings.
-5. Audit provisioning changes.
-
-SCIM should not be required for Free Node or ordinary self-hosted release.
+1. Create a SCIM token through the enterprise admin surface and store it as a secret reference.
+2. Configure create, update, deactivate, and group-sync behavior while keeping authorization in internal Mycelis role mappings.
+3. Audit all provisioning changes.
 
 ## Verification Checklist
 

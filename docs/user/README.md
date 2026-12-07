@@ -12,15 +12,17 @@ Use this page when you want to operate Mycelis through the product instead of re
 
 ## Start Here
 
-For most user testing and daily operation, start with Soma:
+For most user testing and daily operation, start with Soma in the **three-state adaptive workspace** (`Intent formation` -> `Collaborative understanding` -> `Governed manifestation`):
 
-1. Open the Soma workspace.
-2. Ask for the outcome you want.
-3. Let Soma propose the smallest useful team or direct answer path.
-4. Review visible outputs in chat, team lead workspaces, or retained artifacts.
+1. Open the Soma workspace (`/dashboard`) or pick a starter from **Playbooks** (`/playbooks`).
+2. Ask for the outcome you want in plain language (or pick a quiet `Optional directions` chip).
+3. Let Soma propose the smallest useful team, direct answer path, or emergent AI Organization formation (`create_organization`).
+4. Review visible outputs in chat, **Formed Organizations**, team lead workspaces, or retained deliverables.
 5. Use Settings, Resources, or Memory only when the workflow calls for them.
 
 The normal product path is not "configure every backend component first." It is "tell Soma the goal, review the proposed execution shape, and inspect outputs."
+
+For a single-page product walkthrough, see the [User & Operator Guide](../USER_GUIDE.md). For product direction and boundaries, see [Intent](../../INTENT.md).
 
 Concrete requests Soma should understand when the matching capability is configured:
 
@@ -34,14 +36,16 @@ Concrete requests Soma should understand when the matching capability is configu
 
 ## Core Workflows
 
-- [Using Soma Chat](soma-chat.md): central Soma chat, concrete search/team/host-data prompts, generated outputs, team handoffs, and failure recovery.
+- [User & Operator Guide](../USER_GUIDE.md): concise end-to-end overview of Soma, `/playbooks`, 12 deliverable bundles, emergent organizations, and RBAC posture.
+- [Using Soma Chat](soma-chat.md): central Soma chat, three-state workspace, multi-line prompting, concrete search/team/host-data prompts, generated outputs, team handoffs, and failure recovery.
 - [Workflow Variants And Plan Memory](workflow-variants-and-plan-memory.md): when direct Soma is enough, when a team matters, and how to keep plans through a reboot.
+- [Deployments](deployments.md): unified live hub (`/deployments`, also reached via `Teams` in the primary rail) for standing teams, mission teams, groups, planned departments, and deliverable previews.
 - [Teams](teams.md): compact team creation, lead-centered workflow, and broad-ask lane splitting.
 - [Core Concepts](core-concepts.md): operator-language explanation of Soma, Council, teams, memory, and governance.
-- [Resources](resources.md): private/context content, MCP tool structure, workspace files, AI engines, Knowledge, and Connected Tools activity.
-- [Memory](memory.md): semantic search, retained knowledge, reflection context, and continuity boundaries.
-- [Settings And Access](settings-access.md): profile, People & Access, auth-provider posture, access-denied recovery, and connected-tool/search management boundaries.
-- [Authentication Modes](auth-modes.md): local owner auth, break-glass recovery, OIDC/OAuth, SAML, Entra ID, Google Workspace, GitHub, and future SCIM enablement.
+- [Resources](resources.md): Durable Files deliverables, private/context content, MCP tool structure, workspace files, AI engines, Knowledge, and Connected Tools activity.
+- [Memory](memory.md): semantic search across all five canonical layers, promote/resolve-conflict controls, retained knowledge, and continuity boundaries.
+- [Settings And Access](settings-access.md): profile, People & Access, 4-tier RBAC, AI Engines presets, auth-provider posture, access-denied recovery, and connected-tool/search management boundaries.
+- [Authentication Modes](auth-modes.md): 4-tier local API keys, break-glass recovery, live HS256 & RS256/JWKS OIDC bearer validation, plus planned SAML/Entra/Google/GitHub/SCIM enablement.
 
 ## Setup And Recovery
 

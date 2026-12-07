@@ -27,20 +27,21 @@ Current expectations:
 
 ## People And Access
 
-`Settings -> People & Access` shows the current principal and account access posture.
+`Settings -> People & Access` shows the current principal, 4-tier RBAC posture (`owner`, `admin`, `operator`, `viewer`), and account access settings.
 
-In the free/self-hosted node release this is deliberately simple:
+In the self-hosted release this stays explicit and deploy-owned:
 
-- the local owner or bootstrap principal remains the primary operator
+- `MYCELIS_API_KEY` (owner/admin) and `MYCELIS_BREAK_GLASS_API_KEY` (recovery admin) anchor local control
+- `MYCELIS_OPERATOR_API_KEY` (`operator`) and `MYCELIS_VIEWER_API_KEY` (`viewer`) provide scoped local keys: `viewer` principals receive `403 Forbidden` on mutating HTTP routes, and trigger `auto_execute` rules require `admin` or `owner` role (`403` for `operator`/`viewer`)
 - access-management tier, product edition, identity mode, and shared-Soma ownership are deployment-owned
 - role and status fields are visibility surfaces unless the current edition enables management actions
-- enterprise directory, SSO, SAML/OIDC, and SCIM flows remain gated by edition and provider readiness
+- live OIDC/JWT bearer auth (HS256 and RS256/JWKS) works today via `MYCELIS_OIDC_*`, while interactive enterprise directory, SAML, and SCIM flows remain gated to Slice D4
 
-Mycelis authorization remains internal. External identity providers may later prove who a user is, but they do not become the source of runtime authority for Soma, groups, approvals, capabilities, or audit visibility.
+Mycelis authorization remains internal. External identity providers prove who a user is, but they do not become the source of runtime authority for Soma, groups, approvals, capabilities, or audit visibility.
 
 ## Auth Providers
 
-Auth Providers is the setup and inspection surface for local auth, OIDC/OAuth, SAML, Entra ID, Google Workspace, GitHub, and future SCIM posture. Use [Authentication Modes](auth-modes.md) for the full enablement checklist.
+Auth Providers is the setup and inspection surface for local auth, live OIDC/JWT bearer validation, and planned SAML, Entra ID, Google Workspace, GitHub, and SCIM posture. Use [Authentication Modes](auth-modes.md) for the full enablement checklist.
 
 Current expectations:
 
@@ -49,18 +50,20 @@ Current expectations:
 - raw client secrets, tokens, and SAML private material must stay in `.env` or the configured secret backend
 - provider changes should be audited when mutation support is enabled
 
-For the current release, treat Enterprise SSO configuration as a target contract unless the deployment explicitly enables the corresponding provider flow.
-
 Mode summary:
 
-- local owner mode: set `MYCELIS_API_KEY`, local admin name/id, and `MYCELIS_IDENTITY_MODE=local_only`
+- local 4-tier keys: set `MYCELIS_API_KEY` (owner/admin), optional `MYCELIS_OPERATOR_API_KEY` (`operator`), optional `MYCELIS_VIEWER_API_KEY` (`viewer`), local admin name/id, and `MYCELIS_IDENTITY_MODE=local_only`
 - break-glass recovery: set a separate `MYCELIS_BREAK_GLASS_API_KEY`, username, and user id for hybrid/federated recovery
-- OIDC/OAuth: configure issuer, client id, redirect URI, scopes, and secret reference; validate issuer/audience/email/domain
-- Entra ID: use OIDC first, add tenant id and group/app-role claims, then map them to internal Mycelis roles
-- Google Workspace: use OIDC/OAuth with domain restrictions and verified email mapping
-- GitHub: use OAuth/App identity for login proof only; keep GitHub tool/MCP credentials separate
-- SAML: configure metadata, entity ID, ACS URL, certificate/signature validation, NameID/email, and group claims
-- SCIM: future enterprise-only provisioning/deprovisioning, not required for Free Node or base self-hosted release
+- live OIDC/JWT bearer: validate HS256 (`MYCELIS_OIDC_HS256_SECRET`) or RS256/JWKS (`MYCELIS_OIDC_JWKS_URL` / `MYCELIS_OIDC_JWKS_JSON`) with `MYCELIS_OIDC_ISSUER`, `MYCELIS_OIDC_AUDIENCE`, `MYCELIS_OIDC_ROLE_CLAIM`, and `MYCELIS_OIDC_DEFAULT_ROLE`
+- Entra ID, Google Workspace, GitHub, SAML, and SCIM: interactive SSO/directory adapters and persisted user management remain Slice D4 / planned (keep GitHub login separate from GitHub MCP tool credentials)
+
+## AI Engines & Mission Profiles
+
+`Settings -> AI Engines` provides 1-click **Web Agentry** provider presets with secret-reference (`api_key_env`) wiring so secrets stay in `.env`:
+
+- **Commercial / remote presets:** `OpenAI`, `Anthropic Claude`, `Google Gemini`, `OpenRouter`, `Groq Cloud`, `DeepSeek`, `Mistral AI`, and `xAI Grok`
+- **Local / self-hosted providers:** `Ollama`, `vLLM`, and `LM Studio`
+- **Mission Profiles (`Settings -> Mission Profiles`):** map specialist roles and default models to configured engines so teams inherit consistent routing without ad hoc chat overrides.
 
 ## Connected Tools And MCP
 
