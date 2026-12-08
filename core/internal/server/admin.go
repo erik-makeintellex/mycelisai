@@ -14,6 +14,7 @@ import (
 	"github.com/mycelis/core/internal/events"
 	"github.com/mycelis/core/internal/exchange"
 	"github.com/mycelis/core/internal/governance"
+	"github.com/mycelis/core/internal/identity"
 	"github.com/mycelis/core/internal/inception"
 	"github.com/mycelis/core/internal/mcp"
 	"github.com/mycelis/core/internal/memory"
@@ -51,6 +52,7 @@ type AdminServer struct {
 	Exchange      *exchange.Service    // Managed exchange channels, threads, and artifacts
 	Comms         *comms.Gateway       // External communication providers (whatsapp/telegram/slack/etc.)
 	Events        *events.Store        // V7: persistent mission event audit trail
+	Identity      *identity.Store      // V8.2: enterprise identity & multi-user directory store
 	Runs          *runs.Manager        // V7: mission run lifecycle management
 	Reactive      *reactive.Engine     // watches NATS topics for active profiles
 	Triggers      *triggers.Store      // trigger rule CRUD + in-memory cache
@@ -79,6 +81,11 @@ func NewAdminServer(r *router.Router, guard *governance.Guard, mem *memory.Servi
 		log.Printf("[reactive] profile %s received msg on %s (%d bytes)", profileID, topic, len(msg))
 	})
 
+	var identityStore *identity.Store
+	if db != nil {
+		identityStore = identity.NewStore(db)
+	}
+
 	return &AdminServer{
 		Router:              r,
 		Guard:               guard,
@@ -99,6 +106,7 @@ func NewAdminServer(r *router.Router, guard *governance.Guard, mem *memory.Servi
 		Artifacts:           art,
 		Exchange:            ex,
 		Events:              evStore,
+		Identity:            identityStore,
 		Runs:                runsManager,
 		Reactive:            reactiveEngine,
 		GroupBus:            NewGroupBusMonitor(),

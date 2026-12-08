@@ -177,8 +177,8 @@ Use migration files as the source of exact DDL truth. Slice D3 achieved 100% `.u
 
 ## VIII. API Surface (50+ Endpoints)
 
-### Identity, RBAC & OIDC Auth (`auth_rbac.go`, `auth_oidc.go`, `auth_oidc_jwks.go`)
-Shipped 4-tier RBAC API keys (`owner`, `admin`, `operator`, `viewer`), break-glass recovery, mutating-route `viewer` `403` enforcement, `auto_execute` admin/owner RBAC gating (`auth_rbac.go`), and HS256 + RS256/JWKS OIDC bearer token validation (`auth_oidc.go`, `auth_oidc_jwks.go`).
+### Identity, RBAC & OIDC Auth (`auth_rbac.go`, `auth_oidc.go`, `auth_oidc_jwks.go`, `identity_directory.go`)
+Shipped 4-tier RBAC API keys (`owner`, `admin`, `operator`, `viewer`), break-glass recovery, mutating-route `viewer` `403` enforcement, `auto_execute` admin/owner RBAC gating (`auth_rbac.go`), HS256 + RS256/JWKS OIDC bearer token validation (`auth_oidc.go`, `auth_oidc_jwks.go`), and Slice D4 DB-backed multi-user directory/membership/audit routes (`AdminServer.Identity` -> `core/internal/identity/directory.go` + `/api/v1/identity/users`, `/api/v1/identity/audit`).
 
 ### Chat & Council
 Soma, council, and member chat/proposal routes.

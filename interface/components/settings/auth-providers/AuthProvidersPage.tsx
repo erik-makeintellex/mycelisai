@@ -33,8 +33,8 @@ const AUTH_PROVIDER_CONCEPTS: AuthProviderConcept[] = [
         status: "available",
         icon: LockKeyhole,
         secretRefs: [],
-        setupItems: ["Username/password policy", "Recovery owner", "Admin bootstrap review"],
-        notes: "Keeps self-hosted access available without an external identity provider.",
+        setupItems: ["Username/password policy", "Persisted user directory", "Recovery owner", "Admin bootstrap review"],
+        notes: "Keeps self-hosted access available without an external identity provider. Persisted multi-user directory and role memberships are live via /api/v1/identity/users when Enterprise access management is enabled.",
     },
     {
         id: "oidc",

@@ -150,4 +150,140 @@ describe("UsersPage", () => {
         expect(screen.getByText(/local_break_glass/i)).toBeDefined();
         expect(screen.getByText(/break-glass recovery active/i)).toBeDefined();
     });
+
+    function mockEnterpriseFetch(
+        initialUsers: Array<{ id: string; display_name: string; email: string; role: string; status: string }>,
+        handlers: {
+            onPost?: (body: Record<string, string>) => unknown;
+            onPatch?: (body: Record<string, string>) => unknown;
+        } = {},
+    ) {
+        mockFetch.mockImplementation(async (input, init) => {
+            const url = String(input);
+            const method = (init?.method || "GET").toUpperCase();
+            if (url.includes("/api/v1/user/me")) {
+                return {
+                    ok: true,
+                    json: async () => ({
+                        ok: true,
+                        data: { id: "u-1", email: "ada@corp.example", role: "admin", name: "Ada Owner", settings: { access_management_tier: "enterprise" } },
+                    }),
+                } as Response;
+            }
+            if (url === "/api/v1/identity/users" && method === "GET") {
+                return { ok: true, json: async () => ({ ok: true, data: { account_id: "acct-1", persistence: "database", users: initialUsers } }) } as Response;
+            }
+            if (url === "/api/v1/identity/users" && method === "POST" && handlers.onPost) {
+                const data = handlers.onPost(JSON.parse(String(init?.body || "{}")));
+                return { ok: true, status: 201, json: async () => ({ ok: true, data }) } as Response;
+            }
+            if (url.startsWith("/api/v1/identity/users/") && method === "PATCH" && handlers.onPatch) {
+                const data = handlers.onPatch(JSON.parse(String(init?.body || "{}")));
+                return { ok: true, json: async () => ({ ok: true, data }) } as Response;
+            }
+            if (url.startsWith("/api/v1/identity/users/") && method === "DELETE") {
+                const id = url.split("/").pop();
+                return { ok: true, json: async () => ({ ok: true, data: { id, status: "deleted" } }) } as Response;
+            }
+            return { ok: false, status: 404, json: async () => ({}) } as Response;
+        });
+    }
+
+    it("loads persisted enterprise users from GET /api/v1/identity/users and renders invited status", async () => {
+        mockEnterpriseFetch([
+            { id: "u-1", display_name: "Ada Owner", email: "ada@corp.example", role: "owner", status: "active" },
+            { id: "u-2", display_name: "Sam Invited", email: "sam@corp.example", role: "operator", status: "invited" },
+        ]);
+
+        render(<UsersPage />);
+
+        await waitFor(() => expect(screen.getByText("sam@corp.example")).toBeDefined());
+        expect(screen.getByText("INVITED")).toBeDefined();
+        expect(screen.getByText(/Backed by persisted identity directory \(\/api\/v1\/identity\/users\) with audit logging\./i)).toBeDefined();
+    });
+
+    it("sends POST /api/v1/identity/users when adding a user and shows persisted confirmation", async () => {
+        mockEnterpriseFetch([{ id: "u-1", display_name: "Ada Owner", email: "ada@corp.example", role: "owner", status: "active" }], {
+            onPost: (body) => ({ id: "u-new", display_name: body.name, email: body.email, role: body.role, status: body.status }),
+        });
+
+        render(<UsersPage />);
+        await waitFor(() => expect(screen.getByTestId("users-management-panel")).toBeDefined());
+
+        fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Jordan" } });
+        fireEvent.change(screen.getByLabelText("Email"), { target: { value: "jordan@corp.example" } });
+        fireEvent.change(screen.getByLabelText("Role"), { target: { value: "operator" } });
+        fireEvent.click(screen.getByTestId("users-add-button"));
+
+        await waitFor(() => {
+            expect(screen.getByText("jordan@corp.example")).toBeDefined();
+            expect(screen.getByText("User saved to the persisted identity directory.")).toBeDefined();
+        });
+        const postCall = mockFetch.mock.calls.find(([u, i]) => u === "/api/v1/identity/users" && i?.method === "POST");
+        expect(postCall).toBeDefined();
+        expect(JSON.parse(String(postCall?.[1]?.body))).toEqual({ name: "Jordan", email: "jordan@corp.example", role: "operator", status: "active" });
+    });
+
+    it("sends PATCH and DELETE requests to /api/v1/identity/users/{id} for role, status, and removal", async () => {
+        mockEnterpriseFetch([{ id: "u-2", display_name: "Riley", email: "riley@corp.example", role: "viewer", status: "invited" }], {
+            onPatch: (body) => ({ id: "u-2", display_name: "Riley", email: "riley@corp.example", role: body.role || "operator", status: body.status || "invited" }),
+        });
+
+        render(<UsersPage />);
+        await waitFor(() => expect(screen.getByText("riley@corp.example")).toBeDefined());
+
+        fireEvent.change(screen.getByLabelText("Role for Riley"), { target: { value: "operator" } });
+        await waitFor(() => {
+            expect(mockFetch).toHaveBeenCalledWith(
+                "/api/v1/identity/users/u-2",
+                expect.objectContaining({ method: "PATCH", body: JSON.stringify({ role: "operator" }) }),
+            );
+        });
+
+        fireEvent.click(screen.getByLabelText("Status for Riley"));
+        await waitFor(() => {
+            expect(mockFetch).toHaveBeenCalledWith(
+                "/api/v1/identity/users/u-2",
+                expect.objectContaining({ method: "PATCH", body: JSON.stringify({ status: "active" }) }),
+            );
+        });
+
+        fireEvent.click(screen.getByLabelText("Remove Riley"));
+        await waitFor(() => {
+            expect(mockFetch).toHaveBeenCalledWith("/api/v1/identity/users/u-2", { method: "DELETE" });
+            expect(screen.queryByText("riley@corp.example")).toBeNull();
+        });
+    });
+
+    it("surfaces 503/403 and network errors honestly without faking persistence", async () => {
+        mockFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+            if (url === "/api/v1/user/me") {
+                return {
+                    ok: true,
+                    json: async () => ({
+                        ok: true,
+                        data: { id: "me-1", email: "me@local", role: "admin", effective_role: "owner", name: "Current User", settings: { access_management_tier: "enterprise" } },
+                    }),
+                };
+            }
+            if (url === "/api/v1/identity/users" && (!init?.method || init.method === "GET")) {
+                return { ok: false, status: 503, json: async () => ({ ok: false, error: "Identity directory unavailable" }) };
+            }
+            if (url === "/api/v1/identity/users" && init?.method === "POST") {
+                return { ok: false, status: 403, json: async () => ({ ok: false, error: "Admin role required" }) };
+            }
+            throw new Error("network down");
+        });
+
+        render(<UsersPage />);
+        await waitFor(() => expect(screen.getByTestId("users-management-panel")).toBeDefined());
+        await waitFor(() => expect(screen.getByText(/Identity directory unavailable/i)).toBeDefined());
+
+        fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Blocked" } });
+        fireEvent.change(screen.getByLabelText("Email"), { target: { value: "blocked@corp.example" } });
+        fireEvent.click(screen.getByTestId("users-add-button"));
+
+        await waitFor(() => expect(screen.getByText(/Access denied: owner role is required/i)).toBeDefined());
+        expect(screen.queryByText("blocked@corp.example")).toBeNull();
+    });
 });

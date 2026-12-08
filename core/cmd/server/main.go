@@ -63,7 +63,7 @@ func newHTTPServer(port, apiKey, corsOrigin string, mux *http.ServeMux) *http.Se
 	authedMux := coreServer.AuthMiddleware(apiKey, mux)
 	corsMux := http.HandlerFunc(func(w http.ResponseWriter, hr *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", corsOrigin)
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, DELETE")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, PATCH, DELETE")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 
 		if hr.Method == "OPTIONS" {

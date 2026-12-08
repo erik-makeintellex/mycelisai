@@ -22,7 +22,16 @@ interface UsersDirectorySectionProps {
     updateUser: (id: string, patch: Partial<ManagedUser>) => void;
     removeUser: (id: string) => void;
     notice: string | null;
+    directoryLoading?: boolean;
+    directoryPersisted?: boolean;
+    directoryDegraded?: boolean;
 }
+
+const STATUS_BADGE_CLASS: Record<ManagedUser["status"], string> = {
+    active: "text-cortex-success border-cortex-success/30 bg-cortex-success/5",
+    invited: "text-cortex-info border-cortex-info/40 bg-cortex-info/10",
+    disabled: "text-cortex-text-muted border-cortex-border bg-cortex-bg",
+};
 
 export default function UsersDirectorySection({
     canManageEnterpriseDirectory,
@@ -41,7 +50,17 @@ export default function UsersDirectorySection({
     updateUser,
     removeUser,
     notice,
+    directoryLoading = false,
+    directoryPersisted = false,
+    directoryDegraded = false,
 }: UsersDirectorySectionProps) {
+    const directoryStatusText = directoryDegraded
+        ? "Identity directory persistence is unavailable. Directory mutations require an active PostgreSQL-backed identity store."
+        : directoryLoading
+          ? "Syncing persisted identity directory (/api/v1/identity/users)..."
+          : directoryPersisted
+            ? "Backed by persisted identity directory (/api/v1/identity/users) with audit logging."
+            : "Enterprise directory connects to /api/v1/identity/users with audit logging when database persistence is active.";
     return (
         <>
             {canManageEnterpriseDirectory ? (
@@ -71,19 +90,11 @@ export default function UsersDirectorySection({
                                 <option value="owner">owner</option>
                             </select>
                         </label>
-                        <div className="flex items-end gap-2 md:col-span-1">
-                            <label className="flex items-center gap-1 text-[11px] font-mono text-cortex-text-muted">
-                                <input
-                                    type="checkbox"
-                                    checked={remoteAllowed}
-                                    onChange={(e) => setRemoteAllowed(e.target.checked)}
-                                />
-                                Remote
-                            </label>
+                        <div className="flex items-end md:col-span-1">
                             <button
                                 onClick={createUser}
                                 disabled={!name.trim() || !email.trim()}
-                                className="ml-auto px-2.5 py-1.5 rounded border border-cortex-primary/30 text-cortex-primary text-[11px] font-mono hover:bg-cortex-primary/10 disabled:opacity-50 flex items-center gap-1"
+                                className="w-full justify-center px-2.5 py-1.5 rounded border border-cortex-primary/30 text-cortex-primary text-[11px] font-mono hover:bg-cortex-primary/10 disabled:opacity-50 flex items-center gap-1"
                                 data-testid="users-add-button"
                             >
                                 <UserPlus className="w-3 h-3" />
@@ -109,7 +120,7 @@ export default function UsersDirectorySection({
                                         <td className="px-3 py-2.5">
                                             <div className="flex items-center gap-2">
                                                 <div className="w-6 h-6 rounded-full bg-cortex-primary/10 flex items-center justify-center text-cortex-primary text-[10px] font-bold border border-cortex-primary/30">
-                                                    {u.name[0]}
+                                                    {(u.name[0] || "?").toUpperCase()}
                                                 </div>
                                                 <div className="min-w-0">
                                                     <p className="text-cortex-text-main truncate">{u.name}</p>
@@ -119,6 +130,7 @@ export default function UsersDirectorySection({
                                         </td>
                                         <td className="px-3 py-2.5">
                                             <select
+                                                aria-label={`Role for ${u.name}`}
                                                 value={u.role}
                                                 onChange={(e) => updateUser(u.id, { role: toRole(e.target.value) })}
                                                 className="px-1.5 py-1 rounded bg-cortex-bg border border-cortex-border text-cortex-text-main text-[11px]"
@@ -129,32 +141,25 @@ export default function UsersDirectorySection({
                                             </select>
                                         </td>
                                         <td className="px-3 py-2.5">
-                                            <label className="flex items-center gap-1 text-[11px] text-cortex-text-muted">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={u.remoteAllowed}
-                                                    onChange={(e) => updateUser(u.id, { remoteAllowed: e.target.checked })}
-                                                />
-                                                {u.remoteAllowed ? "Allowed" : "Denied"}
-                                            </label>
+                                            <span className="text-[11px] text-cortex-text-muted">
+                                                {u.role === "owner" ? "Owner-scoped" : "Role-gated"}
+                                            </span>
                                         </td>
                                         <td className="px-3 py-2.5">
                                             <button
+                                                aria-label={`Status for ${u.name}`}
                                                 onClick={() => updateUser(u.id, { status: u.status === "active" ? "disabled" : "active" })}
-                                                className={`px-2 py-0.5 rounded border text-[10px] ${
-                                                    u.status === "active"
-                                                        ? "text-cortex-success border-cortex-success/30 bg-cortex-success/5"
-                                                        : "text-cortex-text-muted border-cortex-border bg-cortex-bg"
-                                                }`}
+                                                className={`px-2 py-0.5 rounded border text-[10px] ${STATUS_BADGE_CLASS[u.status]}`}
                                             >
                                                 {u.status.toUpperCase()}
                                             </button>
                                         </td>
                                         <td className="px-3 py-2.5 text-right">
                                             <button
+                                                aria-label={`Remove ${u.name}`}
                                                 onClick={() => removeUser(u.id)}
                                                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-cortex-danger/30 text-cortex-danger text-[10px] hover:bg-cortex-danger/10"
-                                                title="Remove user from local list"
+                                                title="Remove user from identity directory"
                                             >
                                                 <Trash2 className="w-3 h-3" />
                                                 Remove
@@ -166,9 +171,16 @@ export default function UsersDirectorySection({
                         </table>
                     </div>
 
-                    <div className="p-3 rounded border border-cortex-border bg-cortex-surface/30 text-xs text-cortex-text-muted flex items-center gap-2">
-                        <Shield className="w-4 h-4" />
-                        <span>Directory persistence/auth integration is pending. This enterprise layer stays separate from the base release path.</span>
+                    <div
+                        data-testid="directory-persistence-status"
+                        className={`p-3 rounded border text-xs flex items-center gap-2 ${
+                            directoryDegraded
+                                ? "border-cortex-warning/40 bg-cortex-warning/10 text-cortex-warning"
+                                : "border-cortex-border bg-cortex-surface/30 text-cortex-text-muted"
+                        }`}
+                    >
+                        <Shield className="w-4 h-4 shrink-0" />
+                        <span>{directoryStatusText}</span>
                     </div>
 
                     {notice && <p className="text-[11px] font-mono text-cortex-primary">{notice}</p>}

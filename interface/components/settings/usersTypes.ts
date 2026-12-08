@@ -1,4 +1,5 @@
 export type UserRole = "owner" | "operator" | "viewer";
+export type ManagedUserStatus = "active" | "invited" | "disabled";
 export type AccessManagementTier = "release" | "enterprise";
 export type ProductEdition = "self_hosted_release" | "self_hosted_enterprise" | "hosted_control_plane";
 export type IdentityMode = "local_only" | "hybrid" | "federated";
@@ -11,7 +12,37 @@ export type ManagedUser = {
     email: string;
     role: UserRole;
     remoteAllowed: boolean;
-    status: "active" | "disabled";
+    status: ManagedUserStatus;
+};
+
+export type DirectoryUser = {
+    id?: string;
+    username?: string;
+    display_name?: string;
+    name?: string;
+    email?: string;
+    role?: string;
+    status?: string;
+    external_subject?: string;
+    created_at?: string;
+    updated_at?: string;
+};
+
+export type UserMePayload = {
+    id?: string;
+    email?: string;
+    role?: string;
+    name?: string;
+    effective_role?: string;
+    principal_type?: string;
+    auth_source?: string;
+    break_glass?: boolean;
+    settings?: {
+        access_management_tier?: string;
+        product_edition?: string;
+        identity_mode?: string;
+        shared_agent_specificity_owner?: string;
+    };
 };
 
 export const STARTER_DIRECTORY_USERS: ManagedUser[] = [
@@ -103,9 +134,51 @@ export function toPrincipalType(value: unknown): PrincipalType {
     }
 }
 
+export function toUserStatus(value: unknown): ManagedUserStatus {
+    switch (String(value ?? "").trim().toLowerCase()) {
+        case "invited":
+            return "invited";
+        case "disabled":
+            return "disabled";
+        default:
+            return "active";
+    }
+}
+
+export function mapDirectoryUser(raw: DirectoryUser): ManagedUser {
+    const role = toRole(raw.role || "viewer");
+    const email = (raw.email || raw.username || "unknown@local").trim();
+    const name = (raw.display_name || raw.name || raw.username || email || "Unnamed User").trim();
+    return {
+        id: String(raw.id || email || "unknown"),
+        name,
+        email,
+        role,
+        remoteAllowed: role === "owner",
+        status: toUserStatus(raw.status),
+    };
+}
+
 export function extractData<T>(payload: unknown): T {
     if (payload && typeof payload === "object" && "data" in payload) {
         return (payload as { data: T }).data;
     }
     return payload as T;
+}
+
+export async function readJsonSafe(res: Response): Promise<unknown> {
+    try {
+        return await res.json();
+    } catch {
+        return null;
+    }
+}
+
+export function extractErrorMessage(payload: unknown, fallback: string): string {
+    if (payload && typeof payload === "object") {
+        const record = payload as { error?: unknown; message?: unknown };
+        if (typeof record.error === "string" && record.error.trim()) return record.error.trim();
+        if (typeof record.message === "string" && record.message.trim()) return record.message.trim();
+    }
+    return fallback;
 }

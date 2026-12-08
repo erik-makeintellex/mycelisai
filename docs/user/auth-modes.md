@@ -16,7 +16,7 @@ Current self-hosted release authentication is deploy-owned and enforces **4-tier
 - Bearer tokens support live OIDC/JWT validation (HS256 and RS256/JWKS); query-string `?token=` authentication is restricted strictly to SSE event-stream endpoints
 - Settings shows access posture, but user chat cannot rewrite it
 
-External IdP workflows for SAML, Entra ID, Google Workspace, GitHub, SCIM, and persisted multi-user directories remain **Slice D4 / planned** scaffolds unless the deployment enables the matching adapter. External providers prove identity, while Mycelis still owns roles, organization membership, Soma access, approvals, capabilities, and audit visibility.
+Persisted multi-user directory records, role memberships, and identity audit events are live via `/api/v1/identity/users` and `/api/v1/identity/audit` (Slice D4). External interactive IdP federation workflows (SAML, Entra ID, Google Workspace, GitHub, SCIM) remain planned enterprise adapters. External providers prove identity, while Mycelis still owns roles, organization membership, Soma access, approvals, capabilities, and audit visibility.
 
 ## Deployment Posture
 
@@ -83,13 +83,14 @@ Mycelis ships live OIDC/JWT bearer-token validation (`Authorization: Bearer <jwt
   - `MYCELIS_OIDC_AUDIENCE` — required token audience (`aud`)
   - `MYCELIS_OIDC_ROLE_CLAIM` — claim name carrying the Mycelis role (`owner`, `admin`, `operator`, or `viewer`)
   - `MYCELIS_OIDC_DEFAULT_ROLE` — fallback role when the role claim is absent (keep least-privileged)
+- **Persisted Enterprise User Directory (Slice D4):** Multi-user creation/invitations, role memberships, status management, and audit logs are backed by PostgreSQL (`039_identity_auth_foundation`) via `/api/v1/identity/users` and `/api/v1/identity/audit` (`admin`/`owner` RBAC on mutations and audit reads).
 - **SSE transport note:** Query-string `?token=` auth is accepted only on SSE stream routes where browser `EventSource` cannot send custom `Authorization` headers; standard API routes require the header.
 
 Secret values and private signing keys must never appear in UI, logs, docs, or state files.
 
-## Entra ID (Slice D4 / Planned)
+## Entra ID (Planned Federation Adapter)
 
-Full interactive Entra ID login/directory sync is planned for Slice D4 (federated RS256/JWKS bearer tokens issued by Entra ID already validate via the `MYCELIS_OIDC_*` contract above).
+Full interactive Entra ID login/directory sync remains planned (federated RS256/JWKS bearer tokens issued by Entra ID already validate via `MYCELIS_OIDC_*` and persisted account users live in `/api/v1/identity/users`).
 
 1. Register an enterprise app in Entra ID.
 2. Record tenant id, issuer, client id, and redirect URI.
@@ -97,9 +98,9 @@ Full interactive Entra ID login/directory sync is planned for Slice D4 (federate
 4. Configure group or app-role claims and map them via `MYCELIS_OIDC_ROLE_CLAIM`.
 5. Keep Mycelis approval authority internal even when Entra supplies groups.
 
-## Google Workspace (Slice D4 / Planned)
+## Google Workspace (Planned Federation Adapter)
 
-Interactive Google Workspace OAuth flows and persisted user directories are planned for Slice D4.
+Interactive Google Workspace OAuth login flows remain planned (persisted user directories are live via `/api/v1/identity/users`).
 
 1. Create an OAuth client in Google Cloud and restrict allowed domains where required.
 2. Store the client secret outside committed config.
@@ -114,17 +115,17 @@ Interactive GitHub OAuth/App login and persisted user mapping are planned for Sl
 2. Store client secret or app private key by secret reference and restrict allowed GitHub organizations/teams when needed.
 3. Do not confuse GitHub login with GitHub MCP/tool access; tool credentials remain separate Connected Tools configuration.
 
-## SAML (Slice D4 / Planned)
+## SAML (Planned Federation Adapter)
 
-SAML metadata exchange and assertion validation are planned for Slice D4.
+SAML metadata exchange and assertion validation remain planned enterprise federation adapters.
 
 1. Create the SAML app in the IdP and configure entity ID, ACS URL, and IdP metadata.
 2. Validate signing certificates, signatures, and NameID/email/group claim mapping into internal Mycelis principals.
 3. Never log or display SAML assertions or private key material.
 
-## SCIM & Persisted Users (Slice D4 / Planned)
+## SCIM Lifecycle Sync (Planned Federation Adapter)
 
-SCIM lifecycle sync and database-persisted multi-user directories are planned enterprise features for Slice D4 and are not required for Free Node or base self-hosted releases.
+SCIM automated provisioning remains a planned enterprise federation feature and is not required for Free Node or base self-hosted releases (database-persisted multi-user directories and audit events are live via `/api/v1/identity/users` and `/api/v1/identity/audit`).
 
 Expected enablement flow:
 

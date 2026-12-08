@@ -2,21 +2,10 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-    AccessManagementTier,
-    IdentityMode,
-    ManagedUser,
-    PrincipalType,
-    ProductEdition,
-    STARTER_DIRECTORY_USERS,
-    SharedAgentSpecificityOwner,
-    UserRole,
-    extractData,
-    toAccessManagementTier,
-    toIdentityMode,
-    toPrincipalType,
-    toProductEdition,
-    toRole,
-    toSharedAgentSpecificityOwner,
+    AccessManagementTier, DirectoryUser, IdentityMode, ManagedUser, PrincipalType, ProductEdition,
+    STARTER_DIRECTORY_USERS, SharedAgentSpecificityOwner, UserMePayload, UserRole,
+    extractData, extractErrorMessage, mapDirectoryUser, readJsonSafe,
+    toAccessManagementTier, toIdentityMode, toPrincipalType, toProductEdition, toRole, toSharedAgentSpecificityOwner,
 } from "./usersTypes";
 import UsersAccessPostureSection from "./UsersAccessPostureSection";
 import UsersDirectorySection from "./UsersDirectorySection";
@@ -39,6 +28,9 @@ export default function UsersPage() {
     const [effectiveRole, setEffectiveRole] = useState<UserRole>("owner");
     const [breakGlass, setBreakGlass] = useState(false);
     const [savingAccessModel, setSavingAccessModel] = useState(false);
+    const [directoryLoading, setDirectoryLoading] = useState(false);
+    const [directoryPersisted, setDirectoryPersisted] = useState(false);
+    const [directoryDegraded, setDirectoryDegraded] = useState(false);
 
     const activeCount = useMemo(() => users.filter((u) => u.status === "active").length, [users]);
     const currentUserRole = currentUser?.role ?? "owner";
@@ -46,52 +38,71 @@ export default function UsersPage() {
     const canManageEnterpriseDirectory = showsEnterpriseDirectory && currentUserRole === "owner";
     const canManageAccessModel = false;
 
+    const handleDirectoryError = (status: number, payload: unknown, forbiddenMsg: string, fallbackMsg: string) => {
+        if (status === 503) {
+            setDirectoryPersisted(false);
+            setDirectoryDegraded(true);
+        }
+        setNotice(status === 403 ? forbiddenMsg : extractErrorMessage(payload, fallbackMsg));
+    };
+
+    const handleDirectoryUnreachable = (fallbackMsg: string) => {
+        setDirectoryPersisted(false);
+        setDirectoryDegraded(true);
+        setNotice(fallbackMsg);
+    };
+
+    const loadEnterpriseDirectory = async () => {
+        setDirectoryLoading(true);
+        try {
+            const res = await fetch("/api/v1/identity/users", { cache: "no-store" });
+            const payload = await readJsonSafe(res);
+            if (!res.ok) {
+                setDirectoryPersisted(false);
+                setDirectoryDegraded(true);
+                handleDirectoryError(res.status, payload, "Owner access is required to read the persisted identity directory.", "Identity directory database is unavailable; showing degraded fallback view.");
+                return;
+            }
+            const dirData = extractData<{ persistence?: string; users?: DirectoryUser[] }>(payload);
+            if (dirData && Array.isArray(dirData.users)) {
+                setUsers(dirData.users.map(mapDirectoryUser));
+                setDirectoryPersisted(true);
+                setDirectoryDegraded(false);
+            }
+        } catch {
+            handleDirectoryUnreachable("Identity directory service is unreachable; showing degraded fallback view.");
+        } finally {
+            setDirectoryLoading(false);
+        }
+    };
+
     const refreshCurrentUser = async () => {
         setSyncing(true);
         try {
             const res = await fetch("/api/v1/user/me", { cache: "no-store" });
             if (!res.ok) return;
-            const payload = await res.json();
-            const me = extractData<{
-                id?: string;
-                email?: string;
-                role?: string;
-                name?: string;
-                effective_role?: string;
-                principal_type?: string;
-                auth_source?: string;
-                break_glass?: boolean;
-                settings?: {
-                    access_management_tier?: string;
-                    product_edition?: string;
-                    identity_mode?: string;
-                    shared_agent_specificity_owner?: string;
-                };
-            }>(payload);
+            const me = extractData<UserMePayload>(await res.json());
             const meID = me?.id || "me";
             const meName = me?.name || me?.email || "Current User";
             const meEmail = me?.email || "me@local";
             const meRole = toRole(me?.role || "owner");
             const meRemoteAllowed = meRole === "owner";
+            const settings = me?.settings || {};
+            const resolvedTier = toAccessManagementTier(settings.access_management_tier);
             setEffectiveRole(toRole(me?.effective_role || me?.role || "owner"));
             setPrincipalType(toPrincipalType(me?.principal_type));
             setAuthSource(String(me?.auth_source || "local_api_key").trim().toLowerCase() || "local_api_key");
             setBreakGlass(Boolean(me?.break_glass));
-            const settings = me?.settings || {};
-            setAccessManagementTier(toAccessManagementTier(settings.access_management_tier));
+            setAccessManagementTier(resolvedTier);
             setProductEdition(toProductEdition(settings.product_edition));
             setIdentityMode(toIdentityMode(settings.identity_mode));
             setSharedAgentSpecificityOwner(toSharedAgentSpecificityOwner(settings.shared_agent_specificity_owner));
-            setCurrentUser({ id: meID, name: meName, email: meEmail, role: meRole, remoteAllowed: meRemoteAllowed, status: "active" });
-            setUsers((prev) => {
-                const existing = prev.find((u) => u.id === meID);
-                if (existing) {
-                    return prev.map((u) =>
-                        u.id === meID ? { ...u, name: meName, email: meEmail, role: meRole, remoteAllowed: meRemoteAllowed, status: "active" } : u,
-                    );
-                }
-                return [{ id: meID, name: meName, email: meEmail, role: meRole, remoteAllowed: meRemoteAllowed, status: "active" }, ...prev];
-            });
+            const selfUser: ManagedUser = { id: meID, name: meName, email: meEmail, role: meRole, remoteAllowed: meRemoteAllowed, status: "active" };
+            setCurrentUser(selfUser);
+            setUsers((prev) => (prev.some((u) => u.id === meID) ? prev.map((u) => (u.id === meID ? selfUser : u)) : [selfUser, ...prev]));
+            if (resolvedTier === "enterprise" && meRole === "owner") {
+                await loadEnterpriseDirectory();
+            }
         } catch {
             // best-effort sync; keep local UI usable when endpoint is unavailable
         } finally {
@@ -103,33 +114,91 @@ export default function UsersPage() {
         refreshCurrentUser();
     }, []);
 
-    const createUser = () => {
-        if (!name.trim() || !email.trim()) return;
-        const id = `local-${Date.now()}`;
-        setUsers((prev) => [
-            ...prev,
-            {
-                id,
-                name: name.trim(),
-                email: email.trim(),
-                role,
-                remoteAllowed,
-                status: "active",
-            },
-        ]);
-        setName("");
-        setEmail("");
-        setRole("viewer");
-        setRemoteAllowed(false);
-        setNotice("Added to this session's local directory preview. Persistent user directories arrive with Enterprise Identity.");
+    const createUser = async () => {
+        const trimmedName = name.trim();
+        const trimmedEmail = email.trim();
+        if (!trimmedName || !trimmedEmail) return;
+        try {
+            const res = await fetch("/api/v1/identity/users", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: trimmedName, email: trimmedEmail, role, status: "active" }),
+            });
+            const payload = await readJsonSafe(res);
+            if (!res.ok) {
+                handleDirectoryError(res.status, payload, "Access denied: owner role is required to add directory users.", "Could not save user to the persisted identity directory.");
+                return;
+            }
+            const created = extractData<DirectoryUser>(payload);
+            const matches = Boolean(created && typeof created.id === "string" && created.email?.trim().toLowerCase() === trimmedEmail.toLowerCase());
+            if (matches && created) {
+                const mapped = { ...mapDirectoryUser(created), remoteAllowed: toRole(created.role || role) === "owner" || remoteAllowed };
+                setUsers((prev) => [...prev.filter((u) => u.id !== mapped.id), mapped]);
+                setDirectoryPersisted(true);
+                setDirectoryDegraded(false);
+                setNotice("User saved to the persisted identity directory.");
+            } else {
+                setUsers((prev) => [...prev, { id: `local-${Date.now()}`, name: trimmedName, email: trimmedEmail, role, remoteAllowed, status: "active" }]);
+                setNotice("Added to this session's local directory view.");
+            }
+            setName("");
+            setEmail("");
+            setRole("viewer");
+            setRemoteAllowed(false);
+        } catch {
+            handleDirectoryUnreachable("Identity directory service is unreachable; user was not saved.");
+        }
     };
 
-    const updateUser = (id: string, patch: Partial<ManagedUser>) => {
-        setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)));
+    const updateUser = async (id: string, patch: Partial<ManagedUser>) => {
+        if (patch.name === undefined && patch.role === undefined && patch.status === undefined) {
+            setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)));
+            return;
+        }
+        const body: Record<string, string> = {};
+        if (patch.name !== undefined) body.name = patch.name;
+        if (patch.role !== undefined) body.role = patch.role;
+        if (patch.status !== undefined) body.status = patch.status;
+        try {
+            const res = await fetch(`/api/v1/identity/users/${encodeURIComponent(id)}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body),
+            });
+            const payload = await readJsonSafe(res);
+            if (!res.ok) {
+                handleDirectoryError(res.status, payload, "Access denied: owner role is required to update directory users.", "Could not update user in the persisted identity directory.");
+                return;
+            }
+            const updated = extractData<DirectoryUser>(payload);
+            setUsers((prev) =>
+                prev.map((u) =>
+                    u.id !== id
+                        ? u
+                        : updated && updated.id === id
+                          ? { ...mapDirectoryUser(updated), remoteAllowed: patch.remoteAllowed ?? u.remoteAllowed }
+                          : { ...u, ...patch },
+                ),
+            );
+            setNotice("User directory entry updated.");
+        } catch {
+            handleDirectoryUnreachable("Identity directory service is unreachable; changes were not saved.");
+        }
     };
 
-    const removeUser = (id: string) => {
-        setUsers((prev) => prev.filter((u) => u.id !== id));
+    const removeUser = async (id: string) => {
+        try {
+            const res = await fetch(`/api/v1/identity/users/${encodeURIComponent(id)}`, { method: "DELETE" });
+            const payload = await readJsonSafe(res);
+            if (!res.ok) {
+                handleDirectoryError(res.status, payload, "Access denied: owner role is required to remove directory users.", "Could not remove user from the persisted identity directory.");
+                return;
+            }
+            setUsers((prev) => prev.filter((u) => u.id !== id));
+            setNotice("User removed from the persisted identity directory.");
+        } catch {
+            handleDirectoryUnreachable("Identity directory service is unreachable; user was not removed.");
+        }
     };
 
     const saveAccessModel = async () => {
@@ -200,6 +269,9 @@ export default function UsersPage() {
                 updateUser={updateUser}
                 removeUser={removeUser}
                 notice={notice}
+                directoryLoading={directoryLoading}
+                directoryPersisted={directoryPersisted}
+                directoryDegraded={directoryDegraded}
             />
         </div>
     );
