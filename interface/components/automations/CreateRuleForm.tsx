@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Loader2, Zap } from "lucide-react";
-import type { TriggerRule, TriggerRuleCreate } from "@/store/useCortexStore";
+import { useCortexStore, type TriggerRule, type TriggerRuleCreate } from "@/store/useCortexStore";
 
 const EVENT_PATTERNS = [
     { value: "mission.completed", label: "Mission Completed" },
@@ -73,6 +73,8 @@ export default function CreateRuleForm({
     onCancel: () => void;
 }) {
     const isEdit = Boolean(initialRule);
+    const missions = useCortexStore((s) => s.missions) ?? [];
+    const fetchMissions = useCortexStore((s) => s.fetchMissions);
     const [name, setName] = useState(initialRule?.name ?? "");
     const [description, setDescription] = useState(initialRule?.description ?? "");
     const [eventPattern, setEventPattern] = useState(initialRule?.event_pattern ?? "mission.completed");
@@ -84,6 +86,11 @@ export default function CreateRuleForm({
     const [maxDepth, setMaxDepth] = useState(initialRule?.max_depth ?? 5);
     const [maxActiveRuns, setMaxActiveRuns] = useState(initialRule?.max_active_runs ?? 3);
     const [saving, setSaving] = useState(false);
+
+    useEffect(() => {
+        if (missions.length === 0) void fetchMissions?.();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const handleSubmit = useCallback(async () => {
         if (!name.trim() || !targetMissionId.trim()) return;
@@ -147,11 +154,9 @@ export default function CreateRuleForm({
                 />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label className="text-[10px] font-medium text-cortex-text-muted uppercase tracking-wider">
-                        When (event)
-                    </label>
+                    <label className="text-[10px] font-medium text-cortex-text-muted uppercase tracking-wider">When (event)</label>
                     <select
                         aria-label="Event pattern"
                         value={eventPattern}
@@ -159,22 +164,32 @@ export default function CreateRuleForm({
                         className="mt-1 w-full px-3 py-1.5 text-sm rounded-md bg-cortex-bg border border-cortex-border text-cortex-text-main focus:outline-none focus:ring-1 focus:ring-cortex-primary"
                     >
                         {EVENT_PATTERNS.map((ep) => (
-                            <option key={ep.value} value={ep.value}>
-                                {ep.label}
-                            </option>
+                            <option key={ep.value} value={ep.value}>{ep.label}</option>
                         ))}
                     </select>
                 </div>
 
                 <div>
-                    <label className="text-[10px] font-medium text-cortex-text-muted uppercase tracking-wider">
-                        Target Mission ID
-                    </label>
+                    <label className="text-[10px] font-medium text-cortex-text-muted uppercase tracking-wider">Target Mission</label>
+                    {missions.length > 0 && (
+                        <select
+                            aria-label="Select target mission"
+                            data-testid="trigger-rule-mission-select"
+                            value={missions.some((m) => m.id === targetMissionId) ? targetMissionId : ""}
+                            onChange={(e) => { if (e.target.value) setTargetMissionId(e.target.value); }}
+                            className="mt-1 w-full px-3 py-1.5 text-sm rounded-md bg-cortex-bg border border-cortex-border text-cortex-text-main focus:outline-none focus:ring-1 focus:ring-cortex-primary"
+                        >
+                            <option value="">Choose mission or enter ID below...</option>
+                            {missions.map((m) => (
+                                <option key={m.id} value={m.id}>{m.intent ? `${m.intent} (${m.id.slice(0, 8)})` : m.id}</option>
+                            ))}
+                        </select>
+                    )}
                     <input
                         aria-label="Target mission ID"
                         value={targetMissionId}
                         onChange={(e) => setTargetMissionId(e.target.value)}
-                        placeholder="UUID of mission to launch"
+                        placeholder={missions.length > 0 ? "Or enter custom mission UUID" : "UUID of mission to launch"}
                         className="mt-1 w-full px-3 py-1.5 text-sm rounded-md bg-cortex-bg border border-cortex-border text-cortex-text-main placeholder:text-cortex-text-muted/40 focus:outline-none focus:ring-1 focus:ring-cortex-primary"
                     />
                 </div>
@@ -202,67 +217,32 @@ export default function CreateRuleForm({
                 ) : null}
             </div>
 
-            <div className="grid grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                    <label className="text-[10px] font-medium text-cortex-text-muted uppercase tracking-wider">
-                        Mode
-                    </label>
-                    <select
-                        aria-label="Execution mode"
-                        value={mode}
-                        onChange={(e) => setMode(e.target.value as "propose" | "auto_execute")}
-                        className="mt-1 w-full px-3 py-1.5 text-sm rounded-md bg-cortex-bg border border-cortex-border text-cortex-text-main focus:outline-none focus:ring-1 focus:ring-cortex-primary"
-                    >
+                    <label className="text-[10px] font-medium text-cortex-text-muted uppercase tracking-wider">Mode</label>
+                    <select aria-label="Execution mode" value={mode} onChange={(e) => setMode(e.target.value as "propose" | "auto_execute")} className="mt-1 w-full px-3 py-1.5 text-sm rounded-md bg-cortex-bg border border-cortex-border text-cortex-text-main focus:outline-none focus:ring-1 focus:ring-cortex-primary">
                         <option value="propose">Propose</option>
                         <option value="auto_execute">Auto Execute</option>
                     </select>
                 </div>
-
                 <div>
-                    <label className="text-[10px] font-medium text-cortex-text-muted uppercase tracking-wider">
-                        Cooldown (s)
-                    </label>
-                    <input
-                        type="number"
-                        min={0}
-                        value={cooldown}
-                        onChange={(e) => setCooldown(Number(e.target.value))}
-                        className="mt-1 w-full px-3 py-1.5 text-sm rounded-md bg-cortex-bg border border-cortex-border text-cortex-text-main focus:outline-none focus:ring-1 focus:ring-cortex-primary"
-                    />
+                    <label className="text-[10px] font-medium text-cortex-text-muted uppercase tracking-wider">Cooldown (s)</label>
+                    <input type="number" min={0} value={cooldown} onChange={(e) => setCooldown(Number(e.target.value))} className="mt-1 w-full px-3 py-1.5 text-sm rounded-md bg-cortex-bg border border-cortex-border text-cortex-text-main focus:outline-none focus:ring-1 focus:ring-cortex-primary" />
                 </div>
-
                 <div>
-                    <label className="text-[10px] font-medium text-cortex-text-muted uppercase tracking-wider">
-                        Max Depth
-                    </label>
-                    <input
-                        type="number"
-                        min={1}
-                        max={10}
-                        value={maxDepth}
-                        onChange={(e) => setMaxDepth(Number(e.target.value))}
-                        className="mt-1 w-full px-3 py-1.5 text-sm rounded-md bg-cortex-bg border border-cortex-border text-cortex-text-main focus:outline-none focus:ring-1 focus:ring-cortex-primary"
-                    />
+                    <label className="text-[10px] font-medium text-cortex-text-muted uppercase tracking-wider">Max Depth</label>
+                    <input type="number" min={1} max={10} value={maxDepth} onChange={(e) => setMaxDepth(Number(e.target.value))} className="mt-1 w-full px-3 py-1.5 text-sm rounded-md bg-cortex-bg border border-cortex-border text-cortex-text-main focus:outline-none focus:ring-1 focus:ring-cortex-primary" />
                 </div>
-
                 <div>
-                    <label className="text-[10px] font-medium text-cortex-text-muted uppercase tracking-wider">
-                        Max Runs
-                    </label>
-                    <input
-                        type="number"
-                        min={1}
-                        value={maxActiveRuns}
-                        onChange={(e) => setMaxActiveRuns(Number(e.target.value))}
-                        className="mt-1 w-full px-3 py-1.5 text-sm rounded-md bg-cortex-bg border border-cortex-border text-cortex-text-main focus:outline-none focus:ring-1 focus:ring-cortex-primary"
-                    />
+                    <label className="text-[10px] font-medium text-cortex-text-muted uppercase tracking-wider">Max Runs</label>
+                    <input type="number" min={1} value={maxActiveRuns} onChange={(e) => setMaxActiveRuns(Number(e.target.value))} className="mt-1 w-full px-3 py-1.5 text-sm rounded-md bg-cortex-bg border border-cortex-border text-cortex-text-main focus:outline-none focus:ring-1 focus:ring-cortex-primary" />
                 </div>
             </div>
 
             {mode === "auto_execute" && (
-                <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-amber-500/5 border border-amber-500/20">
-                    <Zap size={14} className="text-amber-400 flex-shrink-0" />
-                    <span className="text-xs text-amber-300">
+                <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-cortex-warning/10 border border-cortex-warning/30">
+                    <Zap size={14} className="text-cortex-warning flex-shrink-0" />
+                    <span className="text-xs text-cortex-warning">
                         Auto-execute fires without human approval and requires an admin role.
                     </span>
                 </div>

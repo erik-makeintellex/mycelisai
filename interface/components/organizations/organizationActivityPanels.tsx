@@ -221,10 +221,10 @@ export function CausalFact({ label, value }: { label: string; value: string }) {
 export function ActivityStatusBadge({ status }: { status: OrganizationLoopActivityItem["status"] }) {
     const config =
         status === "warning"
-            ? { label: "Needs review", className: "border-amber-500/30 bg-amber-500/10 text-amber-200" }
+            ? { label: "Needs review", className: "border-cortex-warning/30 bg-cortex-warning/10 text-cortex-warning" }
             : status === "failed"
               ? { label: "Unavailable", className: "border-cortex-danger/30 bg-cortex-danger/10 text-cortex-danger" }
-              : { label: "Ready", className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200" };
+              : { label: "Ready", className: "border-cortex-success/30 bg-cortex-success/10 text-cortex-success" };
 
     return (
         <span className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.16em] ${config.className}`}>
@@ -237,10 +237,10 @@ export function ActivityStatusBadge({ status }: { status: OrganizationLoopActivi
 function LearningStrengthBadge({ strength }: { strength: OrganizationLearningInsightItem["strength"] }) {
     const config =
         strength === "strong"
-            ? { label: "Strong", className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200" }
+            ? { label: "Strong", className: "border-cortex-success/30 bg-cortex-success/10 text-cortex-success" }
             : strength === "consistent"
               ? { label: "Consistent", className: "border-cortex-primary/30 bg-cortex-primary/10 text-cortex-primary" }
-              : { label: "Emerging", className: "border-amber-500/30 bg-amber-500/10 text-amber-200" };
+              : { label: "Emerging", className: "border-cortex-warning/30 bg-cortex-warning/10 text-cortex-warning" };
 
     return (
         <span className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.16em] ${config.className}`}>

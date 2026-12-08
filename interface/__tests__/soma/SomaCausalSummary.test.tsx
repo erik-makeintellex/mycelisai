@@ -1,11 +1,14 @@
-import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, it, expect } from "vitest";
+import { act, render, screen } from "@testing-library/react";
 import { SomaCausalSummary } from "@/components/soma/SomaCausalSummary";
-import type { ChatMessage } from "@/store/useCortexStore";
+import { useCortexStore, type ChatMessage } from "@/store/useCortexStore";
 
 const user = (content: string): ChatMessage => ({ role: "user", content }) as ChatMessage;
 
 describe("SomaCausalSummary", () => {
+    beforeEach(() => {
+        useCortexStore.setState({ advancedMode: false });
+    });
     it("shows a neutral empty state before the first turn and claims no work", () => {
         render(<SomaCausalSummary messages={[]} />);
 
@@ -16,29 +19,32 @@ describe("SomaCausalSummary", () => {
         expect(screen.queryByText("Soma thread")).toBeNull();
     });
 
-    it("shows a blocked summary and diagnostic review callout after a failed turn", () => {
-        render(
-            <SomaCausalSummary
-                messages={[
-                    user("Plan the launch"),
-                    {
-                        role: "council",
-                        content: "Soma or the local API proxy is currently unreachable from this client.",
-                        source_node: "admin",
-                        mode: "blocker",
-                    } as ChatMessage,
-                ]}
-            />,
-        );
+    it("shows a blocked summary and hides internal channel names until advanced mode is enabled", () => {
+        const failedMessages = [
+            user("Plan the launch"),
+            {
+                role: "council",
+                content: "Soma or the local API proxy is currently unreachable from this client.",
+                source_node: "admin",
+                mode: "blocker",
+            } as ChatMessage,
+        ];
+        const { rerender } = render(<SomaCausalSummary messages={failedMessages} />);
 
         expect(screen.getByTestId("soma-causal-summary").getAttribute("data-phase")).toBe("failed");
         expect(screen.getByText("Soma could not complete this")).toBeDefined();
         expect(screen.getByText("Plan the launch")).toBeDefined();
         expect(screen.getByText(/Blocked/)).toBeDefined();
         expect(screen.getByTestId("soma-causal-stage-badge").textContent).toContain("Stage 9 · Recovery & Next Actions");
-        expect(screen.getByTestId("soma-causal-diagnostic").textContent).toContain("memory.stream, mission_events");
+        expect(screen.getByTestId("soma-causal-diagnostic").textContent).not.toContain("memory.stream, mission_events");
         expect(screen.queryByText("Coordinated")).toBeNull();
         expect(screen.queryByText("Soma thread")).toBeNull();
+
+        act(() => {
+            useCortexStore.setState({ advancedMode: true });
+        });
+        rerender(<SomaCausalSummary messages={failedMessages} />);
+        expect(screen.getByTestId("soma-causal-diagnostic").textContent).toContain("memory.stream, mission_events");
     });
 
     it("shows a waiting state while a request is in flight", () => {

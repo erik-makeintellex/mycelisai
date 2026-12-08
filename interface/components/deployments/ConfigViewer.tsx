@@ -103,7 +103,7 @@ export function ConfigViewer({
     <div
       className="absolute right-0 top-0 bottom-0 z-40 flex w-[560px] max-w-full flex-col border-l border-cortex-border bg-cortex-surface shadow-2xl"
       data-testid="config-viewer"
-      role="dialog"
+      role="dialog" aria-modal="true"
       aria-label={`${kindLabel(configRef)} viewer`}
     >
       <div className="flex flex-shrink-0 items-center justify-between border-b border-cortex-border px-4 py-3">
@@ -113,7 +113,7 @@ export function ConfigViewer({
         </div>
         <button
           type="button"
-          onClick={onClose}
+          onClick={onClose} aria-label="Close config viewer"
           data-testid="config-viewer-close"
           className="rounded p-1 text-cortex-text-muted hover:bg-cortex-border hover:text-cortex-text-main"
         >

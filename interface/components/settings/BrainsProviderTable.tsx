@@ -25,12 +25,12 @@ interface BrainsProviderTableProps {
 function statusIcon(status: string) {
     if (status === "online") return <CheckCircle className="w-3.5 h-3.5 text-cortex-success" />;
     if (status === "disabled") return <Power className="w-3.5 h-3.5 text-cortex-text-muted" />;
-    return <XCircle className="w-3.5 h-3.5 text-red-400" />;
+    return <XCircle className="w-3.5 h-3.5 text-cortex-danger" />;
 }
 
 function locationBadge(loc: string) {
     if (loc === "remote") return (
-        <span className="flex items-center gap-1 text-amber-400 text-[10px]">
+        <span className="flex items-center gap-1 text-cortex-warning text-[10px]">
             <Globe className="w-3 h-3" /> Remote
         </span>
     );
@@ -96,7 +96,7 @@ export default function BrainsProviderTable({
                                         {rowProbeResult[b.id] === "alive"
                                             ? <CheckCircle className="w-3.5 h-3.5 text-cortex-success" />
                                             : rowProbeResult[b.id] === "dead"
-                                            ? <WifiOff className="w-3.5 h-3.5 text-red-400" />
+                                            ? <WifiOff className="w-3.5 h-3.5 text-cortex-danger" />
                                             : statusIcon(b.status)}
                                         <span className="text-cortex-text-muted">
                                             {rowProbeResult[b.id] ?? b.status}
@@ -124,7 +124,7 @@ export default function BrainsProviderTable({
                                 <td className="px-4 py-2.5">
                                     <span className={`text-[10px] px-2 py-0.5 rounded border ${
                                         b.data_boundary === "leaves_org"
-                                            ? "text-amber-400 border-amber-400/30 bg-amber-400/5"
+                                            ? "text-cortex-warning border-cortex-warning/35 bg-cortex-warning/10"
                                             : "text-cortex-success border-cortex-success/30 bg-cortex-success/5"
                                     }`}>
                                         {b.data_boundary === "leaves_org" ? "LEAVES ORG" : "LOCAL ONLY"}

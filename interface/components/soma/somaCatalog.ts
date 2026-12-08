@@ -76,8 +76,8 @@ export const POPULAR_DELIVERABLE_STARTERS: SomaSuggestion[] = [
   },
   {
     label: "Engineering Task Pack",
-    detail: "Simple project steps and test checklist.",
-    prompt: "Create a Codex task package for MYC-RC-005 with task steps and validation checklist.",
+    detail: "Clear implementation steps and test checklist.",
+    prompt: "Create an engineering task pack with clear implementation steps, acceptance criteria, and a validation checklist.",
     icon: Terminal,
   },
   {
@@ -123,16 +123,16 @@ export const ORCHESTRATION_PLAYBOOK_STARTERS: SomaSuggestion[] = [
   },
   {
     label: "Service & Tool Capability Plan",
-    detail: "Verify backend service addresses and MCP tool readiness.",
-    prompt: "Check our current backend service status and installed MCP tools, and recommend the next capability or workflow to enable.",
+    detail: "Verify connected services and available tool readiness.",
+    prompt: "Check our current connected services and available tools, and recommend the next capability or workflow to enable.",
     icon: Wrench,
   },
   {
-    label: "Chain Multi-Team & MCP Channels",
-    detail: "Links 2+ teams via NATS listen/speak channels and registered MCP outputs",
-    prompt: "Chain two team asks together: have an upstream MCP discovery team publish registered MCP outputs on its result channel, and have a downstream execution team listen on that channel to produce the final deliverable package.",
-    badge: "Channel Chain",
-    hint: "Links 2+ teams via NATS listen/speak channels and registered MCP outputs",
+    label: "Chain Multi-Team Workflows",
+    detail: "Connects two or more teams so one team's verified output triggers the next team.",
+    prompt: "Chain two team workflows together: have an upstream research and discovery team produce a verified summary, and have a downstream delivery team build the final deliverable package from it.",
+    badge: "Multi-Team Chain",
+    hint: "Connects two or more teams so one team's verified output feeds the next team",
     icon: GitBranch,
   },
 ];

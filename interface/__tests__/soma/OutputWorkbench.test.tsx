@@ -1,9 +1,12 @@
-import { describe, it, expect } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, it, expect } from "vitest";
+import { act, render, screen, within } from "@testing-library/react";
 import OutputWorkbench from "@/components/soma/OutputWorkbench";
-import type { DeliveryPackageSummary, OutputRef } from "@/store/useCortexStore";
+import { useCortexStore, type DeliveryPackageSummary, type OutputRef } from "@/store/useCortexStore";
 
 describe("OutputWorkbench", () => {
+    beforeEach(() => {
+        useCortexStore.setState({ advancedMode: false });
+    });
     const sampleRefs: OutputRef[] = [
         {
             id: "out-1",
@@ -47,8 +50,8 @@ describe("OutputWorkbench", () => {
         items: sampleRefs,
     };
 
-    it("renders output-workbench, stage strip, 5 stage pills, proof sha256, and file list items", () => {
-        render(<OutputWorkbench deliveryPackage={samplePackage} outputRefs={sampleRefs} />);
+    it("renders output-workbench, stage strip, 5 stage pills, plain verified output in default mode, and raw proof sha256 in advanced mode", () => {
+        const { rerender } = render(<OutputWorkbench deliveryPackage={samplePackage} outputRefs={sampleRefs} />);
 
         const workbench = screen.getByTestId("output-workbench");
         expect(workbench).toBeDefined();
@@ -66,6 +69,14 @@ describe("OutputWorkbench", () => {
         expect(screen.getAllByText("core/internal/server/patch.go").length).toBeGreaterThanOrEqual(1);
         expect(screen.getByText("Package Proof")).toBeDefined();
         expect(screen.getAllByText("workspace/deliverables/proof.md").length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByText("Verified output")).toBeDefined();
+        expect(screen.queryByText("abcdef0123456789")).toBeNull();
+
+        act(() => {
+            useCortexStore.setState({ advancedMode: true });
+        });
+        rerender(<OutputWorkbench deliveryPackage={samplePackage} outputRefs={sampleRefs} />);
+        expect(screen.getByText(/proof sha256/i)).toBeDefined();
         expect(screen.getByText("abcdef0123456789")).toBeDefined();
     });
 

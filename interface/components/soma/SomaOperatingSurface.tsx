@@ -61,7 +61,10 @@ export function SomaOperatingSurface({
 
   const isManifesting = workspaceState === "governed_manifestation";
   const showManifestationPane = isManifesting && !manifestationCollapsed;
-  const showEvidencePanel = Boolean(organizationId) || advancedMode || Boolean(evidenceItems);
+  const showEvidencePanel =
+    Boolean(evidenceItems?.length) ||
+    (workspaceState !== "intent_formation" && Boolean(organizationId)) ||
+    advancedMode;
 
   const manifestationToggle = isManifesting ? (
     <button
@@ -86,7 +89,7 @@ export function SomaOperatingSurface({
 
   return (
     <section
-      className="overflow-hidden rounded-3xl border border-cortex-border/80 bg-cortex-surface shadow-[0_18px_40px_rgba(148,163,184,0.14)]"
+      className="flex min-h-[calc(100vh-8rem)] flex-col overflow-hidden rounded-3xl border border-cortex-border/80 bg-cortex-surface shadow-[0_18px_40px_rgba(148,163,184,0.14)]"
       data-testid="soma-operating-surface"
       data-workspace-state={workspaceState}
     >
@@ -100,20 +103,20 @@ export function SomaOperatingSurface({
         workspaceState={workspaceState}
       />
 
-      <div className="space-y-4 p-4 sm:p-5">
+      <div className="flex min-h-0 flex-1 flex-col space-y-4 p-4 sm:p-5">
         <div
           className={
             showManifestationPane
-              ? "grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(340px,0.85fr)]"
-              : "block"
+              ? "grid min-h-[520px] flex-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(340px,0.85fr)]"
+              : "flex min-h-[520px] flex-1 flex-col"
           }
         >
           <div
             data-testid="central-soma-chat-frame"
-            className={`overflow-hidden rounded-2xl ${
+            className={`flex min-h-[520px] flex-1 flex-col overflow-hidden rounded-2xl ${
               workspaceState === "intent_formation"
-                ? "min-h-[68vh] bg-cortex-bg/40"
-                : "h-[74vh] min-h-[560px] max-h-[780px] border border-cortex-border bg-cortex-bg"
+                ? "bg-cortex-bg/40"
+                : "h-[calc(100vh-13rem)] min-h-[520px] border border-cortex-border bg-cortex-bg"
             }`}
           >
             <MissionControlChat
@@ -127,7 +130,7 @@ export function SomaOperatingSurface({
           </div>
 
           {showManifestationPane ? (
-            <div className="h-[74vh] min-h-[560px] max-h-[780px]">
+            <div className="flex min-h-[520px] flex-1 flex-col lg:h-[calc(100vh-13rem)]">
               <SomaManifestationPanel
                 snapshot={manifestationSnapshot}
                 organizationName={organizationName}

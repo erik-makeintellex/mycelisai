@@ -12,7 +12,16 @@ import {
   Zap,
 } from "lucide-react";
 import { extractProposalPermissions } from "@/lib/permissionLabels";
-import type { ManifestationSnapshot } from "./workspaceState";
+import { useCortexStore } from "@/store/useCortexStore";
+import { humanizeManifestationLabel, type ManifestationSnapshot } from "./workspaceState";
+
+function proposalBadgeLabel(status: string, riskLevel?: string, approvalRequired?: boolean, advancedMode = false): string {
+  if (status === "executed") return "Executed";
+  if (advancedMode && riskLevel) return `Risk: ${riskLevel}`;
+  if (approvalRequired === false) return "Ready to run";
+  if (riskLevel === "high" || riskLevel === "critical") return "Needs review";
+  return "Awaiting approval";
+}
 
 export function SomaManifestationPanel({
   snapshot,
@@ -21,6 +30,7 @@ export function SomaManifestationPanel({
   snapshot: ManifestationSnapshot;
   organizationName?: string | null;
 }) {
+  const advancedMode = useCortexStore((s) => s.advancedMode);
   const { organizations, proposals, teams, runs, artifacts } = snapshot;
 
   return (
@@ -90,8 +100,12 @@ export function SomaManifestationPanel({
                   <span className="font-semibold text-cortex-text-main line-clamp-1">
                     {item.proposal.operator_summary || item.proposal.intent}
                   </span>
-                  <span className="rounded-full border border-cortex-primary/30 bg-cortex-primary/10 px-2 py-0.5 font-mono text-[10px] uppercase text-cortex-primary">
-                    {item.status === "executed" ? "Executed" : item.proposal.risk_level || "Review"}
+                  <span
+                    className={`rounded-full border border-cortex-primary/30 bg-cortex-primary/10 px-2 py-0.5 text-cortex-primary ${
+                      advancedMode ? "font-mono text-[10px] uppercase" : "text-[11px] font-medium"
+                    }`}
+                  >
+                    {proposalBadgeLabel(item.status, item.proposal.risk_level, item.proposal.approval_required, advancedMode)}
                   </span>
                 </div>
                 <p className="mt-1.5 text-[11px] text-cortex-text-muted">
@@ -153,7 +167,11 @@ export function SomaManifestationPanel({
               >
                 <div className="min-w-0">
                   <p className="font-medium text-cortex-text-main">{run.stage}</p>
-                  <p className="truncate font-mono text-[10px] text-cortex-text-muted">{run.runId}</p>
+                  {advancedMode ? (
+                    <p className="truncate font-mono text-[10px] text-cortex-text-muted">{run.runId}</p>
+                  ) : (
+                    <p className="truncate text-[11px] text-cortex-text-muted">View execution timeline</p>
+                  )}
                 </div>
                 <ExternalLink className="h-3.5 w-3.5 flex-shrink-0 text-cortex-primary" />
               </Link>
@@ -172,7 +190,9 @@ export function SomaManifestationPanel({
                 className="rounded-xl border border-cortex-border bg-cortex-surface px-3 py-2 text-xs"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate font-medium text-cortex-text-main">{art.title}</span>
+                  <span className="truncate font-medium text-cortex-text-main">
+                    {advancedMode ? art.title : humanizeManifestationLabel(art.title)}
+                  </span>
                   {art.verified ? (
                     <span className="inline-flex items-center gap-1 font-mono text-[10px] text-cortex-success">
                       <CheckCircle2 className="h-3 w-3" />
@@ -180,7 +200,7 @@ export function SomaManifestationPanel({
                     </span>
                   ) : null}
                 </div>
-                {art.path ? (
+                {advancedMode && art.path ? (
                   <p className="mt-0.5 truncate font-mono text-[10px] text-cortex-text-muted">{art.path}</p>
                 ) : null}
               </div>

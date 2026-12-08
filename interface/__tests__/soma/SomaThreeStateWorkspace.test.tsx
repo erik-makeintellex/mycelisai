@@ -83,6 +83,13 @@ describe("Soma 3-State Executive Workspace", () => {
         fireEvent.click(screen.getByTestId("org-selector-create-btn"));
         expect(screen.getByTestId("organization-setup-modal")).toBeDefined();
         expect(screen.getByTestId("mock-create-org-entry")).toBeDefined();
+        fireEvent.keyDown(document, { key: "Escape" });
+        expect(screen.queryByTestId("organization-setup-modal")).toBeNull();
+
+        fireEvent.click(screen.getByTestId("organization-context-trigger"));
+        fireEvent.click(screen.getByTestId("org-selector-create-btn"));
+        fireEvent.click(screen.getByTestId("organization-setup-modal"));
+        expect(screen.queryByTestId("organization-setup-modal")).toBeNull();
     });
 
     it("transitions to State 2 (Collaborative understanding) with docked composer and inline contextual activity", () => {
@@ -93,6 +100,7 @@ describe("Soma 3-State Executive Workspace", () => {
                     role: "council",
                     content: "Let us clarify your target audience and primary constraint first.",
                     source_node: "admin",
+                    consultations: [{ member: "council-creative", summary: "Review audience messaging" }],
                 },
             ],
         });
@@ -104,6 +112,8 @@ describe("Soma 3-State Executive Workspace", () => {
         expect(screen.queryByTestId("soma-intent-formation")).toBeNull();
         expect(screen.getByTestId("soma-conversation-thread")).toBeDefined();
         expect(screen.getByTestId("soma-contextual-activity")).toBeDefined();
+        expect(screen.getByTestId("soma-contextual-activity").textContent).toContain("Consulted Creative");
+        expect(screen.getByTestId("soma-contextual-activity").textContent).not.toContain("council-creative");
         expect(screen.queryByTestId("soma-manifestation-panel")).toBeNull();
         expect(screen.queryByTestId("soma-queue-prompt-btn")).toBeNull();
 
@@ -122,6 +132,7 @@ describe("Soma 3-State Executive Workspace", () => {
                     content: "I prepared a governed team plan and verified brief.",
                     source_node: "admin",
                     run_id: "run-exec-42",
+                    consultations: [{ member: "council-creative", summary: "Draft launch visuals" }],
                     proposal: {
                         intent: "Assemble launch team",
                         operator_summary: "Launch strategy & brief team",
@@ -158,12 +169,30 @@ describe("Soma 3-State Executive Workspace", () => {
         expect(screen.getByTestId("manifestation-runs-section")).toBeDefined();
         expect(screen.getByTestId("manifestation-artifacts-section")).toBeDefined();
         expect(screen.getByTestId("soma-queue-prompt-btn")).toBeDefined();
+        expect(screen.getAllByRole("heading", { name: "What do you want to accomplish?" })).toHaveLength(1);
+        expect(screen.getByTestId("soma-manifestation-panel").textContent).toContain("Creative");
+        expect(screen.getByTestId("soma-manifestation-panel").textContent).not.toContain("council-creative");
+        expect(screen.getByTestId("soma-manifestation-panel").textContent).toContain("Awaiting approval");
+        expect(screen.getByTestId("soma-manifestation-panel").textContent).not.toContain("run-exec-42");
+        expect(screen.getByTestId("soma-manifestation-panel").textContent).not.toContain("deliverables/launch-brief.md");
 
         // Operator can collapse and re-expand the manifestation pane
         fireEvent.click(screen.getByTestId("soma-manifestation-toggle"));
         expect(screen.queryByTestId("soma-manifestation-panel")).toBeNull();
         fireEvent.click(screen.getByTestId("soma-manifestation-toggle"));
         expect(screen.getByTestId("soma-manifestation-panel")).toBeDefined();
+    });
+
+    it("never renders a duplicate hero heading in State 3 when a team is focused before the first message", () => {
+        render(
+            <SomaOperatingSurface
+                focusedTeam={{ id: "team-launch", name: "Launch Strategy", agents: [{ id: "a1", name: "Lead" }] }}
+            />,
+        );
+        expect(screen.getByTestId("soma-operating-surface").getAttribute("data-workspace-state")).toBe("governed_manifestation");
+        expect(screen.getByTestId("soma-manifestation-panel")).toBeDefined();
+        expect(screen.queryByTestId("soma-intent-formation")).toBeNull();
+        expect(screen.getAllByRole("heading", { name: "What do you want to accomplish?" })).toHaveLength(1);
     });
 
     it("triggers State 3 manifestation and renders Formed Organizations section when a message includes formed_organization", () => {

@@ -197,4 +197,36 @@ describe("DeploymentsPage", () => {
             "Put a team together to research current market priorities",
         );
     });
+
+    it("uses plain-language heading and gates raw NATS and proof jargon behind Advanced mode", async () => {
+        useCortexStore.setState({ advancedMode: false });
+        mockFetch.mockResolvedValue(deploymentsResponse(allDeployments));
+        render(<DeploymentsPage />);
+
+        const detail = await screen.findByTestId("deployments-detail");
+        const heading = screen.getByRole("heading", { level: 1 });
+        expect(heading.textContent).toContain("Active Teams & Workflows");
+        expect(screen.getByRole("heading", { name: /Deployments/i })).toBeTruthy();
+
+        expect(screen.queryByTestId("deployments-team-channels")).toBeNull();
+        expect(detail.textContent).toContain("Outputs are automatically reviewed for integrity before release.");
+        expect(detail.textContent).not.toContain("swarm.team.");
+        expect(detail.textContent).not.toContain("swarm.global.broadcast");
+        expect(detail.textContent).not.toContain("OutputProofEnvelope");
+        expect(detail.textContent).not.toContain("council-sentry");
+        expect(detail.textContent).not.toContain("standing-1-review-team");
+    });
+
+    it("shows Deployments heading, channels panel, and verification gate details in Advanced mode", async () => {
+        useCortexStore.setState({ advancedMode: true });
+        mockFetch.mockResolvedValue(deploymentsResponse(allDeployments));
+        render(<DeploymentsPage />);
+
+        const detail = await screen.findByTestId("deployments-detail");
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Deployments");
+        expect(screen.getByTestId("deployments-team-channels")).toBeTruthy();
+        expect(detail.textContent).toContain("OutputProofEnvelope");
+        expect(detail.textContent).toContain("council-sentry");
+        expect(detail.textContent).toContain("swarm.team.standing-1.signal.result");
+    });
 });

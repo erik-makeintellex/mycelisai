@@ -172,4 +172,31 @@ describe('ZoneA_Rail (V8.2 Operator vs. Builder Navigation)', () => {
             expect(screen.queryByText(label)).toBeNull();
         }
     });
+
+    it('highlights Teams without auto-expanding Builder & Admin or double-highlighting Deployments on /deployments in default mode', () => {
+        mockPathname.mockReturnValue('/deployments');
+        mockAdvancedMode.mockReturnValue(false);
+        render(<ZoneA />);
+
+        const teamsLink = screen.getByTestId('nav-teams');
+        expect(teamsLink.className).toContain('bg-cortex-primary');
+        expect(screen.queryByTestId('nav-builder-workspace-links')).toBeNull();
+
+        fireEvent.click(screen.getByTestId('nav-builder-workspace-toggle'));
+        const deploymentsLink = screen.getByTestId('nav-deployments');
+        expect(deploymentsLink.className).toContain('text-cortex-text-muted');
+        expect(deploymentsLink.className).not.toContain('bg-cortex-primary');
+    });
+
+    it('highlights Deployments cleanly without double-highlighting Teams on /deployments in advanced mode', () => {
+        mockPathname.mockReturnValue('/deployments');
+        mockAdvancedMode.mockReturnValue(true);
+        render(<ZoneA />);
+
+        const deploymentsLink = screen.getByTestId('nav-deployments');
+        const teamsLink = screen.getByTestId('nav-teams');
+        expect(deploymentsLink.className).toContain('bg-cortex-primary');
+        expect(teamsLink.className).toContain('text-cortex-text-muted');
+        expect(teamsLink.className).not.toContain('bg-cortex-primary');
+    });
 });

@@ -34,10 +34,24 @@ export async function openOrganizationSetup(page: Page) {
     }
 
     const contextTrigger = page.getByTestId("organization-context-trigger");
-    await expect(contextTrigger).toBeVisible();
-    await contextTrigger.click();
     const createBtn = page.getByTestId("org-selector-create-btn");
-    await expect(createBtn).toBeVisible();
+    await expect(contextTrigger).toBeVisible();
+
+    let clickAttempts = 0;
+    await expect(async () => {
+        if (await startEmptyButton.isVisible().catch(() => false)) {
+            return;
+        }
+        if (!(await createBtn.isVisible().catch(() => false)) && clickAttempts < 3) {
+            clickAttempts += 1;
+            await contextTrigger.click();
+        }
+        await expect(createBtn).toBeVisible({ timeout: 1500 });
+    }).toPass({ intervals: [300, 600, 1000], timeout: 12_000 });
+
+    if (await startEmptyButton.isVisible().catch(() => false)) {
+        return;
+    }
     await createBtn.click();
     await expect(startEmptyButton).toBeVisible();
 }

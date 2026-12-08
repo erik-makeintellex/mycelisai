@@ -1,8 +1,12 @@
+"use client";
+
 import Link from "next/link";
-import type React from "react";
+import { useState } from "react";
 import {
   ArrowRight,
   Brain,
+  ChevronDown,
+  ChevronUp,
   KeyRound,
   Layers,
   Shield,
@@ -32,14 +36,14 @@ const DEFAULT_WORKFLOW_CARDS: WorkflowCardDefinition[] = [
   {
     id: "profile",
     title: "Name Soma and set the workspace look",
-    summary: "Start by setting your assistant identity and daily product theme.",
+    summary: "Assistant identity and workspace theme.",
     buttonLabel: "Open Profile",
     icon: User,
   },
   {
     id: "profiles",
     title: "Shape reusable mission defaults",
-    summary: "Keep workflow-ready mission profiles available before execution.",
+    summary: "Keep workflow-ready mission profiles available.",
     buttonLabel: "Open Mission Profiles",
     icon: Layers,
   },
@@ -56,7 +60,7 @@ const ADVANCED_WORKFLOW_CARDS: WorkflowCardDefinition[] = [
   {
     id: "engines",
     title: "Inspect AI engine posture",
-    summary: "Configure local Ollama/vLLM or hosted web agentry services (OpenAI, Anthropic Claude, Google Gemini, OpenRouter, Groq, DeepSeek).",
+    summary: "Configure local Ollama/vLLM or hosted web agentry providers.",
     buttonLabel: "Open AI Engines",
     icon: Brain,
   },
@@ -86,48 +90,51 @@ export function SettingsGuidedWorkflow({
   activeTab: SettingsTabId;
   onSelect: (tab: SettingsTabId) => void;
 }) {
+  const [collapsed, setCollapsed] = useState(false);
+
   return (
-    <section className="rounded-3xl border border-cortex-border bg-cortex-surface px-5 py-5 shadow-sm">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="max-w-2xl space-y-2">
-          <p className="text-[11px] font-mono uppercase tracking-[0.24em] text-cortex-primary">
+    <section className="rounded-2xl border border-cortex-border bg-cortex-surface px-4 py-3 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 min-w-0">
+          <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-cortex-primary">
             Guided setup path
-          </p>
-          <h2 className="text-xl font-semibold text-cortex-text-main">
+          </span>
+          <h2 className="text-sm font-semibold text-cortex-text-main">
             Start with the controls most operators actually need.
           </h2>
-          <p className="text-sm leading-6 text-cortex-text-muted">
-            Settings moves from identity and workflow defaults into deeper admin
-            controls without becoming the main connected-tools console.
-          </p>
+          <span className="hidden md:inline text-xs text-cortex-text-muted">
+            Tools live in{" "}
+            <Link href="/resources?tab=tools" className="text-cortex-primary hover:underline">
+              Resources
+            </Link>
+            .
+          </span>
         </div>
-        <div className="rounded-2xl border border-cortex-border bg-cortex-bg px-4 py-3 text-sm text-cortex-text-muted lg:max-w-sm">
-          <p className="font-medium text-cortex-text-main">
-            Tools live in Resources
-          </p>
-          <p className="mt-1 leading-6">
-            Open Resources for MCP servers, search readiness, and recent tool
-            use. Settings keeps the admin setup path tidy.
-          </p>
-        </div>
+        <button
+          type="button"
+          data-testid="settings-guide-toggle"
+          aria-expanded={!collapsed}
+          onClick={() => setCollapsed((prev) => !prev)}
+          className="inline-flex items-center gap-1 rounded-lg border border-cortex-border bg-cortex-bg px-2.5 py-1 text-xs font-medium text-cortex-text-muted hover:border-cortex-primary/30 hover:text-cortex-text-main transition-colors"
+        >
+          {collapsed ? (
+            <>
+              <ChevronDown className="h-3.5 w-3.5" />
+              Show guide
+            </>
+          ) : (
+            <>
+              <ChevronUp className="h-3.5 w-3.5" />
+              Hide guide
+            </>
+          )}
+        </button>
       </div>
-      <div className="mt-5 grid gap-3 lg:grid-cols-3">
-        {DEFAULT_WORKFLOW_CARDS.map((card) => (
-          <WorkflowCard
-            key={card.id}
-            {...card}
-            active={activeTab === card.id}
-            onSelect={() => onSelect(card.id)}
-          />
-        ))}
-      </div>
-      {advancedMode ? (
-        <div className="mt-5 rounded-2xl border border-cortex-border bg-cortex-bg px-4 py-4">
-          <p className="text-sm font-semibold text-cortex-text-main">
-            Advanced controls are open
-          </p>
-          <div className="mt-4 grid gap-3 lg:grid-cols-3">
-            {ADVANCED_WORKFLOW_CARDS.map((card) => (
+
+      {!collapsed && (
+        <div className="mt-3 space-y-2.5">
+          <div className="grid gap-2.5 lg:grid-cols-3">
+            {DEFAULT_WORKFLOW_CARDS.map((card) => (
               <WorkflowCard
                 key={card.id}
                 {...card}
@@ -136,16 +143,32 @@ export function SettingsGuidedWorkflow({
               />
             ))}
           </div>
-        </div>
-      ) : (
-        <div className="mt-5 rounded-2xl border border-cortex-border bg-cortex-bg px-4 py-4 text-sm text-cortex-text-muted">
-          <p className="font-medium text-cortex-text-main">
-            Advanced controls unlock when you need them
-          </p>
-          <p className="mt-1 leading-6">
-            Turn on Advanced mode when you need engines, auth, or connected tool
-            setup. Resources remains the main tool workspace.
-          </p>
+          {advancedMode ? (
+            <div className="rounded-xl border border-cortex-border bg-cortex-bg px-3 py-2.5">
+              <p className="text-xs font-semibold text-cortex-text-main">
+                Advanced controls are open
+              </p>
+              <div className="mt-2 grid gap-2.5 lg:grid-cols-3">
+                {ADVANCED_WORKFLOW_CARDS.map((card) => (
+                  <WorkflowCard
+                    key={card.id}
+                    {...card}
+                    active={activeTab === card.id}
+                    onSelect={() => onSelect(card.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cortex-border bg-cortex-bg px-3 py-2 text-xs text-cortex-text-muted">
+              <span className="font-medium text-cortex-text-main">
+                Advanced controls unlock when you need them
+              </span>
+              <span>
+                Turn on Advanced mode for AI engines, enterprise auth, or tool settings.
+              </span>
+            </div>
+          )}
         </div>
       )}
     </section>
@@ -164,27 +187,30 @@ function WorkflowCard({
   active: boolean;
   onSelect: () => void;
 }) {
-  const className = `mt-4 inline-flex items-center gap-2 rounded-xl border border-cortex-border bg-cortex-surface px-3 py-2 text-sm font-medium text-cortex-text-main transition-colors hover:border-cortex-primary/25 hover:text-cortex-primary`;
+  const className =
+    "mt-2 inline-flex items-center gap-1.5 rounded-lg border border-cortex-border bg-cortex-surface px-2.5 py-1 text-xs font-medium text-cortex-text-main transition-colors hover:border-cortex-primary/30 hover:text-cortex-primary";
   return (
     <div
-      className={`rounded-2xl border px-4 py-4 transition-colors ${
-        active ? "border-cortex-primary/40 bg-cortex-primary/10" : "border-cortex-border bg-cortex-bg"
+      className={`rounded-xl border px-3 py-2.5 transition-colors ${
+        active
+          ? "border-cortex-primary/40 bg-cortex-primary/10"
+          : "border-cortex-border bg-cortex-bg"
       }`}
     >
       <div className="flex items-center gap-2 text-cortex-primary">
-        <Icon className="h-4 w-4" />
-        <p className="text-sm font-semibold text-cortex-text-main">{title}</p>
+        <Icon className="h-3.5 w-3.5 shrink-0" />
+        <p className="text-xs font-semibold text-cortex-text-main">{title}</p>
       </div>
-      <p className="mt-2 text-sm leading-6 text-cortex-text-muted">{summary}</p>
+      <p className="mt-1 text-xs leading-5 text-cortex-text-muted">{summary}</p>
       {href ? (
         <Link href={href} className={className}>
           {buttonLabel}
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       ) : (
         <button type="button" onClick={onSelect} className={className}>
           {buttonLabel}
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-3.5 w-3.5" />
         </button>
       )}
     </div>

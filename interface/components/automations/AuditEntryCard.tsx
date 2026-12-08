@@ -8,13 +8,13 @@ export default function AuditEntryCard({ entry }: { entry: AuditLogEntry }) {
   const approvalTone =
     entry.approval_status === "approval_required" ||
     entry.approval_status === "cancelled"
-      ? "text-amber-300 border-amber-400/30"
+      ? "text-cortex-warning border-cortex-warning/30"
       : "text-cortex-success border-cortex-success/30";
   const statusTone =
     entry.result_status === "failed" || entry.result_status === "error"
-      ? "text-red-300 border-red-400/30"
+      ? "text-cortex-danger border-cortex-danger/30"
       : entry.result_status === "pending"
-        ? "text-amber-300 border-amber-400/30"
+        ? "text-cortex-warning border-cortex-warning/30"
         : "text-cortex-success border-cortex-success/30";
   const approvalLabel = entry.approval_status
     ? entry.approval_status.replaceAll("_", " ")
@@ -57,7 +57,7 @@ export default function AuditEntryCard({ entry }: { entry: AuditLogEntry }) {
         </div>
         <div className="flex items-center gap-2 text-[10px] font-mono text-cortex-text-muted">
           {entry.approval_status === "approval_required" ? (
-            <ShieldAlert size={12} className="text-amber-300" />
+            <ShieldAlert size={12} className="text-cortex-warning" />
           ) : (
             <BadgeCheck size={12} className="text-cortex-success" />
           )}
@@ -78,7 +78,7 @@ export default function AuditEntryCard({ entry }: { entry: AuditLogEntry }) {
           </span>
         ) : null}
         {entry.approval_reason ? (
-          <span className="rounded border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-amber-300">
+          <span className="rounded border border-cortex-warning/30 bg-cortex-warning/10 px-2 py-1 text-cortex-warning">
             Reason: {entry.approval_reason.replaceAll("_", " ")}
           </span>
         ) : null}

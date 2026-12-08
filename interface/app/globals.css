@@ -116,6 +116,9 @@ html[data-theme="midnight-cortex"] {
   }
 
   /* Readability safety net: legacy micro text utilities are too small in ops UIs. */
+  .text-\[6px\],
+  .text-\[7px\],
+  .text-\[8px\],
   .text-\[9px\] {
     font-size: 11px !important;
     line-height: 1.45 !important;

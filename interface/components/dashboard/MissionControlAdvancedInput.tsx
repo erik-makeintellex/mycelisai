@@ -142,7 +142,7 @@ export function MissionControlAdvancedInput({
           type="button"
           onClick={onSubmit}
           disabled={!value.trim()}
-          className={`flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-mono text-white transition-colors disabled:bg-cortex-border disabled:text-cortex-text-muted ${
+          className={`flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-mono text-cortex-bg transition-colors disabled:bg-cortex-border disabled:text-cortex-text-muted ${
             broadcastMode
               ? "bg-cortex-warning hover:bg-cortex-warning/80"
               : "bg-cortex-primary hover:bg-cortex-primary/80"

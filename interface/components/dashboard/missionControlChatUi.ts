@@ -1,17 +1,17 @@
 import { councilLabel } from "@/lib/labels";
 import type { SomaSuggestion } from "@/components/soma/SomaSuggestionBar";
 
-export function teamSuggestions(teamName: string, teamId?: string): SomaSuggestion[] {
+export function teamSuggestions(teamName: string, _teamId?: string): SomaSuggestion[] {
     return [
         {
             label: "Plan & Execute Next Steps",
             detail: `Shape the execution plan and action matrix for ${teamName}.`,
-            prompt: `Plan for team ${teamName}${teamId ? ` (team_id: ${teamId})` : ""} and execute next steps to produce its execution plan, action matrix, and handoff deliverable package.`,
+            prompt: `Plan for team ${teamName} and execute next steps to produce its execution plan, action matrix, and handoff deliverable package.`,
         },
         {
             label: "Build Interacting Companion App",
             detail: `Have another team build an app that interacts with ${teamName}.`,
-            prompt: `Have a second team work on another application that interacts with ${teamName}${teamId ? ` (team_id: ${teamId})` : ""} and connect their live outputs.`,
+            prompt: `Have a second team build a companion application that interacts with ${teamName} and connect their live outputs.`,
         },
         {
             label: "Review state",
@@ -38,7 +38,15 @@ export function buildTeamActionPrefillPrompt(searchParams: URLSearchParams): str
     }
     const chainChannel = searchParams.get("chain_channel")?.trim();
     if (chainChannel) {
-        return `Chain the output published on channel ${chainChannel} into a downstream team that listens on ${chainChannel} and generates the next deliverable package.`;
+        const subjectMatch = /^swarm\.team\.([^.]+)\./i.exec(chainChannel);
+        const sourceLabel = subjectMatch
+            ? subjectMatch[1]
+                .split(/[-_]+/)
+                .filter(Boolean)
+                .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+                .join(" ")
+            : chainChannel;
+        return `Chain the verified output from ${sourceLabel} into a downstream team to generate the next deliverable package.`;
     }
     const teamAction = searchParams.get("team_action")?.trim();
     if (teamAction === "add_mcp") {
@@ -48,12 +56,12 @@ export function buildTeamActionPrefillPrompt(searchParams: URLSearchParams): str
         const mcpTitle = searchParams.get("mcp_title")?.trim() || mcpId;
         const mcpGroup = searchParams.get("mcp_group")?.trim() === "custom" ? "custom" : "standard";
         const groupLabel = mcpGroup === "custom" ? "Custom Developed MCP" : "Standard Deployment MCP";
-        return `Add ${groupLabel} ${mcpTitle} (mcp_id: ${mcpId}, mcp_group: ${mcpGroup}, mcp_title: ${mcpTitle}) to team ${teamName} (team_id: ${teamId}) as an MCP addition and generate its deployment binding manifest.`;
+        return `Add ${groupLabel} ${mcpTitle} to team ${teamName} as an MCP addition and generate its deployment binding manifest.`;
     }
     if (teamAction === "companion_app") {
         const teamId = searchParams.get("team_id")?.trim() || "primary-core-app-team";
         const teamName = searchParams.get("team_name")?.trim() || teamId;
-        return `Have a team work on another application that interacts with ${teamName} (team_id: ${teamId}) and connect their live outputs.`;
+        return `Have a second team build a companion application that interacts with ${teamName} and connect their live outputs.`;
     }
     if (teamAction === "start_team") {
         const goal = searchParams.get("goal")?.trim() || "research current market priorities and produce a team execution plan, action matrix, and handoff package";
@@ -62,7 +70,7 @@ export function buildTeamActionPrefillPrompt(searchParams: URLSearchParams): str
     if (teamAction === "plan_execute" || (teamAction && searchParams.get("team_id")?.trim())) {
         const teamId = searchParams.get("team_id")?.trim() || "mission-delivery-team";
         const teamName = searchParams.get("team_name")?.trim() || teamId;
-        return `Plan for team ${teamName} (team_id: ${teamId}) and execute next steps to produce its execution plan, action matrix, and handoff deliverable package.`;
+        return `Plan for team ${teamName} and execute next steps to produce its execution plan, action matrix, and handoff deliverable package.`;
     }
     return "";
 }

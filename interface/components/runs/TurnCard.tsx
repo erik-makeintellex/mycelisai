@@ -59,7 +59,7 @@ export default function TurnCard({ turn }: Props) {
                 <span className={`flex items-center gap-1.5 text-[10px] font-mono font-bold ${style.labelColor}`}>
                     {roleIcon(turn.role)}
                     {isInterjection ? (
-                        <span className="text-red-400 font-bold uppercase tracking-wide">
+                        <span className="text-cortex-danger font-bold uppercase tracking-wide">
                             Operator Interjection
                         </span>
                     ) : (
@@ -76,7 +76,7 @@ export default function TurnCard({ turn }: Props) {
 
                 {/* Tool name badge (for tool_call / tool_result) */}
                 {(isToolCall || isToolResult) && turn.tool_name && (
-                    <span className="text-[9px] font-mono text-violet-300 bg-violet-500/10 border border-violet-500/30 px-1.5 py-0.5 rounded">
+                    <span className="text-[9px] font-mono text-cortex-info bg-cortex-info/10 border border-cortex-info/30 px-1.5 py-0.5 rounded">
                         {turn.tool_name}
                     </span>
                 )}
@@ -92,7 +92,7 @@ export default function TurnCard({ turn }: Props) {
 
                 {/* Consultation badge (for tool_result) */}
                 {isToolResult && turn.consultation_of && (
-                    <span className="text-[9px] font-mono text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 px-1.5 py-0.5 rounded">
+                    <span className="text-[9px] font-mono text-cortex-primary bg-cortex-primary/10 border border-cortex-primary/30 px-1.5 py-0.5 rounded">
                         consulted: {turn.consultation_of}
                     </span>
                 )}

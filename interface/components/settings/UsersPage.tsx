@@ -121,7 +121,7 @@ export default function UsersPage() {
         setEmail("");
         setRole("viewer");
         setRemoteAllowed(false);
-        setNotice("User added to local UI state. Connect auth backend to persist user directory.");
+        setNotice("Added to this session's local directory preview. Persistent user directories arrive with Enterprise Identity.");
     };
 
     const updateUser = (id: string, patch: Partial<ManagedUser>) => {

@@ -1,6 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { AlertTriangle, ExternalLink, Sparkles } from "lucide-react";
-import type { ChatMessage } from "@/store/useCortexStore";
+import { useCortexStore, type ChatMessage } from "@/store/useCortexStore";
 
 type CausalPhase = "idle" | "pending" | "failed" | "answered";
 
@@ -52,6 +54,7 @@ export function SomaCausalSummary({
   teams?: string[];
   updated?: string[];
 }) {
+  const advancedMode = useCortexStore((s) => s.advancedMode);
   const { phase, user, reply } = deriveSomaCausalPhase(messages);
   const action = user?.content?.replace(/^\[BROADCAST\]\s*/i, "").trim() || "—";
 
@@ -131,9 +134,11 @@ export function SomaCausalSummary({
         >
           <span className="font-mono uppercase tracking-wider text-cortex-danger">Diagnostic Review: </span>
           <span className="text-cortex-text-main">{reply.content}</span>
-          <span className="ml-2 font-mono text-[11px] text-cortex-text-muted">
-            (channels: memory.stream, mission_events)
-          </span>
+          {advancedMode ? (
+            <span className="ml-2 font-mono text-[11px] text-cortex-text-muted">
+              (channels: memory.stream, mission_events)
+            </span>
+          ) : null}
         </div>
       )}
     </section>

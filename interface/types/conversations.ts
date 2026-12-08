@@ -30,10 +30,10 @@ export interface ConversationTurn {
 
 // Role-based border colors for TurnCard rendering
 export const TURN_ROLE_STYLES: Record<TurnRole, { border: string; label: string; labelColor: string }> = {
-    system:       { border: 'border-l-zinc-500',   label: 'SYSTEM',                labelColor: 'text-zinc-400' },
-    user:         { border: 'border-l-cyan-500',    label: 'USER',                  labelColor: 'text-cyan-400' },
-    assistant:    { border: 'border-l-emerald-500', label: 'ASSISTANT',             labelColor: 'text-emerald-400' },
-    tool_call:    { border: 'border-l-violet-500',  label: 'TOOL CALL',            labelColor: 'text-violet-400' },
-    tool_result:  { border: 'border-l-amber-500',   label: 'TOOL RESULT',          labelColor: 'text-amber-400' },
-    interjection: { border: 'border-l-red-500',     label: 'OPERATOR INTERJECTION', labelColor: 'text-red-400' },
+    system:       { border: 'border-l-zinc-500',    label: 'SYSTEM',                labelColor: 'text-cortex-text-muted' },
+    user:         { border: 'border-l-cyan-500',    label: 'USER',                  labelColor: 'text-cortex-primary' },
+    assistant:    { border: 'border-l-emerald-500', label: 'ASSISTANT',             labelColor: 'text-cortex-success' },
+    tool_call:    { border: 'border-l-violet-500',  label: 'TOOL CALL',            labelColor: 'text-cortex-info' },
+    tool_result:  { border: 'border-l-amber-500',   label: 'TOOL RESULT',          labelColor: 'text-cortex-warning' },
+    interjection: { border: 'border-l-red-500',     label: 'OPERATOR INTERJECTION', labelColor: 'text-cortex-danger' },
 };

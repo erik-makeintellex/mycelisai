@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlertTriangle, ChevronDown, ChevronRight, ExternalLink, Sparkles } from "lucide-react";
 import type { ChatMessage } from "@/store/useCortexStore";
 import { deriveSomaCausalPhase } from "./SomaCausalSummary";
+import { humanizeManifestationLabel } from "./workspaceState";
 
 export function SomaInlineActivity({
   messages,
@@ -36,8 +37,8 @@ export function SomaInlineActivity({
               ? "Approved plan executed"
               : "Proposal ready for your decision"
             : reply?.consultations?.length
-              ? `Consulted ${reply.consultations.map((c) => c.member).join(", ")}`
-              : `Handled directly by ${teams.join(", ")}`;
+              ? `Consulted ${reply.consultations.map((c) => humanizeManifestationLabel(c.member)).join(", ")}`
+              : `Handled directly by ${teams.map(humanizeManifestationLabel).join(", ")}`;
 
   const produced = reply?.artifacts?.length
     ? reply.artifacts.map((a) => a.title || a.type || "artifact").join(", ")
@@ -93,7 +94,7 @@ export function SomaInlineActivity({
           </div>
           <div>
             <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-cortex-text-muted">Coordinated</p>
-            <p className="mt-0.5 text-xs text-cortex-text-main">{teams.join(", ")}</p>
+            <p className="mt-0.5 text-xs text-cortex-text-main">{teams.map(humanizeManifestationLabel).join(", ")}</p>
           </div>
           <div>
             <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-cortex-text-muted">Outcome</p>

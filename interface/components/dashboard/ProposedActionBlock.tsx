@@ -276,14 +276,14 @@ export default function ProposedActionBlock({ message, simpleMode = false }: { m
                 <div className="px-4 py-3 border-t border-cortex-border flex items-center gap-2">
                     <button
                         onClick={() => confirmProposal()}
-                        className="px-3 py-1.5 rounded bg-cortex-success/20 border border-cortex-success/40 text-cortex-success text-xs font-mono hover:bg-cortex-success/30 transition-colors flex items-center gap-1.5"
+                        className="px-3 py-1.5 rounded bg-cortex-primary border border-cortex-primary text-cortex-bg text-xs font-mono font-semibold hover:opacity-90 transition-opacity flex items-center gap-1.5"
                     >
                         <CheckCircle className="w-3 h-3" />
                         {actionLabel}
                     </button>
                     <button
                         onClick={() => cancelProposal()}
-                        className="px-3 py-1.5 rounded text-cortex-danger text-xs font-mono hover:bg-cortex-danger/10 transition-colors flex items-center gap-1.5"
+                        className="px-3 py-1.5 rounded border border-cortex-danger/40 text-cortex-danger text-xs font-mono font-medium hover:bg-cortex-danger/10 transition-colors flex items-center gap-1.5"
                     >
                         <XCircle className="w-3 h-3" />
                         Cancel

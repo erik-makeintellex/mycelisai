@@ -210,7 +210,7 @@ export default function ColdMemoryPanel({
       {arbitration?.has_contradictions ? (
         <div
           data-testid="memory-contradiction-banner"
-          className="mx-3 mt-2 flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300 flex-shrink-0"
+          className="mx-3 mt-2 flex items-center gap-2 rounded-lg border border-cortex-warning/40 bg-cortex-warning/10 px-3 py-2 text-xs text-cortex-warning flex-shrink-0"
         >
           <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" />
           <span>

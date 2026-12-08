@@ -103,4 +103,12 @@ describe("DurableFilesOperatorView", () => {
         fireEvent.click(playBtn);
         expect(screen.queryByTestId("deliverable-iframe-art-puzzle-html")).toBeNull();
     });
+
+    it("renders a single heading without duplicate pill or redundant footer advanced button", () => {
+        render(<DurableFilesOperatorView />);
+
+        expect(screen.getAllByText("Durable Files & Deliverables")).toHaveLength(1);
+        expect(screen.getByTestId("resources-switch-advanced")).toBeDefined();
+        expect(screen.queryByTestId("resources-switch-advanced-footer")).toBeNull();
+    });
 });

@@ -46,24 +46,24 @@ function SettingsContent() {
     return (
         <div className="h-full flex flex-col">
             {/* Header */}
-            <div className="max-w-5xl mx-auto w-full px-6 pt-6 pb-0">
+            <div className="max-w-5xl mx-auto w-full px-6 pt-5 pb-0">
                 <h1 className="text-2xl font-bold tracking-tight text-cortex-text-main flex items-center gap-2">
                     <Settings className="w-6 h-6 text-cortex-text-muted" />
                     Settings
                 </h1>
-                <p className="text-cortex-text-muted mt-1">
+                <p className="text-cortex-text-muted mt-1 text-sm">
                     Manage profile, people access, and optional admin setup without making configuration the default workflow.
                 </p>
             </div>
 
-            <div className="max-w-5xl mx-auto w-full px-6 mt-6 space-y-5">
+            <div className="max-w-5xl mx-auto w-full px-6 mt-4 space-y-3">
                 {requestedAdvancedTab && !advancedMode ? (
                     <AdvancedDeepLinkNotice requestedTab={requestedAdvancedTab} onOpen={openRequestedAdvancedTab} />
                 ) : null}
                 <SettingsGuidedWorkflow advancedMode={advancedMode} activeTab={activeTab} onSelect={setActiveTab} />
 
                 {/* Tabs */}
-                <div role="tablist" aria-label="Settings sections" className="flex items-center gap-1 border-b border-cortex-border">
+                <div role="tablist" aria-label="Settings sections" className="flex items-center gap-1 border-b border-cortex-border overflow-x-auto whitespace-nowrap">
                     <Tab label="Profile" icon={User} active={activeTab === "profile"} onClick={() => setActiveTab("profile")} />
                     <Tab label="Mission Profiles" icon={Layers} active={activeTab === "profiles"} onClick={() => setActiveTab("profiles")} />
                     <Tab label="People & Access" icon={Shield} active={activeTab === "users"} onClick={() => setActiveTab("users")} />
@@ -163,7 +163,7 @@ function Tab({
             aria-current={active ? "page" : undefined}
             onClick={onClick}
             className={`
-                flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 transition-colors
+                flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0
                 ${active
                     ? "border-cortex-primary text-cortex-primary"
                     : "border-transparent text-cortex-text-muted hover:text-cortex-text-main hover:border-cortex-border"}

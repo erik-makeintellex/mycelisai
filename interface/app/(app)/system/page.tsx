@@ -56,7 +56,7 @@ function SystemContent() {
                     </span>
                 </div>
 
-                <div className="flex gap-1 border-b border-cortex-border">
+                <div className="flex gap-1 border-b border-cortex-border overflow-x-auto whitespace-nowrap">
                     <TabButton active={activeTab === "health"} onClick={() => setActiveTab("health")} icon={<Activity size={14} />} label="Runtime Health" />
                     <TabButton active={activeTab === "nats"} onClick={() => setActiveTab("nats")} icon={<Server size={14} />} label="Event Bus" />
                     <TabButton active={activeTab === "database"} onClick={() => setActiveTab("database")} icon={<Database size={14} />} label="Storage" />

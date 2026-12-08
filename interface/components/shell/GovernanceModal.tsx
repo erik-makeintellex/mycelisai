@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, CheckCircle2, XCircle, FileCheck, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { useCortexStore } from '@/store/useCortexStore';
 import { GOV_LABELS } from '@/lib/labels';
@@ -12,6 +12,19 @@ export default function GovernanceModal() {
     const rejectArtifact = useCortexStore((s) => s.rejectArtifact);
     const [rejectReason, setRejectReason] = useState('');
     const [showRejectInput, setShowRejectInput] = useState(false);
+
+    useEffect(() => {
+        if (!selectedArtifact) return;
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                selectArtifact(null);
+                setShowRejectInput(false);
+                setRejectReason('');
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [selectedArtifact, selectArtifact]);
 
     if (!selectedArtifact) return null;
 
@@ -46,7 +59,12 @@ export default function GovernanceModal() {
             />
 
             {/* Modal */}
-            <div className="relative z-10 w-[90vw] max-w-5xl max-h-[85vh] bg-cortex-surface border border-cortex-border rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={GOV_LABELS.governanceReview}
+                className="relative z-10 w-[90vw] max-w-5xl max-h-[85vh] bg-cortex-surface border border-cortex-border rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+            >
                 {/* Header */}
                 <div className="flex items-center gap-3 px-6 py-4 border-b border-cortex-border flex-shrink-0">
                     <ShieldCheck className="w-5 h-5 text-cortex-primary" />
@@ -61,6 +79,8 @@ export default function GovernanceModal() {
                         </p>
                     </div>
                     <button
+                        type="button"
+                        aria-label="Close"
                         onClick={handleClose}
                         className="p-1.5 rounded-lg text-cortex-text-muted hover:text-cortex-text-main hover:bg-cortex-bg transition-colors"
                     >
@@ -69,7 +89,7 @@ export default function GovernanceModal() {
                 </div>
 
                 {/* Two-column body */}
-                <div className="flex-1 grid grid-cols-2 min-h-0 divide-x divide-cortex-border">
+                <div className="flex-1 grid grid-cols-1 md:grid-cols-2 min-h-0 divide-y md:divide-y-0 md:divide-x divide-cortex-border overflow-y-auto md:overflow-hidden">
                     {/* Left: The Output */}
                     <div className="flex flex-col min-h-0">
                         <div className="px-5 py-2.5 border-b border-cortex-border/50 flex items-center gap-2 flex-shrink-0">

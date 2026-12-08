@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-    Network, Settings, Home, FolderCog, Brain, Activity, Eye, EyeOff, BookOpen,
-    Building2, Users, Radio, Boxes, Workflow, Zap, Compass, ChevronDown, ChevronRight, SlidersHorizontal,
+    Network, Settings, Home, FolderCog, Brain, Activity, HeartPulse, Eye, EyeOff, BookOpen,
+    Building2, Users, MessagesSquare, Radio, Boxes, Workflow, Zap, Compass, ChevronDown, ChevronRight, SlidersHorizontal,
 } from 'lucide-react';
 import { readLastOrganization, subscribeLastOrganizationChange } from '@/lib/lastOrganization';
 import { useCortexStore } from '@/store/useCortexStore';
@@ -63,14 +63,18 @@ export function ZoneA() {
         { href: '/activity', icon: Radio, label: 'Activity History', description: 'Runs & bus', testId: 'nav-activity' },
         { href: '/runs', icon: Zap, label: 'Runs', description: 'Execution history', testId: 'nav-runs' },
         { href: '/memory', icon: Brain, label: 'Memory & Continuity', description: 'Retained context', testId: 'nav-memory' },
-        { href: '/groups', icon: Users, label: 'Groups', description: 'Operations', testId: 'nav-groups' },
-        { href: '/deployments', icon: Boxes, label: 'Deployments', description: 'What is running', testId: 'nav-deployments' },
+        { href: '/groups', icon: MessagesSquare, label: 'Groups', description: 'Operations', testId: 'nav-groups' },
+        { href: '/deployments', icon: Boxes, label: 'Deployments', description: 'Runtime inventory', testId: 'nav-deployments' },
         { href: '/automations', icon: Workflow, label: 'Automations', description: 'Triggers & approvals', testId: 'nav-automations' },
         { href: '/system', icon: Activity, label: 'System', description: 'Health & diagnostics', testId: 'nav-system' },
         { href: '/docs', icon: BookOpen, label: 'Docs', description: 'Reference', testId: 'nav-docs' },
     ];
 
-    const isBuilderRoute = advancedNav.some((item) => pathname === item.href || pathname?.startsWith(item.href + '/') === true);
+    const isBuilderRoute = advancedNav.some(
+        (item) =>
+            (effectiveAdvancedMode || item.href !== '/deployments') &&
+            (pathname === item.href || pathname?.startsWith(item.href + '/') === true),
+    );
     const showBuilderItems = builderExpanded || isBuilderRoute;
 
     return (
@@ -129,6 +133,7 @@ export function ZoneA() {
                                     label={item.label}
                                     description={item.description}
                                     testId={item.testId}
+                                    disableActive={!effectiveAdvancedMode && item.href === '/deployments'}
                                 />
                             ))}
                         </div>
@@ -157,7 +162,7 @@ export function ZoneA() {
                     className="flex items-center justify-center md:justify-start w-full p-2.5 rounded-lg transition-all duration-200 text-cortex-text-muted hover:text-cortex-text-main hover:bg-cortex-bg"
                     title="Open status drawer"
                 >
-                    <Activity className="w-5 h-5 flex-shrink-0" />
+                    <HeartPulse className="w-5 h-5 flex-shrink-0" />
                     <span className="hidden md:block ml-3 text-sm font-medium">Status</span>
                 </button>
                 <NavItem href="/settings" icon={Settings} label="Settings" testId="nav-settings" />
@@ -166,12 +171,14 @@ export function ZoneA() {
     );
 }
 
-function NavItem({ icon: Icon, label, href, title, description, onClick, testId, matchPrefix }: { icon: any; label: string; href: string; title?: string; description?: string; onClick?: () => void; testId?: string; matchPrefix?: string }) {
+function NavItem({ icon: Icon, label, href, title, description, onClick, testId, matchPrefix, disableActive }: { icon: any; label: string; href: string; title?: string; description?: string; onClick?: () => void; testId?: string; matchPrefix?: string; disableActive?: boolean }) {
     const pathname = usePathname();
     const isActive =
-        pathname === href ||
-        pathname?.startsWith(href + '/') === true ||
-        (!!matchPrefix && (pathname === matchPrefix || pathname?.startsWith(matchPrefix + '/') === true));
+        !disableActive && (
+            pathname === href ||
+            pathname?.startsWith(href + '/') === true ||
+            (!!matchPrefix && (pathname === matchPrefix || pathname?.startsWith(matchPrefix + '/') === true))
+        );
     const classes = `
         flex items-center justify-center md:justify-start w-full p-2.5 rounded-lg transition-all duration-200
         ${isActive

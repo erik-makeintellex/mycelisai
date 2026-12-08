@@ -58,18 +58,9 @@ export default function MemoryExplorer() {
       </header>
 
       {/* Main layout: Recent Work | Search | Details */}
-      <div
-        className="flex-1 min-h-0"
-        style={{
-          display: "grid",
-          gridTemplateColumns:
-            "minmax(280px, 1.4fr) minmax(360px, 2fr) minmax(320px, 1.2fr)",
-          gap: 0,
-          overflow: "hidden",
-        }}
-      >
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(260px,1.2fr)_minmax(300px,1.6fr)_minmax(280px,1.2fr)] overflow-y-auto lg:overflow-hidden">
         {/* Col 1: Recent Work (Warm — sitreps + artifacts) */}
-        <div className="h-full overflow-hidden border-r border-cortex-border flex flex-col">
+        <div className="min-h-[320px] lg:min-h-0 lg:h-full overflow-hidden border-b lg:border-b-0 lg:border-r border-cortex-border flex flex-col">
           <div className="h-8 flex items-center px-3 border-b border-cortex-border/50 bg-cortex-surface/30 flex-shrink-0">
             <span className="text-[9px] font-mono uppercase tracking-widest text-cortex-text-muted font-bold">
               Recent Work
@@ -86,7 +77,7 @@ export default function MemoryExplorer() {
         </div>
 
         {/* Col 2: Semantic Search (Cold — pgvector) */}
-        <div className="h-full overflow-hidden flex flex-col">
+        <div className="min-h-[320px] lg:min-h-0 lg:h-full overflow-hidden border-b lg:border-b-0 border-cortex-border flex flex-col">
           <div className="h-8 flex items-center px-3 border-b border-cortex-border/50 bg-cortex-surface/30 flex-shrink-0">
             <span className="text-[9px] font-mono uppercase tracking-widest text-cortex-text-muted font-bold">
               Search Memory

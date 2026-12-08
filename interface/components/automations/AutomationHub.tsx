@@ -7,28 +7,28 @@ import TeamInstantiationWizard from "@/components/automations/TeamInstantiationW
 function ActionCard({
     title,
     description,
-    onCreate,
-    onView,
+    actionLabel,
+    onOpen,
 }: {
     title: string;
     description: string;
-    onCreate: () => void;
-    onView: () => void;
+    actionLabel: string;
+    onOpen: () => void;
 }) {
     return (
-        <div className="rounded-xl border border-cortex-border bg-cortex-surface p-4 space-y-3">
+        <div className="rounded-xl border border-cortex-border bg-cortex-surface p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
                 <h3 className="text-sm font-semibold text-cortex-text-main">{title}</h3>
                 <p className="text-xs text-cortex-text-muted mt-1">{description}</p>
             </div>
-            <div className="flex gap-2">
-                <button onClick={onCreate} className="px-2.5 py-1.5 rounded border border-cortex-primary/30 text-cortex-primary text-xs font-mono hover:bg-cortex-primary/10">
-                    Create
-                </button>
-                <button onClick={onView} className="px-2.5 py-1.5 rounded border border-cortex-border text-cortex-text-main text-xs font-mono hover:bg-cortex-border">
-                    View Existing
-                </button>
-            </div>
+            <button
+                type="button"
+                onClick={onOpen}
+                className="inline-flex items-center justify-center gap-1.5 shrink-0 px-3 py-1.5 rounded border border-cortex-primary/30 bg-cortex-primary/5 text-cortex-primary text-xs font-mono hover:bg-cortex-primary/15 transition-colors"
+            >
+                {actionLabel}
+                <ArrowRight className="w-3.5 h-3.5" />
+            </button>
         </div>
     );
 }
@@ -51,28 +51,28 @@ export default function AutomationHub({
                     <ActionCard
                         title="Trigger Rules"
                         description="Route mission events into controlled downstream actions."
-                        onCreate={() => openTab("triggers")}
-                        onView={() => openTab("triggers")}
+                        actionLabel="Manage Trigger Rules"
+                        onOpen={() => openTab("triggers")}
                     />
                     <ActionCard
                         title="Approvals"
                         description="Review governance-gated proposals and release execution."
-                        onCreate={() => openTab("approvals")}
-                        onView={() => openTab("approvals")}
+                        actionLabel="Review Approvals"
+                        onOpen={() => openTab("approvals")}
                     />
                     {advancedMode && (
                         <>
                             <ActionCard
                                 title="Shared Teams"
                                 description="Inspect shared execution teams, online specialists, and current readiness."
-                                onCreate={() => openTab("teams")}
-                                onView={() => openTab("teams")}
+                                actionLabel="Inspect Shared Teams"
+                                onOpen={() => openTab("teams")}
                             />
                             <ActionCard
                                 title="Workflow Builder"
                                 description="Inspect and adjust advanced workflow structure when you need lower-level control."
-                                onCreate={() => openTab("wiring")}
-                                onView={() => openTab("wiring")}
+                                actionLabel="Open Workflow Builder"
+                                onOpen={() => openTab("wiring")}
                             />
                         </>
                     )}
@@ -90,7 +90,7 @@ export default function AutomationHub({
                             <button
                                 onClick={() => setShowWizard((s) => !s)}
                                 data-testid="open-instantiation-wizard"
-                                className="px-2.5 py-1.5 rounded border border-cortex-primary/30 text-cortex-primary text-xs font-mono hover:bg-cortex-primary/10"
+                                className="px-2.5 py-1.5 rounded border border-cortex-primary/30 text-cortex-primary text-xs font-mono hover:bg-cortex-primary/10 shrink-0"
                             >
                                 {showWizard ? "Hide Wizard" : "Open Wizard"}
                             </button>
@@ -106,7 +106,7 @@ export default function AutomationHub({
                             <Clock3 className="w-4 h-4" />
                             <h3 className="text-sm font-semibold">Scheduler</h3>
                         </div>
-                        <p className="text-xs text-cortex-text-muted">Recurring schedules are still being tightened for the current V8.1 release path.</p>
+                        <p className="text-xs text-cortex-text-muted">Recurring schedules are planned for an upcoming release. Use event-driven Trigger Rules today.</p>
                     </div>
 
                     <div className="rounded-xl border border-cortex-border bg-cortex-surface p-4">

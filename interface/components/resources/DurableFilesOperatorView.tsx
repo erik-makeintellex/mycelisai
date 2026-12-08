@@ -21,6 +21,7 @@ export default function DurableFilesOperatorView() {
     const fetchArtifacts = useCortexStore((s) => s.fetchArtifacts);
     const missionChat = useCortexStore((s) => s.missionChat) ?? [];
     const assistantName = useCortexStore((s) => s.assistantName) || "Soma";
+    const advancedMode = useCortexStore((s) => s.advancedMode) ?? false;
     const toggleAdvancedMode = useCortexStore((s) => s.toggleAdvancedMode);
     const enqueueChatPrompt = useCortexStore((s) => s.enqueueChatPrompt);
 
@@ -53,11 +54,8 @@ export default function DurableFilesOperatorView() {
             <div className="max-w-5xl mx-auto space-y-6">
                 <header className="flex flex-wrap items-start justify-between gap-4 border-b border-cortex-border pb-4">
                     <div>
-                        <div className="inline-flex items-center gap-2 rounded-full border border-cortex-primary/25 bg-cortex-primary/10 px-3 py-1 text-[11px] font-mono uppercase tracking-wider text-cortex-primary">
-                            <FolderOpen className="w-3.5 h-3.5" />
-                            Durable Files &amp; Deliverables
-                        </div>
-                        <h1 className="mt-3 text-2xl font-bold text-cortex-text-main tracking-tight">
+                        <h1 className="flex items-center gap-2 text-2xl font-bold text-cortex-text-main tracking-tight">
+                            <FolderOpen className="w-5 h-5 text-cortex-primary" />
                             Durable Files &amp; Deliverables
                         </h1>
                         <p className="mt-1 text-sm text-cortex-text-muted">
@@ -75,10 +73,12 @@ export default function DurableFilesOperatorView() {
                             <RefreshCw className={`w-3.5 h-3.5 ${isFetchingArtifacts ? "animate-spin" : ""}`} />
                             Refresh
                         </button>
-                        <button type="button" onClick={toggleAdvancedMode} data-testid="resources-switch-advanced" className="inline-flex items-center gap-1.5 rounded-lg border border-cortex-border bg-cortex-surface px-3 py-2 text-xs font-mono text-cortex-text-muted hover:border-cortex-primary/40 hover:text-cortex-primary transition-colors">
-                            <Sliders className="w-3.5 h-3.5" />
-                            Connected Tools &amp; AI Engines
-                        </button>
+                        {!advancedMode && (
+                            <button type="button" onClick={toggleAdvancedMode} data-testid="resources-switch-advanced" className="inline-flex items-center gap-1.5 rounded-lg border border-cortex-border bg-cortex-surface px-3 py-2 text-xs font-mono text-cortex-text-muted hover:border-cortex-primary/40 hover:text-cortex-primary transition-colors">
+                                <Sliders className="w-3.5 h-3.5" />
+                                Connected Tools &amp; AI Engines
+                            </button>
+                        )}
                     </div>
                 </header>
 
@@ -250,18 +250,6 @@ export default function DurableFilesOperatorView() {
                         })}
                     </div>
                 )}
-
-                <footer className="pt-2 border-t border-cortex-border flex justify-end">
-                    <button
-                        type="button"
-                        onClick={toggleAdvancedMode}
-                        data-testid="resources-switch-advanced-footer"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-cortex-border bg-cortex-surface px-3 py-2 text-xs font-mono text-cortex-text-muted hover:border-cortex-primary/40 hover:text-cortex-primary transition-colors"
-                    >
-                        <Sliders className="w-3.5 h-3.5" />
-                        Switch to Advanced Mode to configure AI Engines &amp; Connected MCP Tools
-                    </button>
-                </footer>
             </div>
         </div>
     );

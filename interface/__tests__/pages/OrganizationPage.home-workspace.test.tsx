@@ -32,6 +32,8 @@ describe("OrganizationPage home workspace slices", () => {
         expect(screen.getByLabelText("Organization breadcrumb")).toBeDefined();
         expect(screen.getByRole("link", { name: "AI Organizations" }).getAttribute("href")).toBe("/dashboard");
         expect(screen.getByText("Soma ready")).toBeDefined();
+        expect(screen.getByRole("link", { name: /Start with Soma/i }).getAttribute("href")).toBe("#soma-workspace");
+        expect(document.getElementById("soma-workspace")).not.toBeNull();
         expect(screen.getByRole("heading", { name: "Soma for Northstar Labs" })).toBeDefined();
         expect(screen.getAllByText(/Team Lead for Northstar Labs/i).length).toBeGreaterThan(0);
         expect(screen.getByText("Inspect the current organization")).toBeDefined();

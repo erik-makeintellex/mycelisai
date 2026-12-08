@@ -134,6 +134,37 @@ export function MissionControlChatHeader({
     showAdvancedRouting: boolean;
     simpleMode: boolean;
 }) {
+    if (simpleMode && !showAdvancedRouting) {
+        if (messageCount === 0 && !isLoading) {
+            return null;
+        }
+        return (
+            <div
+                data-testid="soma-simple-chat-chrome"
+                className="flex flex-shrink-0 items-center justify-end gap-2 border-b border-cortex-border/60 bg-cortex-surface/30 px-4 py-1.5"
+            >
+                {isLoading ? (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] text-cortex-text-muted">
+                        <Loader2 className="h-3 w-3 animate-spin text-cortex-primary" />
+                        <span>Working…</span>
+                    </span>
+                ) : null}
+                {messageCount > 0 && !isLoading ? (
+                    <button
+                        type="button"
+                        onClick={clearMissionChat}
+                        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-cortex-text-muted transition-colors hover:bg-cortex-border/70 hover:text-cortex-text-main"
+                        title="Clear chat"
+                        aria-label="Clear conversation"
+                    >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Clear conversation</span>
+                    </button>
+                ) : null}
+            </div>
+        );
+    }
+
     return (
         <div className="min-h-10 py-1.5 px-4 border-b border-cortex-border flex items-center gap-2 flex-shrink-0 bg-cortex-surface/50">
             {showAdvancedRouting && broadcastMode ? (

@@ -1,4 +1,21 @@
+import { COUNCIL_LABELS, sourceNodeLabel } from "@/lib/labels";
 import type { ChatArtifactRef, ChatMessage, FormedOrganizationRef, OutputRef, ProposalData } from "@/store/useCortexStore";
+
+export function humanizeManifestationLabel(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return raw;
+  if (trimmed === "admin" || trimmed in COUNCIL_LABELS || trimmed.startsWith("council-")) {
+    return sourceNodeLabel(trimmed);
+  }
+  if (/^[a-z0-9]+([-_][a-z0-9]+)+$/.test(trimmed)) {
+    return trimmed
+      .split(/[-_]+/)
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ");
+  }
+  return trimmed;
+}
 
 export type SomaWorkspaceState =
   | "intent_formation"
@@ -112,8 +129,8 @@ export function extractManifestationSnapshot({
         if (!teamsMap.has(key)) {
           teamsMap.set(key, {
             id: key,
-            name: expr.team_id || expr.objective,
-            roleSummary: expr.role_plan?.length ? expr.role_plan.join(", ") : "Proposed team",
+            name: humanizeManifestationLabel(expr.team_id || expr.objective),
+            roleSummary: expr.role_plan?.length ? expr.role_plan.map(humanizeManifestationLabel).join(", ") : "Proposed team",
           });
         }
       }
@@ -124,7 +141,7 @@ export function extractManifestationSnapshot({
       if (!teamsMap.has(key)) {
         teamsMap.set(key, {
           id: key,
-          name: c.member,
+          name: humanizeManifestationLabel(c.member),
           roleSummary: c.summary || "Consulted expertise",
         });
       }

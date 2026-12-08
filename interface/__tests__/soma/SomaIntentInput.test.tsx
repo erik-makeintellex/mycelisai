@@ -47,8 +47,16 @@ describe("SomaIntentInput copy-paste and markdown triple-backtick quoting", () =
 
     fireEvent.click(screen.getByTestId("soma-insert-quote-block-btn"));
 
+    expect(screen.getByTestId("soma-insert-quote-block-btn").textContent).toContain("Quote text");
     expect(textarea.value).toBe("Check: \n```\nhello world\n```");
     expect(screen.getByTestId("soma-quoted-block-indicator").textContent).toContain("1 quoted block");
+  });
+
+  it("uses semantic high-contrast foreground text on the docked primary submit button", () => {
+    render(<ControlledSomaInput variant="docked" initialValue="Hello Soma" />);
+    const sendBtn = screen.getByTestId("soma-send-btn");
+    expect(sendBtn.className).toContain("text-cortex-bg");
+    expect(sendBtn.className).not.toContain("text-white");
   });
 
   it("uses a 4-backtick fence when selected content already contains triple backticks", () => {

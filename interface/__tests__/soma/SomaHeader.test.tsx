@@ -13,17 +13,21 @@ describe("SomaHeader", () => {
         });
     });
 
-    it("does not claim Ready or governed execution when Core is unreachable", () => {
+    it("does not claim Ready or governed execution when Core is unreachable and deduplicates the full-width banner", () => {
         useCortexStore.setState({ servicesStatusFailure: { kind: "unreachable", at: new Date().toISOString() } });
 
         render(<SomaHeader organizationName="Northstar" />);
 
         expect(screen.getByTestId("soma-header-status").getAttribute("data-reachability")).toBe("unreachable");
         expect(screen.getByText("Core API unreachable")).toBeDefined();
-        expect(screen.getByText(/uv run inv lifecycle\.up --frontend/)).toBeDefined();
         expect(screen.queryByText("Ready")).toBeNull();
         expect(screen.queryByText("Governed execution enabled")).toBeNull();
-        expect(screen.getByText(/Soma cannot take requests/)).toBeDefined();
+        expect(screen.queryByText(/Soma cannot take requests/)).toBeNull();
+
+        fireEvent.click(screen.getByTestId("soma-operational-status-toggle"));
+        expect(screen.getByTestId("soma-operational-status-popover")).toBeDefined();
+        expect(screen.getByText(/Governed execution unavailable until Core is reachable/)).toBeDefined();
+        expect(screen.getByText(/uv run inv lifecycle\.up --frontend/)).toBeDefined();
     });
 
     it("shows a quiet checking pill before the first health check and reveals detail on click", () => {

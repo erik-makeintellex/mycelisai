@@ -108,7 +108,9 @@ export default function MissionControlChat({
     const handleQueue = () => { if (input.trim()) { enqueueChatPrompt(input.trim()); setInput(""); } };
 
     const showContextHeader = showAdvancedRouting || advancedMode || Boolean(currentTeam) || Boolean(directTarget) || broadcastMode;
-    const isIntentFormation = simpleMode && missionChat.length === 0 && !isLoading && !missionChatFailure;
+    const isIntentFormation = workspaceState
+        ? simpleMode && workspaceState === "intent_formation" && missionChat.length === 0 && !isLoading && !missionChatFailure
+        : simpleMode && missionChat.length === 0 && !isLoading && !missionChatFailure;
     const showQueueAction = isLoading || queuedChatPrompts.length > 0 || workspaceState === "governed_manifestation";
     const placeholder = somaPlaceholder({
         assistantName,

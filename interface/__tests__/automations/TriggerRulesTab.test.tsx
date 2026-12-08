@@ -95,4 +95,18 @@ describe("TriggerRulesTab editing & fail-closed condition UI", () => {
         expect(screen.getByTestId("trigger-rule-condition-error")).toBeDefined();
         expect(updateTriggerRule).not.toHaveBeenCalled();
     });
+
+    it("offers a mission dropdown populated from store missions alongside manual ID entry", () => {
+        useCortexStore.setState({
+            missions: [
+                { id: "22222222-2222-2222-2222-222222222222", intent: "Daily Telemetry Digest", status: "active", teams: 1, agents: 2 },
+            ],
+        });
+        render(<TriggerRulesTab />);
+        fireEvent.click(screen.getByRole("button", { name: /New Rule/i }));
+
+        const select = screen.getByTestId("trigger-rule-mission-select") as HTMLSelectElement;
+        fireEvent.change(select, { target: { value: "22222222-2222-2222-2222-222222222222" } });
+        expect((screen.getByLabelText("Target mission ID") as HTMLInputElement).value).toBe("22222222-2222-2222-2222-222222222222");
+    });
 });

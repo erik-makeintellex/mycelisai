@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Download, ExternalLink, FileCode2, Play, ShieldCheck, X } from "lucide-react";
+import { useCortexStore } from "@/store/useCortexStore";
 import { getData, type DeploymentOutputItem, type DeploymentRecord } from "./deploymentTypes";
 
 type ArtifactResponse = {
@@ -47,13 +48,17 @@ export function DeploymentOutputPreviewDrawer({
   record,
   item,
   reviewerLabel,
+  advancedMode,
   onClose,
 }: {
   record: DeploymentRecord;
   item: DeploymentOutputItem | null;
   reviewerLabel: string;
+  advancedMode?: boolean;
   onClose: () => void;
 }) {
+  const storeAdvancedMode = useCortexStore((s) => s.advancedMode);
+  const isAdvanced = advancedMode ?? storeAdvancedMode;
   const [artifact, setArtifact] = useState<ArtifactResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [viewMode, setViewMode] = useState<"live" | "source">("live");
@@ -146,25 +151,39 @@ export function DeploymentOutputPreviewDrawer({
         className="mt-3 rounded-lg border border-cortex-primary/35 bg-cortex-primary/10 p-3 text-xs"
         data-testid="deployment-output-review-certificate"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded border border-cortex-primary/45 bg-cortex-primary/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-cortex-primary">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            {"VERIFIED BY IDEAL REVIEWER & DELIVERY REVIEW TEAM"}
-          </span>
-          <span className="font-mono text-[11px] text-cortex-text-muted">
-            OutputProofEnvelope · SHA-256 Readback Verified{shaPrefix}
-          </span>
-        </div>
-        <div className="mt-2 grid gap-1.5 text-[11px] text-cortex-text-muted sm:grid-cols-2">
-          <div>
-            <span className="font-semibold text-cortex-text-main">In-Team Reviewer:</span> {reviewerLabel} (<code className="font-mono">council-sentry</code>)
+        {isAdvanced ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded border border-cortex-primary/45 bg-cortex-primary/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-cortex-primary">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {"VERIFIED BY IDEAL REVIEWER & DELIVERY REVIEW TEAM"}
+              </span>
+              <span className="font-mono text-[11px] text-cortex-text-muted">
+                OutputProofEnvelope · SHA-256 Readback Verified{shaPrefix}
+              </span>
+            </div>
+            <div className="mt-2 grid gap-1.5 text-[11px] text-cortex-text-muted sm:grid-cols-2">
+              <div>
+                <span className="font-semibold text-cortex-text-main">In-Team Reviewer:</span> {reviewerLabel} (<code className="font-mono">council-sentry</code>)
+              </div>
+              <div>
+                <span className="font-semibold text-cortex-text-main">Companion Review Gate Team:</span>{" "}
+                <code className="font-mono">{record.id}-review-team</code> (<code className="font-mono">swarm.team.{record.id}.signal.result</code> &rarr;{" "}
+                <code className="font-mono">swarm.team.{record.id}-review-team.signal.result</code>)
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded border border-cortex-success/35 bg-cortex-success/10 px-2 py-0.5 text-xs font-medium text-cortex-success">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Verified output
+            </span>
+            <span className="text-xs text-cortex-text-muted">
+              Reviewed by {reviewerLabel} for integrity before release.
+            </span>
           </div>
-          <div>
-            <span className="font-semibold text-cortex-text-main">Companion Review Gate Team:</span>{" "}
-            <code className="font-mono">{record.id}-review-team</code> (<code className="font-mono">swarm.team.{record.id}.signal.result</code> &rarr;{" "}
-            <code className="font-mono">swarm.team.{record.id}-review-team.signal.result</code>)
-          </div>
-        </div>
+        )}
       </div>
 
       {isHtml ? (

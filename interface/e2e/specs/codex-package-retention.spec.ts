@@ -147,8 +147,9 @@ test.describe("Codex task package retention", () => {
         await openOrganization(page);
         await sendWorkspaceMessage(page, "Generate a Codex task package for MYC-RC-001.");
 
-        await expect(page.getByText("PROPOSED ACTION")).toBeVisible({ timeout: 20_000 });
-        await expect(page.getByText(`Create a Codex task bundle under "${basePath}".`)).toBeVisible();
+        const conversationThread = page.getByTestId("soma-conversation-thread");
+        await expect(conversationThread.getByText("PROPOSED ACTION")).toBeVisible({ timeout: 20_000 });
+        await expect(conversationThread.getByText(`Create a Codex task bundle under "${basePath}".`)).toBeVisible();
         await page.getByRole("button", { name: /Approve & Execute|Execute/i }).last().click();
 
         const workbench = page.getByTestId("output-workbench");
@@ -158,10 +159,12 @@ test.describe("Codex task package retention", () => {
         await expect(workbench.getByText("Package Proof", { exact: true })).toBeVisible();
         await expect(page.locator(`a[href="/runs/${runId}"]`).first()).toBeVisible();
 
-        // Proof readback: each row carries a verified status chip, and the
-        // Inspect affordance surfaces checksum/storage/run detail without raw JSON.
+        // Proof readback: default mode shows plain Verified output; enabling Advanced Mode
+        // reveals the per-file Inspect proof drawer with checksum/storage/run detail.
+        await expect(workbench.getByText("Verified output").first()).toBeVisible();
+        await page.getByRole("button", { name: /Advanced:\s*Off/i }).click();
         await expect(workbench.getByText("verified").first()).toBeVisible();
-        await workbench.getByText("Inspect").first().click();
+        await workbench.getByText("Inspect", { exact: true }).first().click();
         await expect(workbench.getByText(basePath, { exact: false }).first()).toBeVisible();
         await expect(workbench.getByText(/sha256:abc1230000000000/)).toBeVisible();
 

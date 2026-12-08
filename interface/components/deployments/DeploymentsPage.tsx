@@ -49,9 +49,20 @@ export default function DeploymentsPage() {
     <div className="flex min-h-0 flex-col gap-3 p-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-cortex-text-main">Deployments</h1>
+          <h1 className="text-xl font-semibold text-cortex-text-main">
+            {advancedMode ? (
+              "Deployments"
+            ) : (
+              <>
+                Active Teams &amp; Workflows
+                <span className="sr-only"> (Deployments)</span>
+              </>
+            )}
+          </h1>
           <p className="mt-1 text-sm text-cortex-text-muted">
-            What is running, where, with which models and tools, and what it has produced.
+            {advancedMode
+              ? "What is running, where, with which models and tools, and what it has produced."
+              : "See active teams and workflows, who is on them, and what they have produced."}
           </p>
         </div>
         <Link

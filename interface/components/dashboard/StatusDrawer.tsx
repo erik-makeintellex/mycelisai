@@ -55,6 +55,17 @@ export default function StatusDrawer() {
         fetchServicesStatus();
     }, [isOpen, fetchCouncilMembers, fetchMissions, fetchServicesStatus]);
 
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                setOpen(false);
+            }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [isOpen, setOpen]);
+
     const serviceMap = useMemo(() => {
         const map = new Map<string, (typeof services)[number]>();
         services.forEach((s) => map.set(s.name, s));
@@ -118,8 +129,9 @@ export default function StatusDrawer() {
             />
             <aside
                 role="dialog"
+                aria-modal="true"
                 aria-label="System status drawer"
-                className="fixed right-0 top-0 bottom-0 w-[380px] bg-cortex-surface border-l border-cortex-border z-[61] flex flex-col"
+                className="fixed right-0 top-0 bottom-0 w-full max-w-[380px] bg-cortex-surface border-l border-cortex-border z-[61] flex flex-col"
             >
                 <div className="h-12 px-4 border-b border-cortex-border flex items-center justify-between">
                     <div className="text-sm font-mono font-bold text-cortex-text-main">System Status</div>

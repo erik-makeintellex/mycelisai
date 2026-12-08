@@ -70,7 +70,7 @@ function ResourcesContent() {
                     </div>
                 </div>
 
-                <div className="flex gap-1 border-b border-cortex-border">
+                <div className="flex gap-1 border-b border-cortex-border overflow-x-auto whitespace-nowrap">
                     <TabButton active={activeTab === "deliverables"} onClick={() => setActiveTab("deliverables")} icon={<Package size={14} />} label="Deliverables" />
                     <TabButton active={activeTab === "tools"} onClick={() => setActiveTab("tools")} icon={<Wrench size={14} />} label="Connected Tools" />
                     <TabButton active={activeTab === "exchange"} onClick={() => setActiveTab("exchange")} icon={<GitBranch size={14} />} label="Exchange" />

@@ -200,7 +200,7 @@ export default function BrainsPage() {
                 onConfirmDelete={confirmDelete}
             />
 
-            <div className="flex items-start gap-2 p-3 rounded border border-amber-400/20 bg-amber-400/5 text-xs text-amber-400">
+            <div className="flex items-start gap-2 p-3 rounded border border-cortex-warning/30 bg-cortex-warning/10 text-xs text-cortex-warning">
                 <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                 <div>
                     <strong>Data Boundary Notice:</strong> Enabling remote providers means data may leave your local environment.
@@ -220,7 +220,7 @@ export default function BrainsPage() {
                 <Modal title="Add Provider" onClose={() => setShowAdd(false)}>
                     <div className="space-y-4">
                         <ProviderForm form={addForm} onChange={setAddForm} isEdit={false} probeResult={null} probing={false} showPresets />
-                        {addError && <p className="text-red-400 text-xs">{addError}</p>}
+                        {addError && <p className="text-cortex-danger text-xs">{addError}</p>}
                         <div className="flex justify-end gap-2 pt-2 border-t border-cortex-border">
                             <button onClick={() => setShowAdd(false)} className="px-3 py-1.5 rounded border border-cortex-border text-xs text-cortex-text-muted hover:text-cortex-text-main transition-colors">
                                 Cancel
@@ -238,7 +238,7 @@ export default function BrainsPage() {
                 <Modal title={`Edit Provider — ${editTarget.id}`} onClose={() => setEditTarget(null)}>
                     <div className="space-y-4">
                         <ProviderForm form={editForm} onChange={setEditForm} isEdit probeResult={probeResult} probing={probing} onProbe={probeInModal} showPresets={false} />
-                        {editError && <p className="text-red-400 text-xs">{editError}</p>}
+                        {editError && <p className="text-cortex-danger text-xs">{editError}</p>}
                         <div className="flex justify-end gap-2 pt-2 border-t border-cortex-border">
                             <button onClick={() => setEditTarget(null)} className="px-3 py-1.5 rounded border border-cortex-border text-xs text-cortex-text-muted hover:text-cortex-text-main transition-colors">
                                 Cancel

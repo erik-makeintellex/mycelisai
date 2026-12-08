@@ -15,9 +15,10 @@ test.describe("Soma proposal mode", () => {
         await openOrganization(page);
         await sendWorkspaceMessage(page, "Create a simple python file named hello_world.py in the workspace.");
 
-        await expect(page.getByText("PROPOSED ACTION")).toBeVisible({ timeout: 20_000 });
-        await expect(page.getByText("Soma wants to")).toBeVisible();
-        await expect(page.getByText("create a hello_world.py file in your workspace.")).toBeVisible();
+        const conversationThread = page.getByTestId("soma-conversation-thread");
+        await expect(conversationThread.getByText("PROPOSED ACTION")).toBeVisible({ timeout: 20_000 });
+        await expect(conversationThread.getByText("Soma wants to")).toBeVisible();
+        await expect(conversationThread.getByText("create a hello_world.py file in your workspace.")).toBeVisible();
         await expect(page.getByText("A new Python file will be saved to workspace/logs/hello_world.py after approval.")).toBeVisible();
         await expect(page.getByText("workspace/logs/hello_world.py", { exact: true }).first()).toBeVisible();
         await expect(page.getByText(/Approval optional/i)).toBeVisible();

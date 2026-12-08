@@ -107,7 +107,7 @@ function SearchDetail({ result }: { result: SearchResult }) {
       {governanceNotice ? (
         <div
           data-testid="memory-governance-notice"
-          className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs leading-5 text-emerald-300"
+          className="flex items-center gap-2 rounded-xl border border-cortex-success/40 bg-cortex-success/10 p-3 text-xs leading-5 text-cortex-success"
         >
           <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
           <span>{governanceNotice}</span>
@@ -132,7 +132,7 @@ function SearchDetail({ result }: { result: SearchResult }) {
               type="button"
               data-testid="memory-promote-doctrine-btn"
               onClick={() => handlePromote("GOVERNED_DOCTRINE", "Promoted to Governed Doctrine (Verified)")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-cortex-success/35 bg-cortex-success/10 px-2.5 py-1.5 text-xs font-semibold text-cortex-success hover:bg-cortex-success/20"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               Promote to Governed Doctrine
@@ -143,7 +143,7 @@ function SearchDetail({ result }: { result: SearchResult }) {
       {conflictHalted ? (
         <div
           data-testid="memory-detail-contradiction-warning"
-          className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-5 text-amber-300"
+          className="space-y-2 rounded-xl border border-cortex-warning/40 bg-cortex-warning/10 p-3 text-xs leading-5 text-cortex-warning"
         >
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
@@ -156,7 +156,7 @@ function SearchDetail({ result }: { result: SearchResult }) {
               onClick={() =>
                 handleResolveConflict("keep", "verified", "Conflict resolved: record verified for active recall")
               }
-              className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/25"
+              className="rounded-lg border border-cortex-success/40 bg-cortex-success/15 px-2.5 py-1 text-[11px] font-semibold text-cortex-success hover:bg-cortex-success/25"
             >
               Approve &amp; Clear Conflict
             </button>
@@ -166,7 +166,7 @@ function SearchDetail({ result }: { result: SearchResult }) {
               onClick={() =>
                 handleResolveConflict("supersede", "superseded", "Conflict resolved: record marked superseded")
               }
-              className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25"
+              className="rounded-lg border border-cortex-warning/40 bg-cortex-warning/15 px-2.5 py-1 text-[11px] font-semibold text-cortex-warning hover:bg-cortex-warning/25"
             >
               Mark Superseded
             </button>

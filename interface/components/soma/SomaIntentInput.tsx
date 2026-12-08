@@ -133,11 +133,12 @@ export function SomaIntentInput({
               data-testid="soma-insert-quote-block-btn"
               onClick={handleInsertQuoteBlock}
               disabled={disabled}
+              aria-label="Quote text"
               title="Insert or wrap selection in a markdown quote block (```)"
-              className="inline-flex h-7 items-center gap-1 rounded-lg border border-cortex-border/80 bg-cortex-bg/70 px-2 text-[11px] font-mono text-cortex-text-muted transition-colors hover:border-cortex-primary/40 hover:text-cortex-primary disabled:opacity-50"
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-cortex-border/80 bg-cortex-bg/70 px-2 text-[11px] font-medium text-cortex-text-muted transition-colors hover:border-cortex-primary/40 hover:text-cortex-primary disabled:opacity-50"
             >
               <Code2 className="h-3.5 w-3.5" />
-              <span>``` Quote</span>
+              <span>Quote text</span>
             </button>
             {quotedBlockCount > 0 ? (
               <span
@@ -204,11 +205,12 @@ export function SomaIntentInput({
           data-testid="soma-insert-quote-block-btn"
           onClick={handleInsertQuoteBlock}
           disabled={disabled}
+          aria-label="Quote text"
           title="Insert or wrap selection in a markdown quote block (```)"
-          className="flex h-10 items-center justify-center gap-1 rounded-xl border border-cortex-border bg-cortex-bg px-2.5 text-[11px] font-mono text-cortex-text-muted transition-colors hover:border-cortex-primary/40 hover:text-cortex-primary disabled:opacity-50"
+          className="flex h-10 items-center justify-center gap-1 rounded-xl border border-cortex-border bg-cortex-bg px-2.5 text-[11px] font-medium text-cortex-text-muted transition-colors hover:border-cortex-primary/40 hover:text-cortex-primary disabled:opacity-50"
         >
           <Code2 className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">```</span>
+          <span className="hidden sm:inline">Quote</span>
         </button>
         {!loading && onQueue && showQueueAction ? (
           <button
@@ -229,7 +231,7 @@ export function SomaIntentInput({
           onClick={onSubmit}
           disabled={disabled || !value.trim()}
           title={loading ? "Queue work prompt for Soma to review next" : "Send to Soma"}
-          className="flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-xl bg-cortex-primary px-3 text-xs font-semibold text-white transition-colors hover:bg-cortex-primary/80 disabled:bg-cortex-border disabled:text-cortex-text-muted"
+          className="flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-xl bg-cortex-primary px-3 text-xs font-semibold text-cortex-bg transition-colors hover:opacity-90 disabled:bg-cortex-border disabled:text-cortex-text-muted"
         >
           {loading ? (
             <>

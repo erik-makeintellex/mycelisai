@@ -38,10 +38,9 @@ describe("AutomationHub", () => {
         rerender(<AutomationHub openTab={openTab} advancedMode />);
         expect(screen.getByText("Workflow Builder")).toBeDefined();
         expect(screen.getByText("Shared Teams")).toBeDefined();
+        expect(screen.queryByText(/V8\.1 release path/i)).toBeNull();
 
-        const createButtons = screen.getAllByRole("button", { name: "Create" });
-        const create = createButtons[createButtons.length - 1];
-        fireEvent.click(create);
+        fireEvent.click(screen.getByRole("button", { name: /Open Workflow Builder/i }));
         expect(openTab).toHaveBeenCalledWith("wiring");
     });
 });

@@ -16,8 +16,8 @@ export default function RemoteEnableModal({ provider, onConfirm, onCancel }: Pro
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
             <div className="bg-cortex-surface border border-cortex-border rounded-lg w-full max-w-md p-6 space-y-4 shadow-2xl">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-amber-400/10 flex items-center justify-center">
-                        <Globe className="w-5 h-5 text-amber-400" />
+                    <div className="w-10 h-10 rounded-full bg-cortex-warning/10 flex items-center justify-center">
+                        <Globe className="w-5 h-5 text-cortex-warning" />
                     </div>
                     <div>
                         <h3 className="text-cortex-text-main font-bold text-sm">Enable Remote Provider</h3>
@@ -27,9 +27,9 @@ export default function RemoteEnableModal({ provider, onConfirm, onCancel }: Pro
                     </div>
                 </div>
 
-                <div className="p-3 rounded border border-amber-400/20 bg-amber-400/5 flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
-                    <p className="text-xs text-amber-400/90">
+                <div className="p-3 rounded border border-cortex-warning/30 bg-cortex-warning/10 flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-cortex-warning flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-cortex-text-main">
                         Data processed by this provider will leave your tenant boundary. Ensure this complies with your organization&apos;s data governance policies.
                     </p>
                 </div>
@@ -54,7 +54,7 @@ export default function RemoteEnableModal({ provider, onConfirm, onCancel }: Pro
                     <button
                         onClick={onConfirm}
                         disabled={!acknowledged}
-                        className="px-4 py-2 rounded bg-amber-400/20 border border-amber-400/40 text-amber-400 text-xs font-mono hover:bg-amber-400/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="px-4 py-2 rounded bg-cortex-warning/15 border border-cortex-warning/40 text-cortex-warning text-xs font-mono font-semibold hover:bg-cortex-warning/25 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                         Enable Provider
                     </button>

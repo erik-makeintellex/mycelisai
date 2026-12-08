@@ -222,8 +222,15 @@ export default function OutputWorkbench({
             </div>
 
             {proof?.sha256 ? (
-                <div className="border-t border-cortex-primary/20 px-3 py-2 text-[9px] font-mono text-cortex-text-muted">
-                    proof sha256 <span className="text-cortex-text-main">{proof.sha256.slice(0, 16)}</span>
+                <div className="flex items-center gap-1.5 border-t border-cortex-primary/20 px-3 py-2 text-[10px] text-cortex-text-muted">
+                    <CheckCircle2 className="h-3 w-3 text-cortex-success" />
+                    {advancedMode ? (
+                        <span className="font-mono text-[9px]">
+                            proof sha256 <span className="text-cortex-text-main">{proof.sha256.slice(0, 16)}</span>
+                        </span>
+                    ) : (
+                        <span className="font-medium text-cortex-success">Verified output</span>
+                    )}
                 </div>
             ) : null}
 

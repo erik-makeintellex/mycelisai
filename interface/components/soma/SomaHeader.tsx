@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Activity, AlertTriangle, ChevronDown, ShieldCheck, Sparkles } from "lucide-react";
+import { Activity, ChevronDown, ShieldCheck, Sparkles } from "lucide-react";
 import { useCortexStore } from "@/store/useCortexStore";
 import {
   CORE_RECOVERY_HINT,
@@ -184,15 +184,6 @@ export function SomaHeader({
           </div>
         </div>
       </div>
-
-      {coreDown ? (
-        <div className="flex items-center gap-2 rounded-2xl border border-cortex-danger/40 bg-cortex-danger/10 px-3.5 py-2 text-xs text-cortex-danger">
-          <AlertTriangle className="h-4 w-4 flex-shrink-0" />
-          <span>
-            Soma cannot take requests until the Core API is reachable. {CORE_RECOVERY_HINT}
-          </span>
-        </div>
-      ) : null}
 
       {quickActions ? (
         <div className="flex flex-wrap items-center gap-2">{quickActions}</div>

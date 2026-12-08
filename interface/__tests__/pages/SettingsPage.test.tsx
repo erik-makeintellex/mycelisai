@@ -263,4 +263,20 @@ describe('Settings Page (app/settings/page.tsx)', () => {
 
         expect(mockUpdateAssistantName).toHaveBeenCalledWith('Atlas');
     });
+
+    it('lets operators collapse and expand the guided setup path', async () => {
+        await act(async () => {
+            render(<SettingsPage />);
+        });
+
+        const toggle = screen.getByTestId('settings-guide-toggle');
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        fireEvent.click(toggle);
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        expect(screen.queryByText('Name Soma and set the workspace look')).toBeNull();
+
+        fireEvent.click(toggle);
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        expect(screen.getByText('Name Soma and set the workspace look')).toBeDefined();
+    });
 });

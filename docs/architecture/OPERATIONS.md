@@ -168,7 +168,7 @@ uv run inv logging.check-schema
 uv run inv logging.check-topics
 uv run inv quality.max-lines --limit 300
 uv run inv release.status
-uv run inv release.stage --tag=v1.2.5
+uv run inv release.stage --tag=v1.2.6
 uv run inv release.prune-branches
 ```
 
@@ -176,7 +176,7 @@ uv run inv release.prune-branches
 
 Choose the runtime lane first: Compose for supported home-runtime proof, k3d/Helm for local cluster proof, source lifecycle for implementation, and WSL proof checkout for release-style validation from Windows.
 
-WSL Linux (`~/Projects/mycelisai`) is the primary Stage 1 source-edit, git, and test surface, while guarded `wsl.*` helpers support Windows-initiated parity checks (`dev` is the active development/integration branch; `main` is the clean staging and release-candidate branch promoted via `uv run inv release.stage --tag=v1.2.5` with annotated git tags `v0.8.0-rc1`..`v1.2.5` and merged-branch hygiene via `uv run inv release.prune-branches`):
+WSL Linux (`~/Projects/mycelisai`) is the primary Stage 1 source-edit, git, and test surface, while guarded `wsl.*` helpers support Windows-initiated parity checks (`dev` is the active development/integration branch; `main` is the clean staging and release-candidate branch promoted via `uv run inv release.stage --tag=v1.2.6` with annotated git tags `v0.8.0-rc1`..`v1.2.6` and merged-branch hygiene via `uv run inv release.prune-branches`):
 
 ```bash
 uv run inv wsl.status

@@ -81,6 +81,17 @@ export function OrganizationContextSelector({
     };
   }, [menuOpen]);
 
+  useEffect(() => {
+    if (!setupOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSetupOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [setupOpen]);
+
   const currentLabel = activeOrganizationName || lastOrg?.name || "Soma Workspace";
   const isGlobal = !activeOrganizationId && !lastOrg;
 
@@ -202,6 +213,11 @@ export function OrganizationContextSelector({
           aria-modal="true"
           aria-label="AI Organization Setup"
           data-testid="organization-setup-modal"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setSetupOpen(false);
+            }
+          }}
           className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm md:p-8"
         >
           <div className="relative w-full max-w-5xl rounded-3xl border border-cortex-border bg-cortex-bg p-5 shadow-2xl">
