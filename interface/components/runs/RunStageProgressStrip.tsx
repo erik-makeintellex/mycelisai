@@ -34,6 +34,8 @@ export function buildRunLifecycleStages(events: MissionEvent[]): RunLifecycleSta
     let approvalGrant: MissionEvent | undefined;
     let approvalDeny: MissionEvent | undefined;
     let runningEvt: MissionEvent | undefined;
+    let hibernatedEvt: MissionEvent | undefined;
+    let hydratedEvt: MissionEvent | undefined;
     let toolInvoked: MissionEvent | undefined;
     let toolDone: MissionEvent | undefined;
     let toolFailed: MissionEvent | undefined;
@@ -59,8 +61,15 @@ export function buildRunLifecycleStages(events: MissionEvent[]): RunLifecycleSta
             approvalGrant = ev;
         } else if (t === "approval.denied") {
             approvalDeny = ev;
-        } else if (t === "agent.started" || t === "agent.heartbeat") {
+        } else if (t === "agent.started" || t === "agent.heartbeat" || t === "step.recorded") {
             runningEvt = ev;
+        } else if (t === "run.hibernated") {
+            hibernatedEvt = ev;
+            if (!approvalReq) approvalReq = ev;
+        } else if (t === "run.hydrated") {
+            hydratedEvt = ev;
+            runningEvt = ev;
+            if (!approvalGrant) approvalGrant = ev;
         } else if (t === "tool.invoked") {
             invokedCount++;
             toolInvoked = ev;
@@ -96,9 +105,14 @@ export function buildRunLifecycleStages(events: MissionEvent[]): RunLifecycleSta
     apply(0, intentEvt, "completed", "Mission intent accepted.");
     apply(1, proposalEvt ?? intentEvt, "completed", "Proposal and execution scope prepared.");
 
+    const isHibernated = Boolean(
+        hibernatedEvt && (!hydratedEvt || hibernatedEvt.emitted_at >= hydratedEvt.emitted_at),
+    );
     if (approvalDeny) {
         apply(2, approvalReq ?? approvalDeny, "completed", "Approval gate evaluated.");
         apply(3, approvalDeny, "failed", "Approval denied.");
+    } else if (isHibernated && !completedEvt && !failedEvt) {
+        apply(2, hibernatedEvt, "active", "Paused and saved — awaiting decision to resume.");
     } else if (approvalReq && !approvalGrant && !completedEvt && !toolInvoked && !artifactEvt) {
         apply(2, approvalReq, "active", "Awaiting approval.");
     } else if (approvalGrant || toolInvoked || toolDone || artifactEvt || completedEvt || runningEvt) {

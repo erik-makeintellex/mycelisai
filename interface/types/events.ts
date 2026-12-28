@@ -1,6 +1,6 @@
-// V7 Event Spine — TypeScript types for mission runs and events.
-// Mirrors core/pkg/protocol/events.go and core/internal/runs/manager.go.
-// Used by RunTimeline.tsx, EventCard.tsx, ViewChain.tsx (Team E components).
+// V7/V8.3 Event Spine — TypeScript types for mission runs and events.
+// Mirrors core/pkg/protocol/events.go and core/internal/runs/status.go.
+// Used by RunTimeline.tsx, EventCard.tsx, ViewChain.tsx, and Activity surfaces.
 
 export type EventType =
   | 'mission.started'
@@ -19,11 +19,24 @@ export type EventType =
   | 'memory.recalled'
   | 'trigger.fired'
   | 'trigger.skipped'
-  | 'scheduler.tick';
+  | 'scheduler.tick'
+  | 'template.cloned'
+  | 'config.applied'
+  | 'step.recorded'
+  | 'run.hibernated'
+  | 'run.hydrated';
 
 export type EventSeverity = 'debug' | 'info' | 'warn' | 'error';
 
-export type RunStatus = 'pending' | 'running' | 'completed' | 'failed';
+export type RunStatus =
+  | 'pending'
+  | 'running'
+  | 'input_required'
+  | 'auth_required'
+  | 'completed'
+  | 'failed'
+  | 'canceled'
+  | 'rejected';
 
 // MissionEventEnvelope is the authoritative audit record for a mission execution event.
 // Returned by GET /api/v1/runs/{id}/events.
@@ -80,6 +93,11 @@ export const EVENT_TYPE_COLORS: Record<string, string> = {
   'trigger.fired':     '#f59e0b',
   'trigger.skipped':   '#71717a',
   'scheduler.tick':    '#71717a',
+  'template.cloned':   '#06b6d4',
+  'config.applied':    '#10b981',
+  'step.recorded':     '#38bdf8', // sky
+  'run.hibernated':    '#f59e0b', // amber pause
+  'run.hydrated':      '#06b6d4', // cyan resume
 };
 
 export const SEVERITY_COLORS: Record<EventSeverity, string> = {

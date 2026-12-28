@@ -13,16 +13,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// RunStatus classifies the lifecycle state of a mission run.
-type RunStatus = string
-
-const (
-	StatusPending   RunStatus = "pending"
-	StatusRunning   RunStatus = "running"
-	StatusCompleted RunStatus = "completed"
-	StatusFailed    RunStatus = "failed"
-)
-
 // MissionRun is a single execution instance of a mission.
 // One mission definition → many runs (each activation = new run).
 type MissionRun struct {
@@ -59,10 +49,11 @@ func (m *Manager) CreateRun(ctx context.Context, missionID string) (string, erro
 	}
 
 	id := uuid.New().String()
+	tenantID := TenantIDFromContext(ctx)
 	_, err := m.db.ExecContext(ctx, `
 		INSERT INTO mission_runs (id, mission_id, tenant_id, status, run_depth, started_at)
 		VALUES ($1, $2, $3, $4, $5, $6)
-	`, id, missionID, "default", StatusRunning, 0, time.Now())
+	`, id, missionID, tenantID, StatusRunning, 0, time.Now())
 	if err != nil {
 		return "", fmt.Errorf("runs: insert failed: %w", err)
 	}
@@ -79,10 +70,11 @@ func (m *Manager) CreateChildRun(ctx context.Context, missionID, parentRunID str
 	}
 
 	id := uuid.New().String()
+	tenantID := TenantIDFromContext(ctx)
 	_, err := m.db.ExecContext(ctx, `
 		INSERT INTO mission_runs (id, mission_id, tenant_id, status, run_depth, parent_run_id, started_at)
 		VALUES ($1, $2, $3, $4, $5, NULLIF($6,'')::uuid, $7)
-	`, id, missionID, "default", StatusRunning, depth, parentRunID, time.Now())
+	`, id, missionID, tenantID, StatusRunning, depth, parentRunID, time.Now())
 	if err != nil {
 		return "", fmt.Errorf("runs: insert child failed: %w", err)
 	}
@@ -91,27 +83,41 @@ func (m *Manager) CreateChildRun(ctx context.Context, missionID, parentRunID str
 	return id, nil
 }
 
-// UpdateRunStatus sets the run status. For terminal statuses (completed, failed),
-// completed_at is also set.
+// UpdateRunStatus sets the run status. Terminal statuses (completed, failed,
+// canceled, rejected) set completed_at and are immutable once reached.
 // Implements protocol.RunsManager.UpdateRunStatus.
 func (m *Manager) UpdateRunStatus(ctx context.Context, runID string, status string) error {
 	if m.db == nil {
 		return fmt.Errorf("runs: database not available")
 	}
+	if !IsValidRunStatus(status) {
+		return fmt.Errorf("runs: invalid status %q", status)
+	}
 
-	var err error
-	switch status {
-	case StatusCompleted, StatusFailed:
-		_, err = m.db.ExecContext(ctx, `
-			UPDATE mission_runs SET status = $1, completed_at = NOW() WHERE id = $2
+	var (
+		res sql.Result
+		err error
+	)
+	if IsTerminalRunStatus(status) {
+		res, err = m.db.ExecContext(ctx, `
+			UPDATE mission_runs
+			SET status = $1, completed_at = NOW()
+			WHERE id = $2
+			  AND status NOT IN ('completed', 'failed', 'canceled', 'rejected')
 		`, status, runID)
-	default:
-		_, err = m.db.ExecContext(ctx, `
-			UPDATE mission_runs SET status = $1 WHERE id = $2
+	} else {
+		res, err = m.db.ExecContext(ctx, `
+			UPDATE mission_runs
+			SET status = $1
+			WHERE id = $2
+			  AND status NOT IN ('completed', 'failed', 'canceled', 'rejected')
 		`, status, runID)
 	}
 	if err != nil {
 		return fmt.Errorf("runs: update status failed: %w", err)
+	}
+	if affected, affErr := res.RowsAffected(); affErr == nil && affected == 0 {
+		return fmt.Errorf("runs: transition to %q rejected for run %s (missing or already terminal)", status, runID)
 	}
 	return nil
 }
