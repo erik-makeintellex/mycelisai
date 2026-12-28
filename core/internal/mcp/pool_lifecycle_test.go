@@ -67,3 +67,22 @@ func TestNewMCPProcessContext_DecoupledFromCaller(t *testing.T) {
 		t.Fatal("expected process context canceled after explicit cancel()")
 	}
 }
+
+func TestExtractCorruptNPXCacheDir(t *testing.T) {
+	stderr := "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/data/mcp-cache/npm/_npx/92668d6008b43da4/node_modules/hono/ws'"
+	if got := extractCorruptNPXCacheDir(stderr); got != "/data/mcp-cache/npm/_npx/92668d6008b43da4" {
+		t.Fatalf("extractCorruptNPXCacheDir = %q, want /data/mcp-cache/npm/_npx/92668d6008b43da4", got)
+	}
+	if got := extractCorruptNPXCacheDir("npm error 404 Not Found"); got != "" {
+		t.Fatalf("expected empty dir for 404 stderr, got %q", got)
+	}
+}
+
+func TestFormatMCPErrorWithStderr_SurfacesRootCause(t *testing.T) {
+	stderr := "npm warn deprecated foo\nnpm error 404 Not Found - GET https://registry.npmjs.org/missing\n"
+	got := formatMCPErrorWithStderr("initialize", context.DeadlineExceeded, stderr)
+	want := "initialize: context deadline exceeded (npm error 404 Not Found - GET https://registry.npmjs.org/missing)"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}

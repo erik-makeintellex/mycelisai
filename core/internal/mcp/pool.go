@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/mark3labs/mcp-go/client"
-	"github.com/mark3labs/mcp-go/client/transport"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -44,28 +43,18 @@ func NewClientPool(svc *Service) *ClientPool {
 func (p *ClientPool) Connect(ctx context.Context, cfg ServerConfig) error {
 	p.closeExistingClient(cfg.ID)
 
-	var t transport.Interface
-	var err error
+	stderrOut, err := p.connectOnce(ctx, cfg)
+	if err != nil && maybePurgeCorruptNPXCache(cfg, stderrOut) {
+		_, err = p.connectOnce(ctx, cfg)
+	}
+	return err
+}
 
-	switch cfg.Transport {
-	case "stdio":
-		envSlice := make([]string, 0, len(cfg.Env))
-		for k, v := range cfg.Env {
-			envSlice = append(envSlice, k+"="+v)
-		}
-		t = transport.NewStdio(cfg.Command, envSlice, cfg.Args...)
-
-	case "sse":
-		t, err = transport.NewStreamableHTTP(cfg.URL)
-		if err != nil {
-			_ = updateMCPStatusDetached(p.service, cfg.ID, "error", fmt.Sprintf("transport init: %v", err))
-			return fmt.Errorf("create streamable HTTP transport for %s: %w", cfg.Name, err)
-		}
-
-	default:
-		errMsg := fmt.Sprintf("unsupported transport type: %s", cfg.Transport)
-		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", errMsg)
-		return fmt.Errorf("%s", errMsg)
+func (p *ClientPool) connectOnce(ctx context.Context, cfg ServerConfig) (string, error) {
+	t, stdioTransport, err := buildMCPTransport(cfg)
+	if err != nil {
+		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", err.Error())
+		return "", fmt.Errorf("create transport for %s: %w", cfg.Name, err)
 	}
 
 	c := client.NewClient(t)
@@ -78,7 +67,12 @@ func (p *ClientPool) Connect(ctx context.Context, cfg ServerConfig) error {
 	if err := c.Start(procCtx); err != nil {
 		cleanupFailed()
 		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", fmt.Sprintf("start: %v", err))
-		return fmt.Errorf("start mcp client for %s: %w", cfg.Name, err)
+		return "", fmt.Errorf("start mcp client for %s: %w", cfg.Name, err)
+	}
+
+	var stderrBuf *stderrCapture
+	if stdioTransport != nil {
+		stderrBuf = startStderrCapture(stdioTransport.Stderr())
 	}
 
 	initCtx, initCancel := withMCPInitTimeout(ctx)
@@ -94,15 +88,19 @@ func (p *ClientPool) Connect(ctx context.Context, cfg ServerConfig) error {
 	}
 	if _, err := c.Initialize(initCtx, initReq); err != nil {
 		cleanupFailed()
-		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", fmt.Sprintf("initialize: %v", err))
-		return fmt.Errorf("initialize mcp session for %s: %w", cfg.Name, err)
+		stderrText := stderrBuf.String()
+		errSummary := formatMCPErrorWithStderr("initialize", err, stderrText)
+		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", errSummary)
+		return stderrText, fmt.Errorf("initialize mcp session for %s: %s", cfg.Name, errSummary)
 	}
 
 	toolsResult, err := c.ListTools(initCtx, mcp.ListToolsRequest{})
 	if err != nil {
 		cleanupFailed()
-		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", fmt.Sprintf("list tools: %v", err))
-		return fmt.Errorf("discover tools for %s: %w", cfg.Name, err)
+		stderrText := stderrBuf.String()
+		errSummary := formatMCPErrorWithStderr("list tools", err, stderrText)
+		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", errSummary)
+		return stderrText, fmt.Errorf("discover tools for %s: %s", cfg.Name, errSummary)
 	}
 
 	tools := toolsResult.Tools
@@ -110,18 +108,18 @@ func (p *ClientPool) Connect(ctx context.Context, cfg ServerConfig) error {
 	if err != nil {
 		cleanupFailed()
 		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", fmt.Sprintf("convert tools: %v", err))
-		return fmt.Errorf("convert tools for %s: %w", cfg.Name, err)
+		return stderrBuf.String(), fmt.Errorf("convert tools for %s: %w", cfg.Name, err)
 	}
 
 	if err := cacheMCPToolsDetached(p.service, cfg.ID, toolDefs); err != nil {
 		cleanupFailed()
 		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", fmt.Sprintf("cache tools: %v", err))
-		return fmt.Errorf("cache tools for %s: %w", cfg.Name, err)
+		return stderrBuf.String(), fmt.Errorf("cache tools for %s: %w", cfg.Name, err)
 	}
 
 	if err := updateMCPStatusDetached(p.service, cfg.ID, "connected", ""); err != nil {
 		cleanupFailed()
-		return fmt.Errorf("update status for %s: %w", cfg.Name, err)
+		return stderrBuf.String(), fmt.Errorf("update status for %s: %w", cfg.Name, err)
 	}
 
 	p.mu.Lock()
@@ -136,7 +134,7 @@ func (p *ClientPool) Connect(ctx context.Context, cfg ServerConfig) error {
 	p.mu.Unlock()
 
 	log.Printf("mcp pool: connected to %s (%s), discovered %d tools", cfg.Name, cfg.ID, len(tools))
-	return nil
+	return stderrBuf.String(), nil
 }
 
 func (p *ClientPool) closeExistingClient(serverID uuid.UUID) {

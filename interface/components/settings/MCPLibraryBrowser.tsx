@@ -96,7 +96,7 @@ export function MCPLibraryBrowserBody({ onInstalled }: MCPLibraryBrowserProps = 
     const [installMessage, setInstallMessage] = useState<string | null>(null);
 
     useEffect(() => { fetchLibrary(); }, [fetchLibrary]);
-    const installedNames = new Set(mcpServers.map((s) => s.name));
+    const serversByName = new Map(mcpServers.map((s) => [s.name, s]));
 
     const handleInstallClick = (entry: MCPLibraryEntry) => {
         const hasRequiredEnv = (entry.environment_variables && entry.environment_variables.length > 0) || (entry.env && Object.keys(entry.env).length > 0);
@@ -193,8 +193,10 @@ export function MCPLibraryBrowserBody({ onInstalled }: MCPLibraryBrowserProps = 
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {cat.servers.map((entry) => {
-                            const isInstalled = installedNames.has(entry.name);
-                            const isInstalling = installingName === entry.name;
+                            const existing = serversByName.get(entry.name);
+                            const isConnected = existing?.status === "connected";
+                            const isRetryable = existing?.status === "error" || existing?.status === "stopped";
+                            const isInstalling = installingName === entry.name || existing?.status === "installing" || existing?.status === "installed";
                             const primaryPackage = entry.packages?.[0];
                             const versionPolicy = primaryPackage?.version || entry.version;
                             return (
@@ -216,22 +218,18 @@ export function MCPLibraryBrowserBody({ onInstalled }: MCPLibraryBrowserProps = 
                                         </div>
                                         <button
                                             onClick={() => handleInstallClick(entry)}
-                                            disabled={isInstalled || isInstalling}
+                                            disabled={isConnected || isInstalling}
                                             className={`flex-shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold transition-colors ${
-                                                isInstalled
+                                                isConnected
                                                     ? "bg-cortex-success/10 text-cortex-success/60 border border-cortex-success/20 cursor-default"
                                                     : isInstalling
                                                     ? "bg-cortex-primary/10 text-cortex-primary border border-cortex-primary/20 cursor-wait"
+                                                    : isRetryable
+                                                    ? "bg-cortex-warning/10 text-cortex-warning border border-cortex-warning/30 hover:bg-cortex-warning/20"
                                                     : "bg-cortex-primary/10 text-cortex-primary border border-cortex-primary/30 hover:bg-cortex-primary/20"
                                             }`}
                                         >
-                                            {isInstalled ? (
-                                                "INSTALLED"
-                                            ) : isInstalling ? (
-                                                <><Loader2 className="w-3 h-3 animate-spin" /> INSTALLING</>
-                                            ) : (
-                                                <><Download className="w-3 h-3" /> INSTALL</>
-                                            )}
+                                            {isConnected ? "INSTALLED" : isInstalling ? <><Loader2 className="w-3 h-3 animate-spin" /> INSTALLING</> : <><Download className="w-3 h-3" /> {isRetryable ? "RETRY" : "INSTALL"}</>}
                                         </button>
                                     </div>
                                     <div className="flex flex-wrap gap-1">
