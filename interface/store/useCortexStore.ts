@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { CortexState } from '@/store/cortexStoreState';
+import { createCortexAetherrfSlice } from '@/store/cortexStoreAetherrfSlice';
 import { createCortexAutomationRuntimeSlice } from '@/store/cortexStoreAutomationRuntimeSlice';
 import { createCortexGovernanceSystemSlice } from '@/store/cortexStoreGovernanceSystemSlice';
 import { createCortexGraphUiSlice } from '@/store/cortexStoreGraphUiSlice';
@@ -27,6 +28,7 @@ function createCortexComposition(set: CortexSet, get: CortexGet) {
         // Resources + settings surfaces
         ...createCortexResourceCatalogSlice(set, get),
         ...createCortexMcpSlice(set, get),
+        ...createCortexAetherrfSlice(set),
         ...createCortexUserSettingsSlice(set, get),
 
         // Mission chat + governance contract
