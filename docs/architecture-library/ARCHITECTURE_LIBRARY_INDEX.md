@@ -2,7 +2,7 @@
 > Navigation: [Project README](../../README.md) | [Docs Home](../README.md)
 
 > Status: Canonical
-> Last Updated: 2026-12-06
+> Last Updated: 2026-12-27
 > Purpose: Maintain one precise, durable documentation surface for product target, runtime structure, UI contract, and delivery proof.
 
 ## TOC
@@ -52,6 +52,8 @@ V8.2/B2+ work may proceed when it is modular and proof-producing. Keep each slic
 | [V8 Config and Bootstrap Model](V8_CONFIG_AND_BOOTSTRAP_MODEL.md) | planning configuration sources, templates, bootstrap behavior, or inheritance | V7-to-V8 bootstrap migration, template vs instantiated organization, and precedence rules |
 | [V8 UI/API and Operator Experience Contract](V8_UI_API_AND_OPERATOR_EXPERIENCE_CONTRACT.md) | changing first-run flow, AI Organization creation, Soma-primary workspace, or screen-to-API mapping | canonical V8 operator PRD, source-of-truth layering, and UI/API contracts |
 | [V8.3 Current-State Convergence PRD](mycelis_soma_updated_prd_v8_3_current_state_convergence.md) | coordinating `MYC-RC-000` through `MYC-RC-003` convergence, package-first delivery, Codex task artifact planning, OutputRef normalization, proof-envelope work, or V8.3 promotion decisions | candidate convergence plan for DeliveryPackage/OutputRef/proof/timeline alignment against current implementation state |
+| [V8.3 Durable Execution And Deterministic Replay Contract](V8_3_DURABLE_EXECUTION_AND_REPLAY_CONTRACT.md) | implementing V8.3/V9 kernel hardening: Migration `042` step journal, Hibernate/Hydrate on CE-1 pauses, zero-leak `ReplayInterceptor`, or Wave 1–4 rollout sequencing | frozen Contract #1 elevating the event spine into a replayable execution kernel aligned with A2A v1.0 states |
+| [V8.3 Manifestation Aspect Composition Contract](V8_3_MANIFESTATION_ASPECT_COMPOSITION_CONTRACT.md) | extending State 3 Governed Manifestation cards (`SomaManifestationPanel`), adding kernel pause/sandbox/learning aspects, or tuning Default vs `[View Proof Details]` disclosure | canonical registry-driven UI composition contract for manifestation aspects under the 300-line quality gate |
 | [MYC-RC-003 Proof Envelope Delivery Plan](MYC_RC_003_PROOF_ENVELOPE_DELIVERY_PLAN.md) | implementing proof-backed retained outputs, artifact-linked package files, proof readback, or the Windows-managed MYC-RC proof lane | active delivery plan for the minimum universal proof envelope, starting with Codex task packages |
 | [MYC-RC-004 Delivery Experience Plan](MYC_RC_004_DELIVERY_EXPERIENCE_PLAN.md) | building company starter templates, the Deployments view, read-only config views, or governed clone/apply of templates and groups | active delivery plan for zero-config strong delivery, readable advanced config, and one explainable deployments page |
 | [V8.1 Living Organization Architecture](V8_1_LIVING_ORGANIZATION_ARCHITECTURE.md) | checking the V8.1 foundation and compatibility baseline | baseline architecture for loops, continuity, capabilities, and bounded automations |
@@ -109,6 +111,8 @@ V8.2/B2+ work may proceed when it is modular and proof-producing. Keep each slic
 30. Use [V8 UI Team Full Test Set](V8_UI_TEAM_FULL_TEST_SET.md) when you need one complete UI/browser validation set.
 31. Use [V8.2 Full Production Architecture](../../architecture/v8-2.md) when checking whether a surface belongs to the active B2+ delivery frame or canonical full production target.
 32. Use [V8 Inter-Agent Communication And Service-Address Architecture](V8_INTERAGENT_COMMUNICATION_AND_SERVICE_ADDRESS_ARCHITECTURE.md) when aligning subject-addressed A2A NATS buses, `OutputRef` claim-check storage, or `ServiceAddressBook` backend resolution across Rancher Desktop, `k3d`, Compose, and Enterprise Kubernetes.
+33. Use [V8.3 Durable Execution And Deterministic Replay Contract](V8_3_DURABLE_EXECUTION_AND_REPLAY_CONTRACT.md) before starting Wave 1 kernel work (`run_steps`, `run_checkpoints`, Hibernate/Hydrate, `ReplayInterceptor`).
+34. Use [V8.3 Manifestation Aspect Composition Contract](V8_3_MANIFESTATION_ASPECT_COMPOSITION_CONTRACT.md) when composing or extending State 3 Governed Manifestation aspects in `interface/components/soma/manifestation/`.
 
 Execution governance reminder:
 - [Delivery Governance And Testing V7](DELIVERY_GOVERNANCE_AND_TESTING_V7.md) and [Team Execution And Global State Protocol V7](TEAM_EXECUTION_AND_GLOBAL_STATE_PROTOCOL_V7.md) remain authoritative migration inputs for delivery discipline.

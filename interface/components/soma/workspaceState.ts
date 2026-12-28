@@ -1,5 +1,26 @@
 import { COUNCIL_LABELS, sourceNodeLabel } from "@/lib/labels";
-import type { ChatArtifactRef, ChatMessage, FormedOrganizationRef, OutputRef, ProposalData } from "@/store/useCortexStore";
+import type { ChatArtifactRef, ChatMessage, FormedOrganizationRef, OutputRef } from "@/store/useCortexStore";
+import type {
+  ManifestationArtifactItem,
+  ManifestationProposalItem,
+  ManifestationRunItem,
+  ManifestationSnapshot,
+  ManifestationTeamItem,
+} from "./manifestation/types";
+
+export type {
+  ManifestationArtifactItem,
+  ManifestationAspectDescriptor,
+  ManifestationAspectKey,
+  ManifestationAspectProps,
+  ManifestationPauseItem,
+  ManifestationPauseReason,
+  ManifestationProposalItem,
+  ManifestationRunItem,
+  ManifestationSandboxDiffItem,
+  ManifestationSnapshot,
+  ManifestationTeamItem,
+} from "./manifestation/types";
 
 export function humanizeManifestationLabel(raw: string): string {
   const trimmed = raw.trim();
@@ -26,38 +47,6 @@ export interface FocusedTeamSummary {
   id: string;
   name: string;
   agents?: Array<{ id?: string; name?: string; role?: string }>;
-}
-
-export interface ManifestationProposalItem {
-  id: string;
-  proposal: ProposalData;
-  status: string;
-}
-
-export interface ManifestationTeamItem {
-  id: string;
-  name: string;
-  roleSummary: string;
-}
-
-export interface ManifestationRunItem {
-  runId: string;
-  stage: string;
-}
-
-export interface ManifestationArtifactItem {
-  key: string;
-  title: string;
-  path?: string;
-  verified: boolean;
-}
-
-export interface ManifestationSnapshot {
-  organizations: FormedOrganizationRef[];
-  proposals: ManifestationProposalItem[];
-  teams: ManifestationTeamItem[];
-  runs: ManifestationRunItem[];
-  artifacts: ManifestationArtifactItem[];
 }
 
 export function messageHasManifestation(message: ChatMessage): boolean {
