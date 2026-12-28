@@ -78,11 +78,20 @@ type ScopedToolPolicy struct {
 	EnforceRole bool
 }
 
-// ScopedToolExecutor wraps a CompositeToolExecutor with strict deny-by-default
+// ToolDispatcher is the narrow tool execution interface satisfied by
+// CompositeToolExecutor, ScopedToolExecutor, and ReplayToolDispatcher.
+type ToolDispatcher = MCPToolExecutor
+
+var (
+	_ ToolDispatcher = (*CompositeToolExecutor)(nil)
+	_ ToolDispatcher = (*ScopedToolExecutor)(nil)
+)
+
+// ScopedToolExecutor wraps a ToolDispatcher with strict deny-by-default
 // per-agent allowlisting for both internal and MCP tools, plus registered
 // exchange capability checks and governance policy evaluation.
 type ScopedToolExecutor struct {
-	inner           *CompositeToolExecutor
+	inner           ToolDispatcher
 	allowedInternal map[string]struct{}
 	allowedMCP      []mcp.ToolRef        // parsed from agent manifest
 	serverNames     map[uuid.UUID]string // serverID → server name (for ToolRef matching)
@@ -92,7 +101,7 @@ type ScopedToolExecutor struct {
 // NewScopedToolExecutor creates a deny-by-default scoped executor from the
 // agent's explicit MCP tool refs. With zero MCP refs, all MCP tools are denied.
 // Internal tools require explicit declaration via NewScopedToolExecutorWithPolicy.
-func NewScopedToolExecutor(inner *CompositeToolExecutor, mcpRefs []mcp.ToolRef, serverNames map[uuid.UUID]string) *ScopedToolExecutor {
+func NewScopedToolExecutor(inner ToolDispatcher, mcpRefs []mcp.ToolRef, serverNames map[uuid.UUID]string) *ScopedToolExecutor {
 	return NewScopedToolExecutorWithPolicy(inner, nil, mcpRefs, serverNames, ScopedToolPolicy{})
 }
 
@@ -100,12 +109,15 @@ func NewScopedToolExecutor(inner *CompositeToolExecutor, mcpRefs []mcp.ToolRef, 
 // enforcing explicit internal tool allowlists, MCP tool refs, role capability
 // boundaries, and optional governance guard evaluation.
 func NewScopedToolExecutorWithPolicy(
-	inner *CompositeToolExecutor,
+	inner ToolDispatcher,
 	declaredTools []string,
 	mcpRefs []mcp.ToolRef,
 	serverNames map[uuid.UUID]string,
 	policy ScopedToolPolicy,
 ) *ScopedToolExecutor {
+	if comp, ok := inner.(*CompositeToolExecutor); ok && comp == nil {
+		inner = nil
+	}
 	if len(mcpRefs) == 0 && len(declaredTools) > 0 {
 		mcpRefs = mcp.ExtractMCPRefs(declaredTools)
 	}
@@ -151,10 +163,14 @@ func (s *ScopedToolExecutor) FindToolByName(ctx context.Context, name string) (u
 }
 
 func (s *ScopedToolExecutor) findAllowedMCPTool(ctx context.Context, name string) (uuid.UUID, string, bool) {
-	if s == nil || s.inner == nil || s.inner.mcp == nil || len(s.allowedMCP) == 0 {
+	if s == nil || s.inner == nil || len(s.allowedMCP) == 0 {
 		return uuid.Nil, "", false
 	}
-	serverID, toolName, err := s.inner.mcp.FindToolByName(ctx, name)
+	comp, ok := s.inner.(*CompositeToolExecutor)
+	if !ok || comp == nil || comp.mcp == nil {
+		return uuid.Nil, "", false
+	}
+	serverID, toolName, err := comp.mcp.FindToolByName(ctx, name)
 	if err != nil || serverID == uuid.Nil || toolName == "" {
 		return uuid.Nil, "", false
 	}
