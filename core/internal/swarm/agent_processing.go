@@ -38,8 +38,20 @@ func (a *Agent) processMessageStructured(input string, priorHistory []cognitive.
 		a.turnIndex = 0
 	}
 
+	session, sessErr := a.beginDurableSession()
+	if sessErr != nil {
+		log.Printf("Agent [%s] durable session init failed: %v", a.Manifest.ID, sessErr)
+		return ProcessResult{Availability: &cognitive.ExecutionAvailability{
+			Available: false, Code: "step_journal_unavailable",
+			Summary:           "Could not restore execution progress from the step journal.",
+			RecommendedAction: "Check database connectivity and retry.",
+		}}
+	}
+	a.activeSession = session
+	defer func() { a.activeSession = nil }()
+
 	req, profile := a.buildInferRequest(input, priorHistory)
-	resp, err := a.brain.InferWithContract(a.ctx, req)
+	resp, err := a.inferWithSession(a.activeSession, req)
 	if err != nil {
 		log.Printf("Agent [%s] brain freeze: %v", a.Manifest.ID, err)
 		availability := a.brain.ExecutionAvailability(profile, a.Manifest.Provider)

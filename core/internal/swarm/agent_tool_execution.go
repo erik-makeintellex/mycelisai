@@ -71,7 +71,7 @@ func (a *Agent) executeToolIteration(i int, req *cognitive.InferRequest, toolCal
 	if isMCPTool {
 		a.publishToolBusSignal(protocol.PayloadKindStatus, protocol.SourceKindMCP, map[string]any{"state": "invoked", "tool": toolCall.Name, "server_id": serverID.String(), "iteration": i + 1, "arguments": toolCall.Arguments, "team_input": fmt.Sprintf(protocol.TopicTeamInternalTrigger, a.TeamID)})
 	}
-	toolResult, err := a.toolExecutor.CallTool(toolCtx, serverID, toolCall.Name, toolCall.Arguments)
+	toolResult, err := a.callToolWithSession(a.activeSession, toolCtx, serverID, toolCall.Name, toolCall.Arguments)
 	if err != nil {
 		failedToolCalls[fingerprint]++
 		log.Printf("Agent [%s] tool call failed: %v", a.Manifest.ID, err)
@@ -117,7 +117,7 @@ func (a *Agent) executeToolIteration(i int, req *cognitive.InferRequest, toolCal
 		cognitive.ChatMessage{Role: "assistant", Content: result.responseText},
 		cognitive.ChatMessage{Role: "user", Content: fmt.Sprintf("Tool result from %s:\n%s\n\nContinue your response:", toolCall.Name, toolResult)},
 	)
-	updated, err := a.brain.InferWithContract(a.ctx, *req)
+	updated, err := a.inferWithSession(a.activeSession, *req)
 	if err != nil {
 		log.Printf("Agent [%s] re-inference failed: %v", a.Manifest.ID, err)
 		return false

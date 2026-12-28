@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/mycelis/core/internal/cognitive"
+	"github.com/mycelis/core/internal/runtime"
 	"github.com/mycelis/core/pkg/protocol"
 	"github.com/nats-io/nats.go"
 )
@@ -23,7 +24,7 @@ type Agent struct {
 	TeamInputs         []string
 	TeamDeliveries     []string
 	nc                 *nats.Conn
-	brain              *cognitive.Router
+	brain              cognitive.InferenceEngine
 	toolExecutor       MCPToolExecutor
 	toolDescs          map[string]string
 	internalTools      *InternalToolRegistry
@@ -31,6 +32,8 @@ type Agent struct {
 	cancel             context.CancelFunc
 	eventEmitter       protocol.EventEmitter
 	runID              string
+	stepHydrator       *runtime.Hydrator
+	activeSession      *runtime.ExecutionSession
 	conversationLogger protocol.ConversationLogger
 	sessionID          string
 	turnIndex          int
@@ -40,7 +43,10 @@ type Agent struct {
 }
 
 // NewAgent creates a new Agent instance with lifecycle context.
-func NewAgent(ctx context.Context, manifest protocol.AgentManifest, teamID string, nc *nats.Conn, brain *cognitive.Router, toolExec MCPToolExecutor) *Agent {
+func NewAgent(ctx context.Context, manifest protocol.AgentManifest, teamID string, nc *nats.Conn, brain cognitive.InferenceEngine, toolExec MCPToolExecutor) *Agent {
+	if r, ok := brain.(*cognitive.Router); ok && r == nil {
+		brain = nil
+	}
 	agentCtx, cancel := context.WithCancel(ctx)
 	return &Agent{
 		Manifest:     manifest,
@@ -52,6 +58,15 @@ func NewAgent(ctx context.Context, manifest protocol.AgentManifest, teamID strin
 		cancel:       cancel,
 	}
 }
+
+func (a *Agent) SetInferenceEngine(engine cognitive.InferenceEngine) {
+	if r, ok := engine.(*cognitive.Router); ok && r == nil {
+		engine = nil
+	}
+	a.brain = engine
+}
+
+func (a *Agent) SetStepHydrator(hydrator *runtime.Hydrator) { a.stepHydrator = hydrator }
 
 func (a *Agent) SetToolDescriptions(descs map[string]string) { a.toolDescs = descs }
 
