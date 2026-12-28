@@ -35,7 +35,7 @@ describe("SomaCausalSummary", () => {
         expect(screen.getByText("Soma could not complete this")).toBeDefined();
         expect(screen.getByText("Plan the launch")).toBeDefined();
         expect(screen.getByText(/Blocked/)).toBeDefined();
-        expect(screen.getByTestId("soma-causal-stage-badge").textContent).toContain("Stage 9 · Recovery & Next Actions");
+        expect(screen.getByTestId("soma-causal-stage-badge").textContent).toContain("Needs Attention");
         expect(screen.getByTestId("soma-causal-diagnostic").textContent).not.toContain("memory.stream, mission_events");
         expect(screen.queryByText("Coordinated")).toBeNull();
         expect(screen.queryByText("Soma thread")).toBeNull();
@@ -52,7 +52,7 @@ describe("SomaCausalSummary", () => {
 
         expect(screen.getByTestId("soma-causal-summary").getAttribute("data-phase")).toBe("pending");
         expect(screen.getByText(/Waiting for Soma/)).toBeDefined();
-        expect(screen.getByTestId("soma-causal-stage-badge").textContent).toContain("Stage 5 · Mission Running");
+        expect(screen.getByTestId("soma-causal-stage-badge").textContent).toContain("Running");
     });
 
     it("summarizes a successful answer and surfaces run link when run_id is present", () => {
@@ -79,7 +79,7 @@ describe("SomaCausalSummary", () => {
         expect(screen.getByText("Soma just did this")).toBeDefined();
         expect(screen.getByText("Coordinated")).toBeDefined();
         expect(screen.getByText("Response in thread")).toBeDefined();
-        expect(screen.getByTestId("soma-causal-stage-badge").textContent).toContain("Stage 8 · Package & Proof Verified");
+        expect(screen.getByTestId("soma-causal-stage-badge").textContent).toContain("Completed");
         expect(screen.getByTestId("soma-causal-run-link").getAttribute("href")).toBe("/runs/run-777");
     });
 });

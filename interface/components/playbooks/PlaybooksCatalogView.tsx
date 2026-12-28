@@ -9,11 +9,13 @@ import {
   POPULAR_DELIVERABLE_STARTERS,
   type SomaSuggestion,
 } from "@/components/soma/somaCatalog";
+import { useCortexStore } from "@/store/useCortexStore";
 
 type CatalogFilter = "all" | "deliverables" | "playbooks";
 
 export default function PlaybooksCatalogView() {
   const router = useRouter();
+  const assistantName = useCortexStore((s) => s.assistantName) || "Soma";
   const [filter, setFilter] = useState<CatalogFilter>("all");
 
   const launchInSoma = (prompt: string) => {
@@ -32,13 +34,13 @@ export default function PlaybooksCatalogView() {
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-cortex-border pb-4">
           <div>
             <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-cortex-primary">
-              Soma Launchers
+              {assistantName} Playbooks
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-cortex-text-main">
-              Playbooks &amp; Deliverable Starters
+              Playbooks
             </h1>
             <p className="mt-1 text-sm text-cortex-text-muted">
-              Browse structured deliverable kits and multi-team council playbooks here, then launch any of them directly into a clean Soma conversation.
+              Browse starter workflows and team playbooks, then launch any of them directly in {assistantName}.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -47,13 +49,13 @@ export default function PlaybooksCatalogView() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-cortex-border bg-cortex-surface px-3 py-2 text-xs font-medium text-cortex-text-main transition hover:border-cortex-primary/40 hover:text-cortex-primary"
             >
               <FolderOpen className="h-3.5 w-3.5 text-cortex-primary" />
-              View Generated Deliverables
+              View Files
             </Link>
             <Link
               href="/dashboard"
               className="inline-flex items-center gap-1.5 rounded-xl bg-cortex-primary px-3 py-2 text-xs font-semibold text-cortex-bg transition hover:opacity-90"
             >
-              Open Soma Chat
+              Open {assistantName} Chat
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -70,13 +72,13 @@ export default function PlaybooksCatalogView() {
             active={filter === "deliverables"}
             testId="playbooks-filter-deliverables"
             onClick={() => setFilter("deliverables")}
-            label={`Deliverable Starters (${POPULAR_DELIVERABLE_STARTERS.length})`}
+            label={`Starter Workflows (${POPULAR_DELIVERABLE_STARTERS.length})`}
           />
           <FilterTab
             active={filter === "playbooks"}
             testId="playbooks-filter-orchestration"
             onClick={() => setFilter("playbooks")}
-            label={`Orchestration & Council Playbooks (${ORCHESTRATION_PLAYBOOK_STARTERS.length})`}
+            label={`Team Playbooks (${ORCHESTRATION_PLAYBOOK_STARTERS.length})`}
           />
         </div>
 
@@ -85,7 +87,7 @@ export default function PlaybooksCatalogView() {
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-cortex-primary" />
               <h2 className="text-sm font-semibold uppercase tracking-wider text-cortex-text-main">
-                Popular Deliverable Starters
+                Popular Starter Workflows
               </h2>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -107,7 +109,7 @@ export default function PlaybooksCatalogView() {
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-cortex-primary" />
               <h2 className="text-sm font-semibold uppercase tracking-wider text-cortex-text-main">
-                Orchestration &amp; Council Playbooks
+                Team Playbooks
               </h2>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -74,10 +74,10 @@ export function ZoneA() {
         (pathname === currentOrganizationHref || pathname?.startsWith(currentOrganizationHref + '/') === true);
 
     const primaryNav = [
-        { href: '/dashboard', icon: Home, label: 'Soma Work', description: 'Ask first', testId: 'nav-dashboard' },
-        { href: '/playbooks', icon: Compass, label: 'Playbooks', description: 'Starters & playbooks', testId: 'nav-playbooks' },
-        { href: '/teams', icon: Users, label: 'Teams', description: 'Active workflows', testId: 'nav-teams', matchPrefix: !effectiveAdvancedMode ? '/deployments' : undefined },
-        { href: '/resources', icon: FolderCog, label: 'Durable Files', description: 'Deliverables & files', testId: 'nav-resources' },
+        { href: '/dashboard', icon: Home, label: 'Home', description: 'Ask & plan', testId: 'nav-dashboard' },
+        { href: '/playbooks', icon: Compass, label: 'Playbooks', description: 'Workflows & starters', testId: 'nav-playbooks' },
+        { href: '/teams', icon: Users, label: 'Teams', description: 'Active teams', testId: 'nav-teams', matchPrefix: !effectiveAdvancedMode ? '/deployments' : undefined },
+        { href: '/resources', icon: FolderCog, label: 'Files', description: 'Outputs & workspace', testId: 'nav-resources' },
         ...(lastOrganization ? [{
             href: currentOrganizationHref!,
             icon: Building2,
@@ -89,9 +89,9 @@ export function ZoneA() {
     ];
 
     const advancedNav = [
-        { href: '/activity', icon: Radio, label: 'Activity History', description: 'Runs & bus', testId: 'nav-activity' },
+        { href: '/activity', icon: Radio, label: 'Activity History', description: 'Runs & events', testId: 'nav-activity' },
         { href: '/runs', icon: Zap, label: 'Runs', description: 'Execution history', testId: 'nav-runs' },
-        { href: '/memory', icon: Brain, label: 'Memory & Continuity', description: 'Retained context', testId: 'nav-memory' },
+        { href: '/memory', icon: Brain, label: 'Memory', description: 'Saved context', testId: 'nav-memory' },
         { href: '/groups', icon: MessagesSquare, label: 'Groups', description: 'Operations', testId: 'nav-groups' },
         { href: '/deployments', icon: Boxes, label: 'Deployments', description: 'Runtime inventory', testId: 'nav-deployments' },
         { href: '/automations', icon: Workflow, label: 'Automations', description: 'Triggers & approvals', testId: 'nav-automations' },
@@ -162,13 +162,13 @@ export function ZoneA() {
                         aria-expanded={showBuilderItems}
                         onClick={() => setBuilderExpanded((prev) => !prev)}
                         className={`flex w-full items-center ${collapsed ? 'justify-center' : 'justify-center md:justify-between'} rounded-lg px-2 py-2 text-cortex-text-muted transition-colors hover:bg-cortex-bg hover:text-cortex-text-main`}
-                        title={showBuilderItems ? 'Collapse Builder & Administration' : 'Expand Builder & Administration'}
+                        title={showBuilderItems ? 'Collapse Admin & Tools' : 'Expand Admin & Tools'}
                     >
                         <span className="flex items-center gap-2.5 min-w-0">
                             <SlidersHorizontal className="w-4 h-4 flex-shrink-0" />
                             {!collapsed ? (
                                 <span className="hidden md:block truncate text-[11px] font-mono uppercase tracking-[0.16em]">
-                                    Builder &amp; Admin
+                                    Admin &amp; Tools
                                 </span>
                             ) : null}
                         </span>

@@ -68,7 +68,7 @@ describe('ProposedActionBlock', () => {
         expect(screen.getAllByText(/workspace\/logs\/hello_world\.py/i).length).toBeGreaterThan(0);
         expect(screen.getByText(/this action will change your workspace, so soma needs your approval before running it\./i)).toBeDefined();
         expect(screen.getByText(/approval required/i)).toBeDefined();
-        expect(screen.getByRole('button', { name: /view proof details/i })).toBeDefined();
+        expect(screen.getByRole('button', { name: /view details/i })).toBeDefined();
 
         // Technical metadata hidden behind [View Proof Details]
         expect(screen.queryByText(/risk medium/i)).toBeNull();
@@ -82,7 +82,7 @@ describe('ProposedActionBlock', () => {
     it('reveals cost, risk, tokens, and technical execution details when View Proof Details is clicked', () => {
         render(<ProposedActionBlock message={buildMessage({ run_id: 'run-uuid-999' })} />);
 
-        fireEvent.click(screen.getByRole('button', { name: /view proof details/i }));
+        fireEvent.click(screen.getByRole('button', { name: /view details/i }));
 
         expect(screen.getByText(/risk medium/i)).toBeDefined();
         expect(screen.getByText(/est\. cost 0\.45/i)).toBeDefined();
@@ -221,7 +221,7 @@ describe('ProposedActionBlock', () => {
         expect(screen.queryByText(/risk low/i)).toBeNull();
         expect(screen.queryByText(/auto approve/i)).toBeNull();
 
-        fireEvent.click(screen.getByRole('button', { name: /view proof details/i }));
+        fireEvent.click(screen.getByRole('button', { name: /view details/i }));
 
         expect(screen.getByText(/risk low/i)).toBeDefined();
         expect(screen.getByText(/auto approve/i)).toBeDefined();

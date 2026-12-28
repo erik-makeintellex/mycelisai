@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { BookOpen, Plus, Filter } from 'lucide-react';
 import { useCortexStore, type CatalogueAgent } from '@/store/useCortexStore';
 import AgentCard from './AgentCard';
+import { formatAgentRoleLabel } from './agentRoleLabels';
 import AgentEditorDrawer from './AgentEditorDrawer';
 
 const ROLE_FILTERS = ['all', 'cognitive', 'sensory', 'actuation', 'ledger'] as const;
@@ -102,7 +103,7 @@ export default function CataloguePage() {
                         >
                             {ROLE_FILTERS.map((f) => (
                                 <option key={f} value={f}>
-                                    {f === 'all' ? 'All Roles' : f}
+                                    {f === 'all' ? 'All Roles' : formatAgentRoleLabel(f)}
                                 </option>
                             ))}
                         </select>

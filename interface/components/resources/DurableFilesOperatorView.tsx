@@ -56,10 +56,10 @@ export default function DurableFilesOperatorView() {
                     <div>
                         <h1 className="flex items-center gap-2 text-2xl font-bold text-cortex-text-main tracking-tight">
                             <FolderOpen className="w-5 h-5 text-cortex-primary" />
-                            Durable Files &amp; Deliverables
+                            Files &amp; Outputs
                         </h1>
                         <p className="mt-1 text-sm text-cortex-text-muted">
-                            Browse, preview, open, and download files and deliverables produced across your workspace.
+                            Browse, preview, open, and download files and outputs created across your workspace.
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">

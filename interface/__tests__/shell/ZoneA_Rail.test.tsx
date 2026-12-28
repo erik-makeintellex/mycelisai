@@ -31,10 +31,10 @@ vi.mock('@/store/useCortexStore', () => ({
 import { ZoneA } from '@/components/shell/ZoneA_Rail';
 
 const DEFAULT_NAV_ENTRIES = [
-    { href: '/dashboard', label: 'Soma Work' },
+    { href: '/dashboard', label: 'Home' },
     { href: '/playbooks', label: 'Playbooks' },
     { href: '/teams', label: 'Teams' },
-    { href: '/resources', label: 'Durable Files' },
+    { href: '/resources', label: 'Files' },
 ];
 
 describe('ZoneA_Rail (V8.2 Operator vs. Builder Navigation)', () => {
@@ -122,7 +122,7 @@ describe('ZoneA_Rail (V8.2 Operator vs. Builder Navigation)', () => {
         render(<ZoneA />);
         expect(screen.getByText('Activity History')).toBeDefined();
         expect(screen.getByText('Runs')).toBeDefined();
-        expect(screen.getByText('Memory & Continuity')).toBeDefined();
+        expect(screen.getByText('Memory')).toBeDefined();
         expect(screen.getByText('Groups')).toBeDefined();
         expect(screen.getByText('Deployments')).toBeDefined();
         expect(screen.getByText('Automations')).toBeDefined();
@@ -206,17 +206,17 @@ describe('ZoneA_Rail (V8.2 Operator vs. Builder Navigation)', () => {
         const sidebar = screen.getByTestId('nav-sidebar');
         const toggle = screen.getByTestId('nav-sidebar-toggle');
         expect(sidebar.getAttribute('data-collapsed')).toBe('false');
-        expect(screen.getByText('Soma Work')).toBeDefined();
+        expect(screen.getByText('Home')).toBeDefined();
 
         fireEvent.click(toggle);
         expect(sidebar.getAttribute('data-collapsed')).toBe('true');
         expect(sidebar.className).toContain('w-16');
-        expect(screen.queryByText('Soma Work')).toBeNull();
+        expect(screen.queryByText('Home')).toBeNull();
         expect(window.localStorage.getItem('mycelis-sidebar-collapsed')).toBe('true');
 
         fireEvent.click(toggle);
         expect(sidebar.getAttribute('data-collapsed')).toBe('false');
-        expect(screen.getByText('Soma Work')).toBeDefined();
+        expect(screen.getByText('Home')).toBeDefined();
         expect(window.localStorage.getItem('mycelis-sidebar-collapsed')).toBe('false');
     });
 });

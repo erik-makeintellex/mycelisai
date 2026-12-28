@@ -12,6 +12,7 @@ import {
   wrapSelectionInMarkdownQuote,
 } from "./intentInputFormatting";
 import { usePromptHistory } from "./usePromptHistory";
+import { useCortexStore } from "@/store/useCortexStore";
 
 export function SomaIntentInput({
   value,
@@ -40,6 +41,7 @@ export function SomaIntentInput({
   onQueue?: () => void;
   history?: string[];
 }) {
+  const assistantName = useCortexStore((s) => s.assistantName) || "Soma";
   const localRef = useRef<HTMLTextAreaElement | null>(null);
   const { handleHistoryKeyDown, resetNavigation, recordSubmitted } = usePromptHistory({
     value,
@@ -146,7 +148,7 @@ export function SomaIntentInput({
           placeholder={placeholder}
           autoFocus={autoFocus}
           disabled={disabled}
-          aria-label="Directive for Soma"
+          aria-label={`Message ${assistantName}`}
           className="max-h-64 w-full resize-none overflow-y-auto bg-transparent px-2 py-1.5 text-base leading-relaxed text-cortex-text-main placeholder-cortex-text-muted/65 focus:outline-none disabled:opacity-50"
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-cortex-border/60 pt-2.5">
@@ -223,7 +225,7 @@ export function SomaIntentInput({
           placeholder={loading ? "Type another work prompt to stack into Soma's queue..." : placeholder}
           autoFocus={autoFocus}
           disabled={disabled}
-          aria-label="Message Soma"
+          aria-label={`Message ${assistantName}`}
           className="min-h-[40px] max-h-48 flex-1 resize-none overflow-y-auto rounded-xl border border-cortex-border bg-cortex-bg px-3.5 py-2 text-sm leading-relaxed text-cortex-text-main placeholder-cortex-text-muted/60 focus:border-cortex-primary focus:outline-none focus:ring-1 focus:ring-cortex-primary/30 disabled:opacity-50"
         />
         <button

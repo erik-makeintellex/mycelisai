@@ -19,21 +19,21 @@ const STATUS_COPY: Record<CoreReachability, string> = {
 };
 
 const POSTURE_COPY: Record<Exclude<CoreReachability, "online">, string> = {
-  degraded: "Some supporting services are offline — governed execution may be limited",
-  unreachable: "Governed execution unavailable until Core is reachable",
-  unknown: "Confirming Core reachability and governance posture",
+  degraded: "Some supporting services are offline — actions may be limited",
+  unreachable: "Actions unavailable until Core is reachable",
+  unknown: "Checking service connection and approval settings",
 };
 
 const WORKSPACE_STATE_LABEL: Record<Exclude<SomaWorkspaceState, "intent_formation">, string> = {
-  collaborative_understanding: "Collaborative understanding",
-  governed_manifestation: "Governed manifestation",
+  collaborative_understanding: "Planning",
+  governed_manifestation: "Active Workspace",
 };
 
 export function SomaHeader({
   organizationName,
   status,
   activeMode,
-  governancePosture = "Governed execution enabled",
+  governancePosture = "Approvals required for changes",
   quickActions,
   contextSelector,
   manifestationToggle,
@@ -48,6 +48,7 @@ export function SomaHeader({
   manifestationToggle?: React.ReactNode;
   workspaceState?: SomaWorkspaceState;
 }) {
+  const assistantName = useCortexStore((s) => s.assistantName) || "Soma";
   const reachability = useCortexStore(selectCoreReachability);
   const setStatusDrawerOpen = useCortexStore((s) => s.setStatusDrawerOpen);
   const [statusOpen, setStatusOpen] = useState(false);
@@ -94,7 +95,7 @@ export function SomaHeader({
         <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-cortex-primary/25 bg-cortex-primary/10 px-2.5 py-1 text-[11px] font-mono uppercase tracking-[0.18em] text-cortex-primary">
             <Sparkles className="h-3 w-3" />
-            Soma
+            {assistantName}
           </div>
 
           {contextSelector}
