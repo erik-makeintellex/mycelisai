@@ -128,6 +128,7 @@ describe('MCPLibraryBrowser', () => {
                     transport: 'stdio',
                     status: 'error',
                     error: 'initialize: transport closed',
+                    created_at: '2026-12-28T00:00:00Z',
                     tools: [],
                 },
             ],

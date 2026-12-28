@@ -11,6 +11,7 @@ import {
   syncTextareaHeight,
   wrapSelectionInMarkdownQuote,
 } from "./intentInputFormatting";
+import { usePromptHistory } from "./usePromptHistory";
 
 export function SomaIntentInput({
   value,
@@ -24,6 +25,7 @@ export function SomaIntentInput({
   onChange,
   onSubmit,
   onQueue,
+  history,
 }: {
   value: string;
   disabled?: boolean;
@@ -36,8 +38,23 @@ export function SomaIntentInput({
   onChange: (value: string) => void;
   onSubmit: () => void;
   onQueue?: () => void;
+  history?: string[];
 }) {
   const localRef = useRef<HTMLTextAreaElement | null>(null);
+  const { handleHistoryKeyDown, resetNavigation, recordSubmitted } = usePromptHistory({
+    value,
+    onChange,
+    textareaRef: localRef,
+    historyOverride: history,
+  });
+  const submitWithHistory = () => {
+    recordSubmitted(value);
+    onSubmit();
+  };
+  const queueWithHistory = () => {
+    recordSubmitted(value);
+    onQueue?.();
+  };
   const assignRef = (node: HTMLTextAreaElement | null) => {
     localRef.current = node;
     if (inputRef) {
@@ -53,9 +70,12 @@ export function SomaIntentInput({
   const insideOpenFence = isCursorInsideOpenFence(value, value.length);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (handleHistoryKeyDown(event)) {
+      return;
+    }
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
       event.preventDefault();
-      onSubmit();
+      submitWithHistory();
       return;
     }
     if (event.key === "Enter" && !event.shiftKey) {
@@ -64,7 +84,7 @@ export function SomaIntentInput({
         return;
       }
       event.preventDefault();
-      onSubmit();
+      submitWithHistory();
     }
   };
 
@@ -117,7 +137,10 @@ export function SomaIntentInput({
           ref={assignRef}
           rows={3}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            resetNavigation();
+            onChange(event.target.value);
+          }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           placeholder={placeholder}
@@ -158,7 +181,7 @@ export function SomaIntentInput({
               <button
                 type="button"
                 data-testid="soma-queue-prompt-btn"
-                onClick={onQueue}
+                onClick={queueWithHistory}
                 disabled={disabled || !value.trim()}
                 title="Stack work prompt into Soma's queue"
                 className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-cortex-primary/30 bg-cortex-primary/10 px-3 text-xs font-semibold text-cortex-primary transition-colors hover:bg-cortex-primary/20 disabled:border-cortex-border disabled:bg-cortex-bg disabled:text-cortex-text-muted"
@@ -170,7 +193,7 @@ export function SomaIntentInput({
             <button
               type="button"
               data-testid="soma-send-btn"
-              onClick={onSubmit}
+              onClick={submitWithHistory}
               disabled={disabled || !value.trim()}
               title="Send to Soma"
               className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-cortex-primary px-4 text-xs font-semibold text-cortex-bg transition-colors hover:opacity-90 disabled:bg-cortex-border disabled:text-cortex-text-muted"
@@ -191,7 +214,10 @@ export function SomaIntentInput({
           ref={assignRef}
           rows={1}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            resetNavigation();
+            onChange(event.target.value);
+          }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           placeholder={loading ? "Type another work prompt to stack into Soma's queue..." : placeholder}
@@ -216,7 +242,7 @@ export function SomaIntentInput({
           <button
             type="button"
             data-testid="soma-queue-prompt-btn"
-            onClick={onQueue}
+            onClick={queueWithHistory}
             disabled={disabled || !value.trim()}
             title="Stack work prompt into Soma's queue"
             className="flex h-10 items-center justify-center gap-1 rounded-xl border border-cortex-primary/30 bg-cortex-primary/10 px-2.5 text-xs font-semibold text-cortex-primary transition-colors hover:bg-cortex-primary/20 disabled:border-cortex-border disabled:bg-cortex-bg disabled:text-cortex-text-muted"
@@ -228,7 +254,7 @@ export function SomaIntentInput({
         <button
           type="button"
           data-testid="soma-send-btn"
-          onClick={onSubmit}
+          onClick={submitWithHistory}
           disabled={disabled || !value.trim()}
           title={loading ? "Queue work prompt for Soma to review next" : "Send to Soma"}
           className="flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-xl bg-cortex-primary px-3 text-xs font-semibold text-cortex-bg transition-colors hover:opacity-90 disabled:bg-cortex-border disabled:text-cortex-text-muted"
