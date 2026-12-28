@@ -36,7 +36,7 @@ export interface ArbitrationSummary {
 }
 
 const LAYER_LABELS: Record<string, string> = {
-  GOVERNED_DOCTRINE: "Governed Doctrine",
+  GOVERNED_DOCTRINE: "Pinned Rules",
   PROJECT_MEMORY: "Project",
   AGENT_MEMORY: "Team / Agent",
   SOMA_MEMORY: "Soma",

@@ -178,11 +178,16 @@ func startMCPRuntime(ctx context.Context, sharedDB *sql.DB) (*mcp.Service, *mcp.
 	mcpService.ToolSets = mcpToolSets
 	mcpPool := mcp.NewClientPool(mcpService)
 	if servers, err := mcpService.List(ctx); err == nil {
-		mcpPool.ReconnectAll(ctx, servers)
+		if len(servers) > 0 {
+			log.Printf("MCP Ingress Active (reconnecting %d saved server(s) in background).", len(servers))
+			go mcpPool.ReconnectAll(ctx, servers)
+		} else {
+			log.Println("MCP Ingress Active.")
+		}
 	} else {
 		log.Printf("WARN: Failed to list MCP servers for reconnect: %v", err)
+		log.Println("MCP Ingress Active.")
 	}
-	log.Println("MCP Ingress Active.")
 	return mcpService, mcpPool, mcpToolSets
 }
 

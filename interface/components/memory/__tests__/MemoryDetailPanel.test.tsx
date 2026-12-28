@@ -47,7 +47,7 @@ describe("MemoryDetailPanel Governance & Conflict Resolution", () => {
         }),
       );
       expect(screen.getByTestId("memory-governance-notice").textContent).toContain(
-        "Promoted to Project Memory (Verified)",
+        "Saved to Project Memory (Verified)",
       );
     });
   });

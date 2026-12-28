@@ -11,6 +11,8 @@ import {
   syncTextareaHeight,
   wrapSelectionInMarkdownQuote,
 } from "./intentInputFormatting";
+import { usePromptHistory } from "./usePromptHistory";
+import { useCortexStore } from "@/store/useCortexStore";
 
 export function SomaIntentInput({
   value,
@@ -24,6 +26,7 @@ export function SomaIntentInput({
   onChange,
   onSubmit,
   onQueue,
+  history,
 }: {
   value: string;
   disabled?: boolean;
@@ -36,8 +39,24 @@ export function SomaIntentInput({
   onChange: (value: string) => void;
   onSubmit: () => void;
   onQueue?: () => void;
+  history?: string[];
 }) {
+  const assistantName = useCortexStore((s) => s.assistantName) || "Soma";
   const localRef = useRef<HTMLTextAreaElement | null>(null);
+  const { handleHistoryKeyDown, resetNavigation, recordSubmitted } = usePromptHistory({
+    value,
+    onChange,
+    textareaRef: localRef,
+    historyOverride: history,
+  });
+  const submitWithHistory = () => {
+    recordSubmitted(value);
+    onSubmit();
+  };
+  const queueWithHistory = () => {
+    recordSubmitted(value);
+    onQueue?.();
+  };
   const assignRef = (node: HTMLTextAreaElement | null) => {
     localRef.current = node;
     if (inputRef) {
@@ -53,9 +72,12 @@ export function SomaIntentInput({
   const insideOpenFence = isCursorInsideOpenFence(value, value.length);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (handleHistoryKeyDown(event)) {
+      return;
+    }
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
       event.preventDefault();
-      onSubmit();
+      submitWithHistory();
       return;
     }
     if (event.key === "Enter" && !event.shiftKey) {
@@ -64,7 +86,7 @@ export function SomaIntentInput({
         return;
       }
       event.preventDefault();
-      onSubmit();
+      submitWithHistory();
     }
   };
 
@@ -117,13 +139,16 @@ export function SomaIntentInput({
           ref={assignRef}
           rows={3}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            resetNavigation();
+            onChange(event.target.value);
+          }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           placeholder={placeholder}
           autoFocus={autoFocus}
           disabled={disabled}
-          aria-label="Directive for Soma"
+          aria-label={`Message ${assistantName}`}
           className="max-h-64 w-full resize-none overflow-y-auto bg-transparent px-2 py-1.5 text-base leading-relaxed text-cortex-text-main placeholder-cortex-text-muted/65 focus:outline-none disabled:opacity-50"
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-cortex-border/60 pt-2.5">
@@ -158,7 +183,7 @@ export function SomaIntentInput({
               <button
                 type="button"
                 data-testid="soma-queue-prompt-btn"
-                onClick={onQueue}
+                onClick={queueWithHistory}
                 disabled={disabled || !value.trim()}
                 title="Stack work prompt into Soma's queue"
                 className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-cortex-primary/30 bg-cortex-primary/10 px-3 text-xs font-semibold text-cortex-primary transition-colors hover:bg-cortex-primary/20 disabled:border-cortex-border disabled:bg-cortex-bg disabled:text-cortex-text-muted"
@@ -170,7 +195,7 @@ export function SomaIntentInput({
             <button
               type="button"
               data-testid="soma-send-btn"
-              onClick={onSubmit}
+              onClick={submitWithHistory}
               disabled={disabled || !value.trim()}
               title="Send to Soma"
               className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-cortex-primary px-4 text-xs font-semibold text-cortex-bg transition-colors hover:opacity-90 disabled:bg-cortex-border disabled:text-cortex-text-muted"
@@ -191,13 +216,16 @@ export function SomaIntentInput({
           ref={assignRef}
           rows={1}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            resetNavigation();
+            onChange(event.target.value);
+          }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           placeholder={loading ? "Type another work prompt to stack into Soma's queue..." : placeholder}
           autoFocus={autoFocus}
           disabled={disabled}
-          aria-label="Message Soma"
+          aria-label={`Message ${assistantName}`}
           className="min-h-[40px] max-h-48 flex-1 resize-none overflow-y-auto rounded-xl border border-cortex-border bg-cortex-bg px-3.5 py-2 text-sm leading-relaxed text-cortex-text-main placeholder-cortex-text-muted/60 focus:border-cortex-primary focus:outline-none focus:ring-1 focus:ring-cortex-primary/30 disabled:opacity-50"
         />
         <button
@@ -216,7 +244,7 @@ export function SomaIntentInput({
           <button
             type="button"
             data-testid="soma-queue-prompt-btn"
-            onClick={onQueue}
+            onClick={queueWithHistory}
             disabled={disabled || !value.trim()}
             title="Stack work prompt into Soma's queue"
             className="flex h-10 items-center justify-center gap-1 rounded-xl border border-cortex-primary/30 bg-cortex-primary/10 px-2.5 text-xs font-semibold text-cortex-primary transition-colors hover:bg-cortex-primary/20 disabled:border-cortex-border disabled:bg-cortex-bg disabled:text-cortex-text-muted"
@@ -228,7 +256,7 @@ export function SomaIntentInput({
         <button
           type="button"
           data-testid="soma-send-btn"
-          onClick={onSubmit}
+          onClick={submitWithHistory}
           disabled={disabled || !value.trim()}
           title={loading ? "Queue work prompt for Soma to review next" : "Send to Soma"}
           className="flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-xl bg-cortex-primary px-3 text-xs font-semibold text-cortex-bg transition-colors hover:opacity-90 disabled:bg-cortex-border disabled:text-cortex-text-muted"

@@ -11,6 +11,7 @@ import {
   syncTextareaHeight,
   wrapSelectionInMarkdownQuote,
 } from "@/components/soma/intentInputFormatting";
+import { usePromptHistory } from "@/components/soma/usePromptHistory";
 
 export function MissionControlAdvancedInput({
   value,
@@ -22,6 +23,7 @@ export function MissionControlAdvancedInput({
   onChange,
   onSubmit,
   onQueue,
+  history,
 }: {
   value: string;
   autoFocus?: boolean;
@@ -32,8 +34,23 @@ export function MissionControlAdvancedInput({
   onChange: (value: string) => void;
   onSubmit: () => void;
   onQueue?: () => void;
+  history?: string[];
 }) {
   const localRef = useRef<HTMLTextAreaElement | null>(null);
+  const { handleHistoryKeyDown, resetNavigation, recordSubmitted } = usePromptHistory({
+    value,
+    onChange,
+    textareaRef: localRef,
+    historyOverride: history,
+  });
+  const submitWithHistory = () => {
+    recordSubmitted(value);
+    onSubmit();
+  };
+  const queueWithHistory = () => {
+    recordSubmitted(value);
+    onQueue?.();
+  };
   const assignRef = (node: HTMLTextAreaElement | null) => {
     localRef.current = node;
     inputRef.current = node;
@@ -47,9 +64,12 @@ export function MissionControlAdvancedInput({
   const insideOpenFence = isCursorInsideOpenFence(value, value.length);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (handleHistoryKeyDown(event)) {
+      return;
+    }
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
       event.preventDefault();
-      onSubmit();
+      submitWithHistory();
       return;
     }
     if (event.key === "Enter" && !event.shiftKey) {
@@ -58,7 +78,7 @@ export function MissionControlAdvancedInput({
         return;
       }
       event.preventDefault();
-      onSubmit();
+      submitWithHistory();
     }
   };
 
@@ -104,7 +124,10 @@ export function MissionControlAdvancedInput({
           ref={assignRef}
           rows={1}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            resetNavigation();
+            onChange(event.target.value);
+          }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           autoFocus={autoFocus}
@@ -129,7 +152,7 @@ export function MissionControlAdvancedInput({
           <button
             type="button"
             data-testid="soma-queue-prompt-btn"
-            onClick={onQueue}
+            onClick={queueWithHistory}
             disabled={!value.trim()}
             title="Stack work prompt into Soma's queue"
             className="flex h-10 items-center justify-center gap-1 rounded-lg border border-cortex-primary/30 bg-cortex-primary/10 px-2.5 text-xs font-mono text-cortex-primary transition-colors hover:bg-cortex-primary/20 disabled:border-cortex-border disabled:bg-cortex-bg disabled:text-cortex-text-muted"
@@ -140,7 +163,7 @@ export function MissionControlAdvancedInput({
         )}
         <button
           type="button"
-          onClick={onSubmit}
+          onClick={submitWithHistory}
           disabled={!value.trim()}
           className={`flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-mono text-cortex-bg transition-colors disabled:bg-cortex-border disabled:text-cortex-text-muted ${
             broadcastMode

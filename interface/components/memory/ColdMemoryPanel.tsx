@@ -14,7 +14,7 @@ type LayerFilterValue = "" | "GOVERNED_DOCTRINE" | "PROJECT_MEMORY" | "AGENT_MEM
 
 const LAYER_FILTER_OPTIONS: Array<{ value: LayerFilterValue; label: string }> = [
   { value: "", label: "All" },
-  { value: "GOVERNED_DOCTRINE", label: "Governed Doctrine" },
+  { value: "GOVERNED_DOCTRINE", label: "Pinned Rules" },
   { value: "PROJECT_MEMORY", label: "Project" },
   { value: "AGENT_MEMORY", label: "Team / Agent" },
   { value: "SOMA_MEMORY", label: "Soma" },

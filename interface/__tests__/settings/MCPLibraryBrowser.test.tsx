@@ -116,4 +116,32 @@ describe('MCPLibraryBrowser', () => {
         expect(await screen.findByText(/GitHub personal access token used for repository access/i)).toBeDefined();
         expect((screen.getByLabelText(/GITHUB_PERSONAL_ACCESS_TOKEN \*/i) as HTMLInputElement).type).toBe('password');
     });
+
+    it('enables retry for library entries whose previous install failed', async () => {
+        const installFromLibrary = vi.fn().mockResolvedValue({ ok: true, message: 'Retrying install.' });
+        useCortexStore.setState({
+            installFromLibrary,
+            mcpServers: [
+                {
+                    id: 'srv-err-1',
+                    name: 'filesystem',
+                    transport: 'stdio',
+                    status: 'error',
+                    error: 'initialize: transport closed',
+                    created_at: '2026-12-28T00:00:00Z',
+                    tools: [],
+                },
+            ],
+        });
+
+        render(<MCPLibraryBrowser />);
+
+        const retryButton = screen.getByRole('button', { name: /retry/i });
+        expect((retryButton as HTMLButtonElement).disabled).toBe(false);
+        fireEvent.click(retryButton);
+
+        await waitFor(() => {
+            expect(installFromLibrary).toHaveBeenCalledWith('filesystem', undefined);
+        });
+    });
 });

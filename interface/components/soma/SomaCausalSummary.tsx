@@ -34,15 +34,15 @@ export function deriveSomaCausalPhase(messages: ChatMessage[]): {
 }
 
 function deriveLifecycleStageLabel(phase: CausalPhase, reply?: ChatMessage): string {
-  if (phase === "pending") return "Stage 5 · Mission Running";
-  if (phase === "failed") return "Stage 9 · Recovery & Next Actions";
+  if (phase === "pending") return "Running";
+  if (phase === "failed") return "Needs Attention";
   if (reply?.mode === "proposal" || reply?.proposal) {
-    return reply.proposal_status === "executed" ? "Stage 8 · Proof Verified" : "Stage 3 · Approval Gate";
+    return reply.proposal_status === "executed" ? "Completed" : "Needs Approval";
   }
   if (reply?.delivery_package || reply?.execution_summary || reply?.artifacts?.length) {
-    return "Stage 8 · Package & Proof Verified";
+    return "Completed";
   }
-  return "Stage 1 · Direct Answer";
+  return "Answered";
 }
 
 export function SomaCausalSummary({
@@ -55,6 +55,7 @@ export function SomaCausalSummary({
   updated?: string[];
 }) {
   const advancedMode = useCortexStore((s) => s.advancedMode);
+  const assistantName = useCortexStore((s) => s.assistantName) || "Soma";
   const { phase, user, reply } = deriveSomaCausalPhase(messages);
   const action = user?.content?.replace(/^\[BROADCAST\]\s*/i, "").trim() || "—";
 
@@ -63,7 +64,7 @@ export function SomaCausalSummary({
       <section data-testid="soma-causal-summary" data-phase="idle" className="rounded-2xl border border-cortex-border bg-cortex-bg p-4">
         <SummaryTitle />
         <p className="mt-2 text-sm text-cortex-text-muted">
-          Nothing yet. Soma has not handled a request in this session — tell Soma what you want to accomplish.
+          Nothing yet. {assistantName} has not handled a request in this session — tell {assistantName} what you want to accomplish.
         </p>
       </section>
     );

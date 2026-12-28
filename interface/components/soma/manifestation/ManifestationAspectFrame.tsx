@@ -67,7 +67,7 @@ export function ManifestationProofDrawer({
           className="inline-flex items-center gap-1 text-[11px] font-medium text-cortex-text-muted transition-colors hover:text-cortex-primary"
         >
           {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-          <span>View Proof Details</span>
+          <span>{open ? "Hide Details" : "View Details"}</span>
         </button>
       ) : null}
       {expanded ? (

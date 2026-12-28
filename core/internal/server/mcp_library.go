@@ -1,13 +1,22 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/mycelis/core/internal/mcp"
 )
+
+// mcpInstallInlineWait bounds how long an HTTP install request waits for a
+// freshly spawned MCP server (e.g. cold npx download) before returning
+// immediately while connection & tool discovery continue in the background.
+// Kept well below Next.js's 30s rewrite proxy timeout so cold installs never
+// trigger ECONNRESET or kill npx mid-extraction.
+var mcpInstallInlineWait = 12 * time.Second
 
 type mcpLibraryRequest struct {
 	Name              string               `json:"name"`
@@ -170,14 +179,45 @@ func (s *AdminServer) installMCPLibraryEntry(w http.ResponseWriter, r *http.Requ
 		return mcpLibraryInstallResult{}, false
 	}
 
-	if err := s.MCPPool.Connect(r.Context(), *installed); err != nil {
-		log.Printf("MCP library %s: connect to %s failed (best-effort): %v", logAction, installed.Name, err)
+	// Run Connect under a detached background context so HTTP proxy timeouts or
+	// response completion never kill the spawned stdio MCP process mid-install.
+	connectDone := make(chan error, 1)
+	serverCopy := *installed
+	go func() {
+		connectDone <- s.MCPPool.Connect(context.Background(), serverCopy)
+	}()
+
+	connectPending := false
+	timer := time.NewTimer(mcpInstallInlineWait)
+	defer timer.Stop()
+
+	select {
+	case connErr := <-connectDone:
+		if connErr != nil {
+			log.Printf("MCP library %s: connect to %s failed (best-effort): %v", logAction, installed.Name, connErr)
+			installed.Status = "error"
+			installed.Error = connErr.Error()
+		} else {
+			installed.Status = "connected"
+			installed.Error = ""
+		}
+	case <-timer.C:
+		connectPending = true
+		installed.Status = "installing"
+		log.Printf("MCP library %s: %s still downloading/initializing after %s; continuing in background", logAction, installed.Name, mcpInstallInlineWait)
+	case <-r.Context().Done():
+		connectPending = true
+		installed.Status = "installing"
+		log.Printf("MCP library %s: client disconnected while %s is still connecting; continuing in background", logAction, installed.Name)
 	}
 
-	tools, err := s.MCP.ListTools(r.Context(), installed.ID)
-	if err != nil {
-		log.Printf("MCP library %s: list tools for %s failed: %v", logAction, installed.Name, err)
-		tools = []mcp.ToolDef{}
+	var tools []mcp.ToolDef
+	if !connectPending {
+		tools, err = s.MCP.ListTools(r.Context(), installed.ID)
+		if err != nil {
+			log.Printf("MCP library %s: list tools for %s failed: %v", logAction, installed.Name, err)
+			tools = []mcp.ToolDef{}
+		}
 	}
 	if tools == nil {
 		tools = []mcp.ToolDef{}

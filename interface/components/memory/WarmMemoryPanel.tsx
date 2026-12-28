@@ -169,7 +169,7 @@ export default function WarmMemoryPanel({
             }`}
           >
             <FileText className="w-3 h-3" />
-            SitReps
+            Summaries
           </button>
           <button
             onClick={() => setActiveTab("artifacts")}
@@ -198,7 +198,7 @@ export default function WarmMemoryPanel({
             <div className="flex flex-col items-center justify-center h-full gap-2">
               <FileText className="w-8 h-8 text-cortex-text-muted opacity-20" />
               <span className="text-[10px] font-mono text-cortex-text-muted">
-                No sitreps recorded yet.
+                No summaries recorded yet.
               </span>
             </div>
           ) : (

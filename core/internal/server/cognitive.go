@@ -120,7 +120,7 @@ func requestContainsAny(lower string, needles []string) bool {
 func inferMutationToolsFromText(text string) []string {
 	text = stripQuotedMarkdownBlocks(text)
 	lower := strings.ToLower(strings.TrimSpace(text))
-	if lower == "" || isExploratoryUnderstandingRequest(text) {
+	if lower == "" || isExploratoryUnderstandingRequest(text) || isMCPInventoryQuestion(text) {
 		return nil
 	}
 	if hasOrganizationFormationIntent(text) {
@@ -171,7 +171,7 @@ func inferMutationToolsFromText(text string) []string {
 
 	mcpBindingActions := []string{"enable", "install", "connect", "associate", "configure", "assign"}
 	mcpBindingTargets := []string{"mcp", "mcps", "tool", "tools", "web search", "github", "fetch", "browser", "host data", "shared-sources"}
-	if requestContainsAny(lower, mcpBindingActions) && requestContainsAny(lower, mcpBindingTargets) {
+	if requestContainsWordAny(lower, mcpBindingActions) && requestContainsAny(lower, mcpBindingTargets) {
 		tools = append(tools, "delegate")
 	}
 

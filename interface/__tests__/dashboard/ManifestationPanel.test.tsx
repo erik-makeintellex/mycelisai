@@ -103,7 +103,7 @@ describe('ManifestationPanel', () => {
         await renderPanel();
 
         await waitFor(() => {
-            const manifestButtons = screen.getAllByText('MANIFEST');
+            const manifestButtons = screen.getAllByText('APPROVE & CREATE');
             const dismissButtons = screen.getAllByText('DISMISS');
             expect(manifestButtons).toHaveLength(2);
             expect(dismissButtons).toHaveLength(2);
@@ -123,7 +123,7 @@ describe('ManifestationPanel', () => {
         mockFetch.mockResolvedValue({ ok: true, json: async () => ({}) });
 
         act(() => {
-            fireEvent.click(screen.getAllByText('MANIFEST')[0]);
+            fireEvent.click(screen.getAllByText('APPROVE & CREATE')[0]);
         });
 
         await waitFor(() => {

@@ -33,18 +33,18 @@ export function SomaManifestationPanel({
   return (
     <aside
       data-testid="soma-manifestation-panel"
-      aria-label="Governed manifestation workspace"
+      aria-label="Active workspace"
       className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-cortex-border bg-cortex-bg/80 p-4"
     >
       <div className="flex items-center justify-between gap-2 border-b border-cortex-border/70 pb-2.5">
         <div>
           <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-cortex-primary">
-            Governed Manifestation
+            Active Workspace
           </p>
           <p className="mt-0.5 text-xs text-cortex-text-muted">
             {organizationName
-              ? `Active structure and outputs for ${organizationName}`
-              : "Active decisions, expertise, progress, and outputs"}
+              ? `Active approvals, teams, and outputs for ${organizationName}`
+              : "Active approvals, teams, progress, and outputs"}
           </p>
         </div>
         <Link

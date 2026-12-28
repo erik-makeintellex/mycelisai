@@ -107,7 +107,7 @@ export function SomaOperatingSurface({
         <div
           className={
             showManifestationPane
-              ? "grid min-h-[520px] flex-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(340px,0.85fr)]"
+              ? "grid min-h-[520px] flex-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]"
               : "flex min-h-[520px] flex-1 flex-col"
           }
         >
@@ -130,7 +130,7 @@ export function SomaOperatingSurface({
           </div>
 
           {showManifestationPane ? (
-            <div className="flex min-h-[520px] flex-1 flex-col lg:h-[calc(100vh-13rem)]">
+            <div className="flex min-h-[360px] flex-1 flex-col xl:h-[calc(100vh-13rem)] xl:min-h-[520px]">
               <SomaManifestationPanel
                 snapshot={manifestationSnapshot}
                 organizationName={organizationName}
