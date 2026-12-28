@@ -30,12 +30,21 @@ type MissionRun struct {
 // Manager creates and manages mission_run records.
 // Implements protocol.RunsManager (interface defined in pkg/protocol/events.go).
 type Manager struct {
-	db *sql.DB
+	db         *sql.DB
+	onTerminal []func(ctx context.Context, runID, status string)
 }
 
 // NewManager creates a Manager backed by the shared DB.
 func NewManager(db *sql.DB) *Manager {
 	return &Manager{db: db}
+}
+
+// OnTerminal registers a callback invoked whenever a run enters a terminal state.
+func (m *Manager) OnTerminal(fn func(ctx context.Context, runID, status string)) {
+	if m == nil || fn == nil {
+		return
+	}
+	m.onTerminal = append(m.onTerminal, fn)
 }
 
 // CreateRun inserts a new mission_run record with status=running and returns the run ID.
@@ -118,6 +127,12 @@ func (m *Manager) UpdateRunStatus(ctx context.Context, runID string, status stri
 	}
 	if affected, affErr := res.RowsAffected(); affErr == nil && affected == 0 {
 		return fmt.Errorf("runs: transition to %q rejected for run %s (missing or already terminal)", status, runID)
+	}
+	if IsTerminalRunStatus(status) && len(m.onTerminal) > 0 {
+		for _, fn := range m.onTerminal {
+			cb := fn
+			go cb(context.Background(), runID, status)
+		}
 	}
 	return nil
 }

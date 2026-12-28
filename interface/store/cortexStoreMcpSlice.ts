@@ -1,6 +1,6 @@
 import { extractApiData } from '@/lib/apiContracts';
 import type { CortexGet, CortexSet, CortexSlice } from '@/store/cortexStoreSliceTypes';
-import type { MCPActivityEntry, MCPGovernanceDecision, MCPInstallResult, MCPServerWithTools, MCPLibraryCategory, MCPTool, SearchCapabilityStatus } from '@/store/cortexStoreTypes';
+import type { AetherRFStatus, MCPActivityEntry, MCPGovernanceDecision, MCPInstallResult, MCPServerWithTools, MCPLibraryCategory, MCPTool, SearchCapabilityStatus } from '@/store/cortexStoreTypes';
 
 interface MCPLibraryInspectionResponse {
     decision?: string;
@@ -37,6 +37,7 @@ export function createCortexMcpSlice(
     | 'fetchMCPLibrary'
     | 'installFromLibrary'
     | 'fetchSearchCapability'
+    | 'fetchAetherRFStatus'
 > {
     return {
         fetchMCPServers: async () => {
@@ -143,6 +144,36 @@ export function createCortexMcpSlice(
             }
         },
 
+        fetchAetherRFStatus: async () => {
+            set({ isFetchingAetherRFStatus: true, aetherrfStatusError: null });
+            try {
+                const res = await fetch('/api/v1/aetherrf/status');
+                if (res.ok) {
+                    const payload = await res.json();
+                    const data = extractApiData<AetherRFStatus | unknown>(payload);
+                    const valid = isAetherRFStatus(data);
+                    set({
+                        aetherrfStatus: valid ? data : null,
+                        isFetchingAetherRFStatus: false,
+                        aetherrfStatusError: valid ? null : 'AetherRF station status was not readable.',
+                    });
+                } else {
+                    set({
+                        aetherrfStatus: null,
+                        isFetchingAetherRFStatus: false,
+                        aetherrfStatusError: `AetherRF status unreachable (HTTP ${res.status})`,
+                    });
+                }
+            } catch (err) {
+                const message = err instanceof Error ? err.message : 'network error';
+                set({
+                    aetherrfStatus: null,
+                    isFetchingAetherRFStatus: false,
+                    aetherrfStatusError: `AetherRF status unreachable (${message})`,
+                });
+            }
+        },
+
         installFromLibrary: async (name: string, env?: Record<string, string>): Promise<MCPInstallResult> => {
             try {
                 const inspectRes = await fetch('/api/v1/mcp/library/inspect', {
@@ -197,4 +228,12 @@ function isSearchCapabilityStatus(value: unknown): value is SearchCapabilityStat
         && typeof (value as SearchCapabilityStatus).provider === 'string'
         && typeof (value as SearchCapabilityStatus).enabled === 'boolean'
         && typeof (value as SearchCapabilityStatus).configured === 'boolean';
+}
+
+function isAetherRFStatus(value: unknown): value is AetherRFStatus {
+    return typeof value === 'object'
+        && value !== null
+        && typeof (value as AetherRFStatus).configured === 'boolean'
+        && typeof (value as AetherRFStatus).reachable === 'boolean'
+        && typeof (value as AetherRFStatus).mode === 'string';
 }

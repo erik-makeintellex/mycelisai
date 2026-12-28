@@ -132,6 +132,7 @@ export const DOC_MANIFEST: DocSection[] = [
             { slug: "arch-workflow-composer-delivery-v7", label: "Workflow Composer Delivery Plan V7", path: "docs/architecture/WORKFLOW_COMPOSER_DELIVERY_V7.md", description: "DAG workflow composer delivery contract, release gates, and invoke task strategy" },
             { slug: "arch-soma-council-engagement-protocol-v7", label: "Soma-Council Engagement Protocol V7", path: "docs/architecture/SOMA_COUNCIL_ENGAGEMENT_PROTOCOL_V7.md", description: "Path-selection contract for internal tools, MCP, external APIs, and code-to-execution loops" },
             { slug: "arch-agent-source-instantiation-template-v7", label: "Agent Source Template V7", path: "docs/architecture/AGENT_SOURCE_INSTANTIATION_TEMPLATE_V7.md", description: "Provider instantiation template with Ollama default and governed overrides" },
+            { slug: "aetherrf-connector-contract", label: "AetherRF Station Connector", path: "docs/architecture-library/AETHERRF_CONNECTOR_CONTRACT.md", description: "Optional receive-only AetherRF radio observation connector: grants, Streamable HTTP MCP, discussions, event cursor, and status view" },
         ],
     },
     {

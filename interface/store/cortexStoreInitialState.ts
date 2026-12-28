@@ -64,6 +64,9 @@ const initialResourcesState: StripActions<CortexResourcesContract> = {
     searchCapability: null,
     isFetchingSearchCapability: false,
     searchCapabilityError: null,
+    aetherrfStatus: null,
+    isFetchingAetherRFStatus: false,
+    aetherrfStatusError: null,
 };
 
 const initialMissionChatContractState: StripActions<CortexMissionChatContract> = {

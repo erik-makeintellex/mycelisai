@@ -3,6 +3,7 @@
 import React from "react";
 import { Activity, AlertTriangle, CheckCircle2, Globe, Radio, Search, Users, Wrench } from "lucide-react";
 import type { SearchCapabilityStatus } from "@/store/useCortexStore";
+import AetherRFStatusCard from "./AetherRFStatusCard";
 
 const somaToolPrompts = [
     {
@@ -157,6 +158,23 @@ export function SearchCapabilityCard({
                 {tokenText}
             </div>
         </div>
+    );
+}
+
+export function ConnectedCapabilitiesStack({
+    searchStatus,
+    isLoadingSearch,
+    searchError,
+}: {
+    searchStatus: SearchCapabilityStatus | null;
+    isLoadingSearch: boolean;
+    searchError: string | null;
+}) {
+    return (
+        <>
+            <SearchCapabilityCard status={searchStatus} isLoading={isLoadingSearch} error={searchError} />
+            <AetherRFStatusCard />
+        </>
     );
 }
 
