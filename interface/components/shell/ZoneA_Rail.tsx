@@ -5,10 +5,13 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
     Network, Settings, Home, FolderCog, Brain, Activity, HeartPulse, Eye, EyeOff, BookOpen,
-    Building2, Users, MessagesSquare, Radio, Boxes, Workflow, Zap, Compass, ChevronDown, ChevronRight, SlidersHorizontal,
+    Building2, Users, MessagesSquare, Radio, Boxes, Workflow, Zap, Compass, ChevronDown, ChevronRight,
+    SlidersHorizontal, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { readLastOrganization, subscribeLastOrganizationChange } from '@/lib/lastOrganization';
 import { useCortexStore } from '@/store/useCortexStore';
+
+const SIDEBAR_COLLAPSED_KEY = 'mycelis-sidebar-collapsed';
 
 export function ZoneA() {
     const pathname = usePathname();
@@ -19,6 +22,7 @@ export function ZoneA() {
     const [isHydrated, setIsHydrated] = useState(false);
     const [lastOrganization, setLastOrganization] = useState<{ id: string; name: string } | null>(null);
     const [builderExpanded, setBuilderExpanded] = useState(false);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
     useEffect(() => {
         const syncLastOrganization = () => {
@@ -27,10 +31,35 @@ export function ZoneA() {
 
         setIsHydrated(true);
         syncLastOrganization();
-        return subscribeLastOrganizationChange((organization) => {
+
+        const storedCollapse = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+        if (storedCollapse === 'true') {
+            setSidebarCollapsed(true);
+        } else if (storedCollapse === null && window.innerWidth < 1024) {
+            setSidebarCollapsed(true);
+        }
+
+        const handleResize = () => {
+            if (window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) !== null) return;
+            setSidebarCollapsed(window.innerWidth < 1024);
+        };
+        window.addEventListener('resize', handleResize);
+        const unsub = subscribeLastOrganizationChange((organization) => {
             setLastOrganization(organization);
         });
+        return () => {
+            window.removeEventListener('resize', handleResize);
+            unsub();
+        };
     }, [pathname]);
+
+    const toggleSidebarCollapsed = () => {
+        setSidebarCollapsed((prev) => {
+            const next = !prev;
+            window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+            return next;
+        });
+    };
 
     const effectiveAdvancedMode = isHydrated ? advancedMode : false;
 
@@ -77,16 +106,38 @@ export function ZoneA() {
     );
     const showBuilderItems = builderExpanded || isBuilderRoute;
 
+    const collapsed = isHydrated && sidebarCollapsed;
+
     return (
-        <div className="w-16 md:w-64 bg-cortex-surface text-cortex-text-main flex flex-col border-r border-cortex-border z-50 flex-shrink-0 transition-all duration-300">
-            <Link href="/" className="h-14 flex items-center justify-center md:justify-start md:px-4 border-b border-cortex-border hover:bg-cortex-bg/50 transition-colors">
-                <div className="w-8 h-8 bg-cortex-primary rounded-lg flex items-center justify-center shadow-[0_4px_14px_0_rgba(75,78,109,0.28)]">
-                    <Network className="w-5 h-5 text-cortex-bg" />
-                </div>
-                <span className="hidden md:block ml-3 font-bold text-sm tracking-widest uppercase text-cortex-text-muted">
-                    Mycelis
-                </span>
-            </Link>
+        <aside
+            aria-label="Primary navigation"
+            data-testid="nav-sidebar"
+            data-collapsed={collapsed ? 'true' : 'false'}
+            className={`${collapsed ? 'w-16' : 'w-16 md:w-64'} bg-cortex-surface text-cortex-text-main flex flex-col border-r border-cortex-border z-50 flex-shrink-0 transition-all duration-200`}
+        >
+            <div className={`h-14 flex items-center ${collapsed ? 'justify-center px-2' : 'justify-center md:justify-between md:px-4'} border-b border-cortex-border`}>
+                {!collapsed ? (
+                    <Link href="/" className="flex items-center min-w-0 hover:opacity-90 transition-opacity">
+                        <div className="w-8 h-8 bg-cortex-primary rounded-lg flex items-center justify-center flex-shrink-0 shadow-[0_4px_14px_0_rgba(75,78,109,0.28)]">
+                            <Network className="w-5 h-5 text-cortex-bg" />
+                        </div>
+                        <span className="hidden md:block ml-3 font-bold text-sm tracking-widest uppercase text-cortex-text-muted truncate">
+                            Mycelis
+                        </span>
+                    </Link>
+                ) : null}
+                <button
+                    type="button"
+                    data-testid="nav-sidebar-toggle"
+                    aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                    aria-expanded={!collapsed}
+                    title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                    onClick={toggleSidebarCollapsed}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-cortex-border/70 bg-cortex-bg/60 text-cortex-text-muted transition-colors hover:border-cortex-primary/40 hover:text-cortex-text-main"
+                >
+                    {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+                </button>
+            </div>
 
             <div className="flex-1 flex flex-col py-4 gap-1 px-2 overflow-y-auto">
                 {primaryNav.map((item) => (
@@ -99,6 +150,7 @@ export function ZoneA() {
                         description={item.description}
                         testId={item.testId}
                         matchPrefix={item.matchPrefix}
+                        collapsed={collapsed}
                         onClick={item.href === currentOrganizationHref ? () => router.push(item.href) : undefined}
                     />
                 ))}
@@ -109,18 +161,22 @@ export function ZoneA() {
                         data-testid="nav-builder-workspace-toggle"
                         aria-expanded={showBuilderItems}
                         onClick={() => setBuilderExpanded((prev) => !prev)}
-                        className="flex w-full items-center justify-center md:justify-between rounded-lg px-2 py-2 text-cortex-text-muted transition-colors hover:bg-cortex-bg hover:text-cortex-text-main"
+                        className={`flex w-full items-center ${collapsed ? 'justify-center' : 'justify-center md:justify-between'} rounded-lg px-2 py-2 text-cortex-text-muted transition-colors hover:bg-cortex-bg hover:text-cortex-text-main`}
                         title={showBuilderItems ? 'Collapse Builder & Administration' : 'Expand Builder & Administration'}
                     >
                         <span className="flex items-center gap-2.5 min-w-0">
                             <SlidersHorizontal className="w-4 h-4 flex-shrink-0" />
-                            <span className="hidden md:block truncate text-[11px] font-mono uppercase tracking-[0.16em]">
-                                Builder &amp; Admin
+                            {!collapsed ? (
+                                <span className="hidden md:block truncate text-[11px] font-mono uppercase tracking-[0.16em]">
+                                    Builder &amp; Admin
+                                </span>
+                            ) : null}
+                        </span>
+                        {!collapsed ? (
+                            <span className="hidden md:block">
+                                {showBuilderItems ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                             </span>
-                        </span>
-                        <span className="hidden md:block">
-                            {showBuilderItems ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                        </span>
+                        ) : null}
                     </button>
 
                     {showBuilderItems ? (
@@ -133,6 +189,7 @@ export function ZoneA() {
                                     label={item.label}
                                     description={item.description}
                                     testId={item.testId}
+                                    collapsed={collapsed}
                                     disableActive={!effectiveAdvancedMode && item.href === '/deployments'}
                                 />
                             ))}
@@ -144,7 +201,8 @@ export function ZoneA() {
             <div className="p-2 border-t border-cortex-border space-y-1">
                 <button
                     onClick={toggleAdvancedMode}
-                    className="flex items-center justify-center md:justify-start w-full p-2.5 rounded-lg transition-all duration-200 text-cortex-text-muted hover:text-cortex-text-main hover:bg-cortex-bg"
+                    aria-label={effectiveAdvancedMode ? 'Advanced: On' : 'Advanced: Off'}
+                    className={`flex items-center ${collapsed ? 'justify-center' : 'justify-center md:justify-start'} w-full p-2.5 rounded-lg transition-all duration-200 text-cortex-text-muted hover:text-cortex-text-main hover:bg-cortex-bg`}
                     title={effectiveAdvancedMode ? 'Hide advanced panels' : 'Show advanced panels'}
                 >
                     {effectiveAdvancedMode ? (
@@ -152,26 +210,31 @@ export function ZoneA() {
                     ) : (
                         <Eye className="w-5 h-5 flex-shrink-0" />
                     )}
-                    <span className="hidden md:block ml-3 text-sm font-medium">
-                        {effectiveAdvancedMode ? 'Advanced: On' : 'Advanced: Off'}
-                    </span>
+                    {!collapsed ? (
+                        <span className="hidden md:block ml-3 text-sm font-medium">
+                            {effectiveAdvancedMode ? 'Advanced: On' : 'Advanced: Off'}
+                        </span>
+                    ) : null}
                 </button>
                 <button
                     type="button"
+                    aria-label="Status"
                     onClick={() => setStatusDrawerOpen(true)}
-                    className="flex items-center justify-center md:justify-start w-full p-2.5 rounded-lg transition-all duration-200 text-cortex-text-muted hover:text-cortex-text-main hover:bg-cortex-bg"
+                    className={`flex items-center ${collapsed ? 'justify-center' : 'justify-center md:justify-start'} w-full p-2.5 rounded-lg transition-all duration-200 text-cortex-text-muted hover:text-cortex-text-main hover:bg-cortex-bg`}
                     title="Open status drawer"
                 >
                     <HeartPulse className="w-5 h-5 flex-shrink-0" />
-                    <span className="hidden md:block ml-3 text-sm font-medium">Status</span>
+                    {!collapsed ? (
+                        <span className="hidden md:block ml-3 text-sm font-medium">Status</span>
+                    ) : null}
                 </button>
-                <NavItem href="/settings" icon={Settings} label="Settings" testId="nav-settings" />
+                <NavItem href="/settings" icon={Settings} label="Settings" testId="nav-settings" collapsed={collapsed} />
             </div>
-        </div>
+        </aside>
     );
 }
 
-function NavItem({ icon: Icon, label, href, title, description, onClick, testId, matchPrefix, disableActive }: { icon: any; label: string; href: string; title?: string; description?: string; onClick?: () => void; testId?: string; matchPrefix?: string; disableActive?: boolean }) {
+function NavItem({ icon: Icon, label, href, title, description, onClick, testId, matchPrefix, disableActive, collapsed }: { icon: any; label: string; href: string; title?: string; description?: string; onClick?: () => void; testId?: string; matchPrefix?: string; disableActive?: boolean; collapsed?: boolean }) {
     const pathname = usePathname();
     const isActive =
         !disableActive && (
@@ -180,7 +243,7 @@ function NavItem({ icon: Icon, label, href, title, description, onClick, testId,
             (!!matchPrefix && (pathname === matchPrefix || pathname?.startsWith(matchPrefix + '/') === true))
         );
     const classes = `
-        flex items-center justify-center md:justify-start w-full p-2.5 rounded-lg transition-all duration-200
+        flex items-center ${collapsed ? 'justify-center' : 'justify-center md:justify-start'} w-full p-2.5 rounded-lg transition-all duration-200
         ${isActive
             ? 'bg-cortex-primary text-cortex-bg shadow-[0_4px_14px_0_rgba(75,78,109,0.28)]'
             : 'text-cortex-text-muted hover:text-cortex-text-main hover:bg-cortex-bg'
@@ -190,25 +253,27 @@ function NavItem({ icon: Icon, label, href, title, description, onClick, testId,
     const content = (
         <>
             <Icon className="w-5 h-5 flex-shrink-0" />
-            <span className="hidden md:block ml-3 min-w-0">
-                <span className="block truncate text-sm font-medium">{label}</span>
-                {description ? (
-                    <span className={`block truncate text-xs ${isActive ? 'text-cortex-bg/80' : 'text-cortex-text-muted/80'}`}>{description}</span>
-                ) : null}
-            </span>
+            {!collapsed ? (
+                <span className="hidden md:block ml-3 min-w-0">
+                    <span className="block truncate text-sm font-medium">{label}</span>
+                    {description ? (
+                        <span className={`block truncate text-xs ${isActive ? 'text-cortex-bg/80' : 'text-cortex-text-muted/80'}`}>{description}</span>
+                    ) : null}
+                </span>
+            ) : null}
         </>
     );
 
     if (onClick) {
         return (
-            <button type="button" title={title ?? label} className={classes} onClick={onClick} data-testid={testId}>
+            <button type="button" title={title ?? label} aria-label={title ?? label} className={classes} onClick={onClick} data-testid={testId}>
                 {content}
             </button>
         );
     }
 
     return (
-        <Link href={href} title={title ?? label} className={classes} data-testid={testId}>
+        <Link href={href} title={title ?? label} aria-label={title ?? label} className={classes} data-testid={testId}>
             {content}
         </Link>
     );

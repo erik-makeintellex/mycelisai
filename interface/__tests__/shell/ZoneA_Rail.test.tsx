@@ -199,4 +199,24 @@ describe('ZoneA_Rail (V8.2 Operator vs. Builder Navigation)', () => {
         expect(teamsLink.className).toContain('text-cortex-text-muted');
         expect(teamsLink.className).not.toContain('bg-cortex-primary');
     });
+
+    it('collapses and expands the left sidebar and persists the preference', () => {
+        render(<ZoneA />);
+
+        const sidebar = screen.getByTestId('nav-sidebar');
+        const toggle = screen.getByTestId('nav-sidebar-toggle');
+        expect(sidebar.getAttribute('data-collapsed')).toBe('false');
+        expect(screen.getByText('Soma Work')).toBeDefined();
+
+        fireEvent.click(toggle);
+        expect(sidebar.getAttribute('data-collapsed')).toBe('true');
+        expect(sidebar.className).toContain('w-16');
+        expect(screen.queryByText('Soma Work')).toBeNull();
+        expect(window.localStorage.getItem('mycelis-sidebar-collapsed')).toBe('true');
+
+        fireEvent.click(toggle);
+        expect(sidebar.getAttribute('data-collapsed')).toBe('false');
+        expect(screen.getByText('Soma Work')).toBeDefined();
+        expect(window.localStorage.getItem('mycelis-sidebar-collapsed')).toBe('false');
+    });
 });
