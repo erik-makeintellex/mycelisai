@@ -19,6 +19,7 @@ type ManagedClient struct {
 	Client    *client.Client
 	Tools     []mcp.Tool
 	Connected bool
+	cancel    context.CancelFunc
 }
 
 // ClientPool manages live MCP client connections with thread-safe access.
@@ -37,15 +38,17 @@ func NewClientPool(svc *Service) *ClientPool {
 }
 
 // Connect establishes a live MCP connection for the given server config.
-// It creates the transport, starts the client, initializes the MCP session,
-// discovers tools, caches them in the database, and stores the managed client.
+// Stdio subprocesses run under a pool-owned background context so they stay
+// alive after an HTTP install request returns and are terminated only on
+// Disconnect or ShutdownAll.
 func (p *ClientPool) Connect(ctx context.Context, cfg ServerConfig) error {
+	p.closeExistingClient(cfg.ID)
+
 	var t transport.Interface
 	var err error
 
 	switch cfg.Transport {
 	case "stdio":
-		// Convert env map to []string{"KEY=VALUE", ...} for stdio transport.
 		envSlice := make([]string, 0, len(cfg.Env))
 		for k, v := range cfg.Env {
 			envSlice = append(envSlice, k+"="+v)
@@ -55,35 +58,32 @@ func (p *ClientPool) Connect(ctx context.Context, cfg ServerConfig) error {
 	case "sse":
 		t, err = transport.NewStreamableHTTP(cfg.URL)
 		if err != nil {
-			statusErr := p.service.UpdateStatus(ctx, cfg.ID, "error", fmt.Sprintf("transport init: %v", err))
-			if statusErr != nil {
-				log.Printf("mcp pool: failed to update status for %s: %v", cfg.ID, statusErr)
-			}
+			_ = updateMCPStatusDetached(p.service, cfg.ID, "error", fmt.Sprintf("transport init: %v", err))
 			return fmt.Errorf("create streamable HTTP transport for %s: %w", cfg.Name, err)
 		}
 
 	default:
 		errMsg := fmt.Sprintf("unsupported transport type: %s", cfg.Transport)
-		statusErr := p.service.UpdateStatus(ctx, cfg.ID, "error", errMsg)
-		if statusErr != nil {
-			log.Printf("mcp pool: failed to update status for %s: %v", cfg.ID, statusErr)
-		}
+		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", errMsg)
 		return fmt.Errorf("%s", errMsg)
 	}
 
-	// Create the MCP client with the transport.
 	c := client.NewClient(t)
+	procCtx, procCancel := newMCPProcessContext()
+	cleanupFailed := func() {
+		procCancel()
+		_ = c.Close()
+	}
 
-	// Start the transport connection.
-	if err := c.Start(ctx); err != nil {
-		statusErr := p.service.UpdateStatus(ctx, cfg.ID, "error", fmt.Sprintf("start: %v", err))
-		if statusErr != nil {
-			log.Printf("mcp pool: failed to update status for %s: %v", cfg.ID, statusErr)
-		}
+	if err := c.Start(procCtx); err != nil {
+		cleanupFailed()
+		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", fmt.Sprintf("start: %v", err))
 		return fmt.Errorf("start mcp client for %s: %w", cfg.Name, err)
 	}
 
-	// Initialize the MCP session.
+	initCtx, initCancel := withMCPInitTimeout(ctx)
+	defer initCancel()
+
 	initReq := mcp.InitializeRequest{
 		Params: mcp.InitializeParams{
 			ClientInfo: mcp.Implementation{
@@ -92,56 +92,38 @@ func (p *ClientPool) Connect(ctx context.Context, cfg ServerConfig) error {
 			},
 		},
 	}
-	_, err = c.Initialize(ctx, initReq)
-	if err != nil {
-		_ = c.Close()
-		statusErr := p.service.UpdateStatus(ctx, cfg.ID, "error", fmt.Sprintf("initialize: %v", err))
-		if statusErr != nil {
-			log.Printf("mcp pool: failed to update status for %s: %v", cfg.ID, statusErr)
-		}
+	if _, err := c.Initialize(initCtx, initReq); err != nil {
+		cleanupFailed()
+		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", fmt.Sprintf("initialize: %v", err))
 		return fmt.Errorf("initialize mcp session for %s: %w", cfg.Name, err)
 	}
 
-	// Discover tools from the server.
-	toolsResult, err := c.ListTools(ctx, mcp.ListToolsRequest{})
+	toolsResult, err := c.ListTools(initCtx, mcp.ListToolsRequest{})
 	if err != nil {
-		_ = c.Close()
-		statusErr := p.service.UpdateStatus(ctx, cfg.ID, "error", fmt.Sprintf("list tools: %v", err))
-		if statusErr != nil {
-			log.Printf("mcp pool: failed to update status for %s: %v", cfg.ID, statusErr)
-		}
+		cleanupFailed()
+		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", fmt.Sprintf("list tools: %v", err))
 		return fmt.Errorf("discover tools for %s: %w", cfg.Name, err)
 	}
 
 	tools := toolsResult.Tools
-
-	// Convert []mcp.Tool to []ToolDef and cache in the database.
 	toolDefs, err := convertTools(cfg.ID, tools)
 	if err != nil {
-		_ = c.Close()
-		statusErr := p.service.UpdateStatus(ctx, cfg.ID, "error", fmt.Sprintf("convert tools: %v", err))
-		if statusErr != nil {
-			log.Printf("mcp pool: failed to update status for %s: %v", cfg.ID, statusErr)
-		}
+		cleanupFailed()
+		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", fmt.Sprintf("convert tools: %v", err))
 		return fmt.Errorf("convert tools for %s: %w", cfg.Name, err)
 	}
 
-	if err := p.service.CacheTools(ctx, cfg.ID, toolDefs); err != nil {
-		_ = c.Close()
-		statusErr := p.service.UpdateStatus(ctx, cfg.ID, "error", fmt.Sprintf("cache tools: %v", err))
-		if statusErr != nil {
-			log.Printf("mcp pool: failed to update status for %s: %v", cfg.ID, statusErr)
-		}
+	if err := cacheMCPToolsDetached(p.service, cfg.ID, toolDefs); err != nil {
+		cleanupFailed()
+		_ = updateMCPStatusDetached(p.service, cfg.ID, "error", fmt.Sprintf("cache tools: %v", err))
 		return fmt.Errorf("cache tools for %s: %w", cfg.Name, err)
 	}
 
-	// Update the server status to connected.
-	if err := p.service.UpdateStatus(ctx, cfg.ID, "connected", ""); err != nil {
-		_ = c.Close()
+	if err := updateMCPStatusDetached(p.service, cfg.ID, "connected", ""); err != nil {
+		cleanupFailed()
 		return fmt.Errorf("update status for %s: %w", cfg.Name, err)
 	}
 
-	// Store the managed client in the pool.
 	p.mu.Lock()
 	p.clients[cfg.ID] = &ManagedClient{
 		ServerID:  cfg.ID,
@@ -149,11 +131,27 @@ func (p *ClientPool) Connect(ctx context.Context, cfg ServerConfig) error {
 		Client:    c,
 		Tools:     tools,
 		Connected: true,
+		cancel:    procCancel,
 	}
 	p.mu.Unlock()
 
 	log.Printf("mcp pool: connected to %s (%s), discovered %d tools", cfg.Name, cfg.ID, len(tools))
 	return nil
+}
+
+func (p *ClientPool) closeExistingClient(serverID uuid.UUID) {
+	p.mu.Lock()
+	existing, ok := p.clients[serverID]
+	if ok {
+		delete(p.clients, serverID)
+	}
+	p.mu.Unlock()
+	if ok && existing != nil {
+		if existing.cancel != nil {
+			existing.cancel()
+		}
+		_ = existing.Client.Close()
+	}
 }
 
 // Disconnect closes the MCP client for the given server and removes it from the pool.
@@ -167,17 +165,14 @@ func (p *ClientPool) Disconnect(serverID uuid.UUID) error {
 	delete(p.clients, serverID)
 	p.mu.Unlock()
 
+	if mc.cancel != nil {
+		mc.cancel()
+	}
 	if err := mc.Client.Close(); err != nil {
 		log.Printf("mcp pool: error closing client %s: %v", serverID, err)
 	}
 
-	// Update status to stopped (best-effort; use background context since
-	// the caller may not care about DB persistence failures here).
-	ctx := context.Background()
-	if err := p.service.UpdateStatus(ctx, serverID, "stopped", ""); err != nil {
-		log.Printf("mcp pool: failed to update status to stopped for %s: %v", serverID, err)
-	}
-
+	_ = updateMCPStatusDetached(p.service, serverID, "stopped", "")
 	log.Printf("mcp pool: disconnected %s", serverID)
 	return nil
 }
@@ -227,18 +222,15 @@ func (p *ClientPool) DiscoverTools(ctx context.Context, serverID uuid.UUID) ([]m
 	}
 
 	tools := toolsResult.Tools
-
-	// Convert and update the cache.
 	toolDefs, err := convertTools(serverID, tools)
 	if err != nil {
 		return nil, fmt.Errorf("convert tools for %s: %w", serverID, err)
 	}
 
-	if err := p.service.CacheTools(ctx, serverID, toolDefs); err != nil {
+	if err := cacheMCPToolsDetached(p.service, serverID, toolDefs); err != nil {
 		return nil, fmt.Errorf("cache tools for %s: %w", serverID, err)
 	}
 
-	// Update the in-memory tool list.
 	p.mu.Lock()
 	mc.Tools = tools
 	p.mu.Unlock()
@@ -256,17 +248,16 @@ func (p *ClientPool) ReconnectAll(ctx context.Context, configs []ServerConfig) {
 			log.Printf("mcp pool: skipping stopped server %s (%s)", cfg.Name, cfg.ID)
 			continue
 		}
-
-		// Check for context cancellation before each connection attempt.
 		if ctx.Err() != nil {
 			log.Printf("mcp pool: context cancelled, aborting reconnect")
 			return
 		}
 
 		log.Printf("mcp pool: reconnecting to %s (%s)", cfg.Name, cfg.ID)
-		if err := withMCPConnectTimeout(ctx, func(connectCtx context.Context) error {
-			return p.Connect(connectCtx, cfg)
-		}); err != nil {
+		connectCtx, cancel := context.WithTimeout(ctx, mcpInstallConnectTimeout)
+		err := p.Connect(connectCtx, cfg)
+		cancel()
+		if err != nil {
 			log.Printf("mcp pool: failed to reconnect %s (%s): %v", cfg.Name, cfg.ID, err)
 		}
 	}
@@ -278,6 +269,9 @@ func (p *ClientPool) ShutdownAll() {
 	defer p.mu.Unlock()
 
 	for id, mc := range p.clients {
+		if mc.cancel != nil {
+			mc.cancel()
+		}
 		if err := mc.Client.Close(); err != nil {
 			log.Printf("mcp pool: error closing client %s during shutdown: %v", id, err)
 		} else {
@@ -285,7 +279,6 @@ func (p *ClientPool) ShutdownAll() {
 		}
 	}
 
-	// Clear the map.
 	p.clients = make(map[uuid.UUID]*ManagedClient)
 	log.Printf("mcp pool: all clients shut down")
 }
