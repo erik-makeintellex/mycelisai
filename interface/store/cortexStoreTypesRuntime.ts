@@ -210,3 +210,33 @@ export interface SearchCapabilityStatus {
     blocker?: SearchCapabilityBlocker;
     next_actions?: string[];
 }
+
+export interface AetherRFModelConnection {
+    name: string;
+    model: string;
+}
+
+export interface AetherRFStatus {
+    configured: boolean;
+    reachable: boolean;
+    receive_only: boolean;
+    station_id?: string;
+    version?: string;
+    mode: 'hackrf' | 'simulation' | 'unknown' | string;
+    simulated: boolean;
+    receiver_state: 'unknown' | 'ok' | 'error' | 'unavailable' | string;
+    receiver_reason?: string;
+    emergency_stop: boolean;
+    hold_since?: string;
+    kind?: string;
+    scopes: string[];
+    profiles: string[];
+    model_available: boolean;
+    models: AetherRFModelConnection[];
+    mcp_available?: boolean;
+    active_grants: number;
+    cursor?: string;
+    event_gaps: number;
+    error?: string;
+    checked_at?: string;
+}

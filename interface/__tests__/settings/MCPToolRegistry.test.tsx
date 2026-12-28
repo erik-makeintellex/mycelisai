@@ -74,6 +74,7 @@ describe('MCPToolRegistry', () => {
             fetchMCPServers: vi.fn(),
             fetchMCPActivity: vi.fn(),
             fetchSearchCapability: vi.fn(),
+            fetchAetherRFStatus: vi.fn(),
             deleteMCPServer: vi.fn(),
             streamLogs: [],
             isStreamConnected: false,
@@ -81,6 +82,9 @@ describe('MCPToolRegistry', () => {
             searchCapability: null,
             isFetchingSearchCapability: false,
             searchCapabilityError: null,
+            aetherrfStatus: null,
+            isFetchingAetherRFStatus: false,
+            aetherrfStatusError: null,
         });
     });
 

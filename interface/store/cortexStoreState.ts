@@ -34,6 +34,7 @@ import type {
     SensorNode,
     ServiceHealthStatus,
     SearchCapabilityStatus,
+    AetherRFStatus,
     SignalDetail,
     StreamSignal,
     TeamDetail,
@@ -107,6 +108,9 @@ export interface CortexResourcesContract {
     searchCapability: SearchCapabilityStatus | null;
     isFetchingSearchCapability: boolean;
     searchCapabilityError: string | null;
+    aetherrfStatus: AetherRFStatus | null;
+    isFetchingAetherRFStatus: boolean;
+    aetherrfStatusError: string | null;
     fetchMissions: () => Promise<void>;
     selectArtifact: (artifact: CTSEnvelope | null) => void;
     approveArtifact: (id: string) => void;
@@ -134,6 +138,7 @@ export interface CortexResourcesContract {
     fetchMCPLibrary: () => Promise<void>;
     installFromLibrary: (name: string, env?: Record<string, string>) => Promise<MCPInstallResult>;
     fetchSearchCapability: () => Promise<void>;
+    fetchAetherRFStatus: () => Promise<void>;
 }
 
 export interface CortexMissionChatContract {
