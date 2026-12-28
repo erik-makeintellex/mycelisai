@@ -6,7 +6,7 @@ import (
 )
 
 // EventType classifies a mission event in the persistent audit trail.
-// All 17 event types are defined here as constants to prevent typos.
+// All canonical event types are defined here as constants to prevent typos.
 type EventType string
 
 const (
@@ -44,6 +44,11 @@ const (
 	// Governed config mutations (RC-004G clone and apply)
 	EventTemplateCloned EventType = "template.cloned"
 	EventConfigApplied  EventType = "config.applied"
+
+	// Durable execution kernel (V8.3 Wave 1)
+	EventStepRecorded  EventType = "step.recorded"
+	EventRunHibernated EventType = "run.hibernated"
+	EventRunHydrated   EventType = "run.hydrated"
 )
 
 // EventSeverity classifies the operational significance of an event.

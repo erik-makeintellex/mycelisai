@@ -156,6 +156,16 @@ export function formatHumanActivityEvent(
                 : "";
             return rule ? `Automation trigger fired: ${rule}` : "Automation trigger fired";
         }
+        case "step.recorded":
+            return `${actor} saved a durable execution step`;
+        case "run.hibernated":
+            return `${actor} paused and saved progress for your review`;
+        case "run.hydrated":
+            return `${actor} resumed from saved progress`;
+        case "template.cloned":
+            return `${actor} cloned a custom template`;
+        case "config.applied":
+            return `${actor} applied a governed configuration update`;
         default: {
             if (typeof payload.error === "string" && payload.error.trim()) {
                 return `${actor} reported error: ${payload.error.trim().slice(0, 80)}`;

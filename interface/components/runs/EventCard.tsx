@@ -13,13 +13,18 @@ function eventColor(eventType: string): string {
         case "mission.completed":  return "bg-cortex-success/15 text-cortex-success border-cortex-success/30";
         case "mission.failed":
         case "tool.failed":        return "bg-cortex-danger/15 text-cortex-danger border-cortex-danger/30";
-        case "tool.invoked":       return "bg-cortex-primary/15 text-cortex-primary border-cortex-primary/30";
-        case "tool.completed":     return "bg-cortex-info/15 text-cortex-info border-cortex-info/30";
+        case "tool.invoked":
+        case "run.hydrated":       return "bg-cortex-primary/15 text-cortex-primary border-cortex-primary/30";
+        case "tool.completed":
+        case "step.recorded":
+        case "template.cloned":
+        case "config.applied":     return "bg-cortex-info/15 text-cortex-info border-cortex-info/30";
         case "agent.started":
         case "agent.stopped":      return "bg-cortex-text-muted/10 text-cortex-text-muted border-cortex-border";
         case "memory.stored":
         case "memory.recalled":
-        case "artifact.created":   return "bg-cortex-warning/15 text-cortex-warning border-cortex-warning/30";
+        case "artifact.created":
+        case "run.hibernated":     return "bg-cortex-warning/15 text-cortex-warning border-cortex-warning/30";
         case "trigger.fired":      return "bg-cortex-primary/15 text-cortex-primary border-cortex-primary/30";
         default:                   return "bg-cortex-border/40 text-cortex-text-muted border-cortex-border";
     }
@@ -31,11 +36,16 @@ function dotColor(eventType: string): string {
         case "mission.completed":  return "bg-cortex-success";
         case "mission.failed":
         case "tool.failed":        return "bg-cortex-danger";
-        case "tool.invoked":       return "bg-cortex-primary";
-        case "tool.completed":     return "bg-cortex-info";
+        case "tool.invoked":
+        case "run.hydrated":       return "bg-cortex-primary";
+        case "tool.completed":
+        case "step.recorded":
+        case "template.cloned":
+        case "config.applied":     return "bg-cortex-info";
         case "memory.stored":
         case "memory.recalled":
-        case "artifact.created":   return "bg-cortex-warning";
+        case "artifact.created":
+        case "run.hibernated":     return "bg-cortex-warning";
         default:                   return "bg-cortex-text-muted/40";
     }
 }

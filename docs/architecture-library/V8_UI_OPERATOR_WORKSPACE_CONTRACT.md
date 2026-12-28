@@ -28,6 +28,13 @@ Soma workspace must support:
 - retained output references
 - activity/run visibility
 
+## Composable Manifestation Aspects
+
+State 3 (**Governed manifestation**) renders through a declarative aspect registry (`interface/components/soma/manifestation/registry.tsx`) rather than a single monolithic panel:
+- Only aspects with live state manifest (organizations, proposals, paused checkpoints/limits, prepared workspace diffs, teams, runs, artifacts).
+- Default Operator Mode stays outcome-first and plain-English; technical proof (`run_id`, worktree branch, step index, budget ledger) stays behind collapsible `[View Proof Details]` drawers or Advanced Mode.
+- See [V8.3 Manifestation Aspect Composition Contract](V8_3_MANIFESTATION_ASPECT_COMPOSITION_CONTRACT.md) for registry extension rules.
+
 ## Teams And Groups
 
 Team/group surfaces should be compact and reviewable:

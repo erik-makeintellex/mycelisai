@@ -42,7 +42,6 @@ func (r *Router) TokenRate() float64 {
 	now := time.Now().UnixNano()
 	start := r.windowStart.Load()
 
-	// Initialize window on first call
 	if start == 0 {
 		r.windowStart.Store(now)
 		return 0
@@ -56,7 +55,6 @@ func (r *Router) TokenRate() float64 {
 	tokens := float64(r.windowTokens.Load())
 	rate := tokens / elapsed
 
-	// Reset window every 60 seconds
 	if elapsed > 60 {
 		r.windowTokens.Store(0)
 		r.windowStart.Store(now)
@@ -65,12 +63,10 @@ func (r *Router) TokenRate() float64 {
 	return rate
 }
 
-// NewRouter loads configuration and initializes adapters
+// NewRouter loads configuration and initializes adapters.
 func NewRouter(configPath string, db *sql.DB) (*Router, error) {
-	// 1. Load YAML Config (Base / Fallback)
 	var config BrainConfig
 
-	// Optional: If file exists, load it. If not, ignore (if we have DB)
 	data, err := os.ReadFile(configPath)
 	if err == nil {
 		if err := yaml.Unmarshal(data, &config); err != nil {
@@ -82,7 +78,6 @@ func NewRouter(configPath string, db *sql.DB) (*Router, error) {
 		config.Profiles = make(map[string]string)
 	}
 
-	// 2. Load from DB (Overlay)
 	if db != nil {
 		if err := loadFromDB(db, &config); err != nil {
 			log.Printf("ERROR: Failed to load Cognitive Registry from DB: %v", err)
@@ -91,10 +86,6 @@ func NewRouter(configPath string, db *sql.DB) (*Router, error) {
 		}
 	}
 
-	// 3. Deployment-friendly env overrides
-	// These support automation tooling without reviving the retired
-	// team/agent env-map routing path. Overrides apply at provider/profile/media
-	// config surfaces and win over YAML/DB defaults.
 	applyEnvOverrides(&config)
 	for id, provider := range config.Providers {
 		config.Providers[id] = NormalizeProviderTokenDefaults(provider)
@@ -106,47 +97,16 @@ func NewRouter(configPath string, db *sql.DB) (*Router, error) {
 		Adapters:   make(map[string]LLMProvider),
 	}
 
-	// 4. Initialize Adapters
 	for id, pConfig := range config.Providers {
 		log.Printf("DEBUG: Initializing provider %s with endpoint %s", id, pConfig.Endpoint)
-		var adapter LLMProvider
-		var err error
-
-		// Map SQL 'driver' to internal 'type' if needed, or unify.
-		// Migration uses 'driver', Config uses 'type'. Let's fallback.
-		inputType := pConfig.Type
-		if inputType == "" {
-			inputType = pConfig.Driver
-		}
-
-		switch inputType {
-		case "openai", "openai_compatible":
-			adapter, err = NewOpenAIAdapter(pConfig)
-		case "anthropic":
-			adapter, err = NewAnthropicAdapter(pConfig)
-		case "google":
-			adapter, err = NewGoogleAdapter(pConfig)
-		case "ollama":
-			// Ollama matches OpenAI Compatible in our adapter, but let's be explicit
-			// Check if we have a dedicated Ollama adapter or reuse OpenAI
-			// Reuse OpenAI for now as it supports /v1
-			pConfig.Type = "openai_compatible" // Force type for adapter logic
-			adapter, err = NewOpenAIAdapter(pConfig)
-		default:
-			err = fmt.Errorf("unknown provider type: %s", inputType)
-		}
-
-		if err != nil {
-			// Log but don't crash? For now, we allow partial failures except for critical ones.
-			fmt.Printf("⚠️ Failed to init provider %s: %v\n", id, err)
+		adapter, initErr := initProviderAdapter(pConfig)
+		if initErr != nil {
+			fmt.Printf("⚠️ Failed to init provider %s: %v\n", id, initErr)
 			continue
 		}
 		r.Adapters[id] = adapter
 	}
 
-	// 5. Degraded startup posture
-	// Fail closed when no provider is configured instead of silently probing
-	// desktop-local loopback addresses that do not exist in deployed runtimes.
 	if len(r.Adapters) == 0 {
 		log.Println("WARN: Zero cognitive adapters initialized after YAML/DB/env resolution. Cognitive Engine will operate in DEGRADED mode until an explicit provider endpoint is configured.")
 	}
@@ -155,10 +115,6 @@ func NewRouter(configPath string, db *sql.DB) (*Router, error) {
 		log.Printf("INFO: rebound default cognitive profiles to fallback provider: %v", rebound)
 	}
 
-	// 6. Discovery & Grading (startup scope)
-	// Only auto-configure if we have providers.
-	// Startup intentionally probes only default Ollama and profile-routed providers,
-	// so we don't try connecting to every declared backend unless explicitly configured.
 	if len(r.Adapters) > 0 {
 		r.AutoConfigureStartup(context.Background())
 	}
@@ -166,129 +122,22 @@ func NewRouter(configPath string, db *sql.DB) (*Router, error) {
 	return r, nil
 }
 
-// InferWithContract executes the request against the configured profile/provider
-func (r *Router) InferWithContract(ctx context.Context, req InferRequest) (*InferResponse, error) {
-	resolution := r.resolveExecutionProvider(req.Profile, req.Provider)
-	if !resolution.Available {
-		return nil, fmt.Errorf("%s", resolution.Summary)
+func initProviderAdapter(pConfig ProviderConfig) (LLMProvider, error) {
+	inputType := pConfig.Type
+	if inputType == "" {
+		inputType = pConfig.Driver
 	}
-	providerID := resolution.ProviderID
-
-	// 2. Get Adapter
-	adapter, ok := r.Adapters[providerID]
-	if !ok {
-		return nil, fmt.Errorf("provider '%s' is not initialized at runtime", providerID)
+	switch inputType {
+	case "openai", "openai_compatible":
+		return NewOpenAIAdapter(pConfig)
+	case "anthropic":
+		return NewAnthropicAdapter(pConfig)
+	case "google":
+		return NewGoogleAdapter(pConfig)
+	case "ollama":
+		pConfig.Type = "openai_compatible"
+		return NewOpenAIAdapter(pConfig)
+	default:
+		return nil, fmt.Errorf("unknown provider type: %s", inputType)
 	}
-
-	// 3. Execute
-	// Defaults for options
-	providerCfg := NormalizeProviderTokenDefaults(r.Config.Providers[providerID])
-	opts := InferOptions{
-		Temperature: 0.7, // TODO: Load from Profile config
-		MaxTokens:   providerCfg.MaxOutputTokens,
-		Messages:    req.Messages,
-	}
-
-	resp, err := adapter.Infer(ctx, req.Prompt, opts)
-	if err == nil && resp != nil {
-		// Record tokens for telemetry. If the adapter didn't report token
-		// count, estimate at ~4 chars per token (conservative approximation).
-		tokens := resp.TokensUsed
-		if tokens == 0 && resp.Text != "" {
-			tokens = len(resp.Text) / 4
-			if tokens < 1 {
-				tokens = 1
-			}
-		}
-		r.RecordTokens(tokens)
-	}
-	if err != nil {
-		// --- Runtime Self-Recovery ---
-		// If inference fails, we should check if the provider is still healthy.
-		// If dead, we trigger AutoConfigure and retry ONCE.
-		fmt.Printf("⚠️ Inference failed on '%s': %v. Attempting Self-Recovery...\n", providerID, err)
-
-		// 1. Probe specific provider to confirm death (avoid jitter)
-		healthy, probeErr := adapter.Probe(ctx)
-		if !healthy {
-			fmt.Printf("❌ Provider '%s' confirmed DEAD (%v). Re-calibrating Matrix...\n", providerID, probeErr)
-
-			// 2. Trigger Auto-Config (Heal)
-			r.AutoConfigure(ctx)
-
-			// 3. Retry on NEW provider
-			recovered := r.resolveExecutionProvider(req.Profile, req.Provider)
-			if !recovered.Available {
-				return nil, fmt.Errorf("recovery failed: %s", recovered.Summary)
-			}
-			newProviderID := recovered.ProviderID
-
-			if newProviderID == providerID {
-				return nil, fmt.Errorf("recovery failed: no alternative provider found (stuck on %s, probe error: %v)", providerID, probeErr)
-			}
-
-			newAdapter, ok := r.Adapters[newProviderID]
-			if !ok {
-				return nil, fmt.Errorf("recovery failed: new provider %s not init", newProviderID)
-			}
-
-			fmt.Printf("✅ Optimized to '%s'. Retrying request...\n", newProviderID)
-			return newAdapter.Infer(ctx, req.Prompt, opts)
-		}
-		// If healthy (e.g. context timeout or API error), simple error return
-		return nil, err
-	}
-
-	return resp, nil
-}
-
-// Deprecated: Infer is alias for InferWithContract
-func (r *Router) Infer(req InferRequest) (*InferResponse, error) {
-	return r.InferWithContract(context.Background(), req)
-}
-
-// Embed generates a text embedding vector using the first available EmbedProvider.
-// Resolution order: "embed" profile → enabled "ollama" → enabled adapters → fallback adapter.
-func (r *Router) Embed(ctx context.Context, text string, model string) ([]float64, error) {
-	if model == "" {
-		model = DefaultEmbedModel
-	}
-
-	var lastErr error
-	tryProvider := func(providerID string) ([]float64, bool) {
-		if ep, ok := r.Adapters[providerID].(EmbedProvider); ok {
-			vec, err := ep.Embed(ctx, text, model)
-			if err == nil {
-				return vec, true
-			}
-			lastErr = err
-		}
-		return nil, false
-	}
-	if providerID, ok := r.Config.Profiles["embed"]; ok {
-		if vec, ok := tryProvider(providerID); ok {
-			return vec, nil
-		}
-	}
-	if r.Config.Providers["ollama"].Enabled {
-		if vec, ok := tryProvider("ollama"); ok {
-			return vec, nil
-		}
-	}
-	for id := range r.Adapters {
-		if r.Config.Providers[id].Enabled {
-			if vec, ok := tryProvider(id); ok {
-				return vec, nil
-			}
-		}
-	}
-	for id := range r.Adapters {
-		if vec, ok := tryProvider(id); ok {
-			return vec, nil
-		}
-	}
-	if lastErr != nil {
-		return nil, lastErr
-	}
-	return nil, fmt.Errorf("no embedding provider available (need OpenAI-compatible adapter)")
 }

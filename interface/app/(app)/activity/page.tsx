@@ -19,6 +19,7 @@ import {
   summarizeSignals,
 } from "@/components/activity/ActivityPanels";
 import { RunEventInspector } from "@/components/activity/RunEventInspector";
+import { isActiveOrPausedRunStatus } from "@/lib/runStatus";
 
 export default function ActivityPage() {
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
@@ -62,7 +63,7 @@ export default function ActivityPage() {
   }, [fetchRunTimeline, selectedRunId]);
 
   const activeRuns = useMemo(
-    () => recentRuns.filter((run) => run.status === "running"),
+    () => recentRuns.filter((run) => isActiveOrPausedRunStatus(run.status)),
     [recentRuns],
   );
   const signalSummary = useMemo(

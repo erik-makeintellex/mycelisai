@@ -4,6 +4,11 @@ import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { use, useEffect, useState } from 'react';
 import { ArrowLeft, Zap, MessageSquare, List, GitBranch } from 'lucide-react';
+import {
+    inferRunStatusFromEvents,
+    isActiveOrPausedRunStatus,
+    runStatusBadgeClass,
+} from '@/lib/runStatus';
 
 const RunTimeline = dynamic(
     () => import('@/components/runs/RunTimeline'),
@@ -32,14 +37,9 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
                 if (!res.ok) return;
                 const body = await res.json();
                 const events = body.data ?? body ?? [];
-                const hasCompleted = events.some((e: { event_type: string }) => e.event_type === 'mission.completed');
-                const hasFailed = events.some((e: { event_type: string }) => e.event_type === 'mission.failed');
-                const hasCancelled = events.some((e: { event_type: string }) => e.event_type === 'mission.cancelled');
+                const derivedStatus = inferRunStatusFromEvents(events);
                 if (!cancelled) {
-                    if (hasCompleted) setRunStatus('completed');
-                    else if (hasFailed) setRunStatus('failed');
-                    else if (hasCancelled) setRunStatus('cancelled');
-                    else setRunStatus('running');
+                    setRunStatus(derivedStatus);
                 }
             } catch {
                 if (!cancelled) setRunStatus('running');
@@ -47,7 +47,7 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
         };
         fetchStatus();
         const interval = setInterval(() => {
-            if (runStatus === 'running' || runStatus === undefined) {
+            if (runStatus === undefined || isActiveOrPausedRunStatus(runStatus)) {
                 fetchStatus();
             }
         }, 10000);
@@ -144,19 +144,17 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
                 </div>
 
                 {runStatus && (
-                    <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border ${
-                        runStatus === 'completed'
-                            ? 'bg-cortex-success/15 text-cortex-success border-cortex-success/30'
-                            : runStatus === 'failed'
-                                ? 'bg-red-500/15 text-red-400 border-red-500/30'
-                                : runStatus === 'cancelled'
-                                    ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                                    : 'bg-cortex-primary/10 text-cortex-primary border-cortex-primary/30'
-                    }`}>
+                    <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border ${runStatusBadgeClass(runStatus)}`}>
                         {runStatus === 'running' && (
                             <span className="inline-block w-1.5 h-1.5 rounded-full bg-cortex-primary animate-pulse mr-1 align-middle" />
                         )}
-                        {runStatus}
+                        {runStatus === 'input_required'
+                            ? 'needs decision'
+                            : runStatus === 'auth_required'
+                                ? 'access required'
+                                : runStatus === 'canceled'
+                                    ? 'cancelled'
+                                    : runStatus}
                     </span>
                 )}
 

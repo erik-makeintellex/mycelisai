@@ -5,6 +5,7 @@ Status: canonical V8 operator/UI contract.
 
 This index keeps the current UI/API contract stable and delegates durable detail to:
 - [V8 UI Operator Workspace Contract](V8_UI_OPERATOR_WORKSPACE_CONTRACT.md)
+- [V8.3 Manifestation Aspect Composition Contract](V8_3_MANIFESTATION_ASPECT_COMPOSITION_CONTRACT.md)
 - [V8 UI API Screen Contracts](V8_UI_API_SCREEN_CONTRACTS.md)
 - [V8 UI Delivery And Governance Contract](V8_UI_DELIVERY_AND_GOVERNANCE_CONTRACT.md)
 - [V8 UI Team Full Test Set](V8_UI_TEAM_FULL_TEST_SET.md)

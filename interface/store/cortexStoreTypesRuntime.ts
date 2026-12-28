@@ -1,3 +1,5 @@
+import type { RunStatus } from '@/types/events';
+
 export interface CTSEnvelope {
     id: string;
     source: string;
@@ -61,7 +63,7 @@ export interface MissionRun {
     id: string;
     mission_id: string;
     tenant_id: string;
-    status: 'pending' | 'running' | 'completed' | 'failed';
+    status: RunStatus;
     run_depth: number;
     parent_run_id?: string;
     started_at: string;

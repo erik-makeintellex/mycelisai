@@ -4,6 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { RefreshCw, type LucideIcon } from "lucide-react";
 import LoadFailureState from "@/components/shared/LoadFailureState";
+import {
+  formatRunStatusLabel,
+  runStatusDotClass,
+  runStatusTextClass,
+} from "@/lib/runStatus";
 import { useCortexStore } from "@/store/useCortexStore";
 import type { MissionRun, StreamSignal } from "@/store/useCortexStore";
 
@@ -15,13 +20,6 @@ export function timeAgo(iso?: string) {
   if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
   if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
   return `${Math.floor(diff / 86_400_000)}d ago`;
-}
-
-function runTone(status: MissionRun["status"]) {
-  if (status === "completed") return "bg-cortex-success";
-  if (status === "failed") return "bg-cortex-danger";
-  if (status === "running") return "bg-cortex-primary animate-pulse";
-  return "bg-cortex-text-muted/40";
 }
 
 function signalCategory(signal: StreamSignal) {
@@ -138,7 +136,7 @@ export function RunList({
               className={`flex w-full items-center gap-3 border-b border-cortex-border/60 px-4 py-3 text-left last:border-b-0 hover:bg-cortex-surface ${selectedRunId === run.id ? "bg-cortex-primary/10" : ""}`}
             >
               <span
-                className={`h-2.5 w-2.5 rounded-full ${runTone(run.status)}`}
+                className={`h-2.5 w-2.5 rounded-full ${runStatusDotClass(run.status)}`}
               />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">
@@ -148,8 +146,10 @@ export function RunList({
                   mission {run.mission_id}
                 </span>
               </span>
-              <span className="text-[11px] font-mono uppercase text-cortex-text-muted">
-                {run.status}
+              <span
+                className={`text-[11px] font-mono uppercase ${runStatusTextClass(run.status)}`}
+              >
+                {formatRunStatusLabel(run.status)}
               </span>
               <span className="text-[11px] font-mono text-cortex-text-muted">
                 {timeAgo(run.started_at)}

@@ -1,14 +1,19 @@
 from __future__ import annotations
 
 import os
-import stat
 import shutil
 import time
-from contextlib import suppress
 from pathlib import Path
 
 from invoke import Collection, task
 
+from .cache_fs import (
+    _broadcast_windows_env_change,
+    _delete_path,
+    _handle_remove_error,
+    _make_tree_writable,
+    _set_windows_user_env,
+)
 from .config import (
     PROJECT_CACHE_ROOT,
     ROOT_DIR,
@@ -136,60 +141,6 @@ def ensure_disk_headroom(
             f"DISK HEADROOM CHECK FAILED: need at least {min_free_gb} GiB free.\n- "
             + "\n- ".join(failures)
         )
-
-
-def _delete_path(path: Path) -> int:
-    reclaimed = _path_size_bytes(path)
-    if not path.exists():
-        return reclaimed
-    if path.is_file():
-        try:
-            path.unlink()
-        except PermissionError:
-            with suppress(OSError):
-                os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
-            path.unlink()
-    else:
-        attempts = 0
-        while True:
-            try:
-                shutil.rmtree(path, ignore_errors=False, onexc=_handle_remove_error)
-                break
-            except OSError as error:
-                if getattr(error, "winerror", None) == 145 and attempts < 2:
-                    attempts += 1
-                    time.sleep(0.2)
-                    continue
-                raise
-    return reclaimed
-
-
-def _handle_remove_error(function, target, excinfo):
-    error = excinfo[1] if isinstance(excinfo, tuple) else excinfo
-    if isinstance(error, FileNotFoundError):
-        return
-    if isinstance(error, PermissionError):
-        with suppress(OSError):
-            os.chmod(target, stat.S_IWRITE | stat.S_IREAD)
-        function(target)
-        return
-    raise error
-
-
-def _set_windows_user_env(name: str, value: str):
-    import winreg
-
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Environment", 0, winreg.KEY_SET_VALUE) as key:
-        winreg.SetValueEx(key, name, 0, winreg.REG_EXPAND_SZ, value)
-
-
-def _broadcast_windows_env_change():
-    import ctypes
-
-    HWND_BROADCAST = 0xFFFF
-    WM_SETTINGCHANGE = 0x001A
-    SMTO_ABORTIFHUNG = 0x0002
-    ctypes.windll.user32.SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, "Environment", SMTO_ABORTIFHUNG, 5000, None)
 
 
 @task
