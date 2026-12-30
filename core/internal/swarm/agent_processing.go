@@ -54,6 +54,14 @@ func (a *Agent) processMessageStructured(input string, priorHistory []cognitive.
 	resp, err := a.inferWithSession(a.activeSession, req)
 	if err != nil {
 		log.Printf("Agent [%s] brain freeze: %v", a.Manifest.ID, err)
+		if blocked, ok := cognitive.IsDisclosureBlocked(err); ok {
+			return ProcessResult{Availability: &cognitive.ExecutionAvailability{
+				Available: false, Code: cognitive.ExecutionDisclosureBlocked,
+				Summary: blocked.Summary, RecommendedAction: blocked.RecommendedAction,
+				Profile: profile, ProviderID: blocked.ProviderID,
+				SetupRequired: true, SetupPath: cognitive.DefaultExecutionSetupPath,
+			}}
+		}
 		availability := a.brain.ExecutionAvailability(profile, a.Manifest.Provider)
 		availability.Available = false
 		if availability.Code == "" || availability.Code == cognitive.ExecutionAvailable {
@@ -80,12 +88,22 @@ func (a *Agent) processMessageStructured(input string, priorHistory []cognitive.
 		if workspaceCtx != "" {
 			recoverySys += "\n\n" + workspaceCtx
 		}
+		recoveryClass := cognitive.ClassificationPrivate
+		if workspaceCtx != "" {
+			recoveryClass = cognitive.ClassificationRestricted
+		}
 		recoveryReq := cognitive.InferRequest{
 			Profile:  profile,
 			Provider: a.Manifest.Provider,
 			Messages: []cognitive.ChatMessage{
 				{Role: "system", Content: recoverySys},
 				{Role: "user", Content: cleanInput},
+			},
+			Disclosure: &cognitive.OutboundDisclosurePolicy{
+				DataClassification:       recoveryClass,
+				ContainsWorkspaceContext: workspaceCtx != "",
+				CallerRole:               a.Manifest.Role,
+				SourceLabel:              "agent_recovery",
 			},
 		}
 		if recovered, recErr := a.brain.InferWithContract(a.ctx, recoveryReq); recErr == nil && recovered != nil {
@@ -165,5 +183,21 @@ func (a *Agent) buildInferRequest(input string, priorHistory []cognitive.ChatMes
 	if a.Manifest.Model != "" {
 		profile = a.Manifest.Model
 	}
-	return cognitive.InferRequest{Profile: profile, Provider: a.Manifest.Provider, Messages: messages}, profile
+	hasRecalled := a.internalTools != nil && (strings.Contains(sys, "### Previous Context") || strings.Contains(sys, "### Customer Context") || strings.Contains(sys, "### Company Knowledge") || strings.Contains(sys, "### User Private"))
+	hasPrivate := strings.Contains(sys, "User Private") || strings.Contains(sys, "Customer Context") || strings.Contains(sys, "Company Knowledge") || strings.Contains(sys, "Previous Context")
+	classification := cognitive.ClassificationPrivate
+	if hasRecalled || hasPrivate || workspaceCtx != "" || len(cleanHistory) > 0 {
+		classification = cognitive.ClassificationRestricted
+	}
+	disclosure := &cognitive.OutboundDisclosurePolicy{
+		DataClassification:       classification,
+		ContainsRecalledMemory:   hasRecalled,
+		ContainsPrivateContext:   hasPrivate,
+		ContainsConversationHist: len(cleanHistory) > 0,
+		ContainsWorkspaceContext: workspaceCtx != "",
+		ContainsArtifacts:        strings.Contains(strings.ToLower(workspaceCtx), "artifact"),
+		CallerRole:               a.Manifest.Role,
+		SourceLabel:              "agent_chat",
+	}
+	return cognitive.InferRequest{Profile: profile, Provider: a.Manifest.Provider, Messages: messages, Disclosure: disclosure}, profile
 }

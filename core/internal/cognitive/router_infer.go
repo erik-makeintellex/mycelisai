@@ -17,6 +17,9 @@ func (r *Router) InferWithContract(ctx context.Context, req InferRequest) (*Infe
 	if !ok {
 		return nil, fmt.Errorf("provider '%s' is not initialized at runtime", providerID)
 	}
+	if err := r.evaluateOutboundDisclosure(providerID, req); err != nil {
+		return nil, err
+	}
 
 	providerCfg := NormalizeProviderTokenDefaults(r.Config.Providers[providerID])
 	opts := InferOptions{
@@ -60,9 +63,23 @@ func (r *Router) Embed(ctx context.Context, text string, model string) ([]float6
 		model = DefaultEmbedModel
 	}
 
+	embedReq := InferRequest{
+		Profile: "embed",
+		Prompt:  text,
+		Disclosure: &OutboundDisclosurePolicy{
+			DataClassification:     ClassificationRestricted,
+			ContainsRecalledMemory: true,
+			SourceLabel:            "memory_embed",
+		},
+	}
+
 	var lastErr error
 	tryProvider := func(providerID string) ([]float64, bool) {
 		if ep, ok := r.Adapters[providerID].(EmbedProvider); ok {
+			if err := r.evaluateOutboundDisclosure(providerID, embedReq); err != nil {
+				lastErr = err
+				return nil, false
+			}
 			vec, err := ep.Embed(ctx, text, model)
 			if err == nil {
 				return vec, true

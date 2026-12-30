@@ -31,6 +31,14 @@ func (a *Agent) runToolLoop(input string, priorHistory []cognitive.ChatMessage, 
 	reinferWithToolFeedback := func(toolName string, feedback string) bool {
 		req.Messages = append(req.Messages, cognitive.ChatMessage{Role: "assistant", Content: result.responseText})
 		req.Messages = append(req.Messages, cognitive.ChatMessage{Role: "user", Content: fmt.Sprintf("Tool result from %s:\n%s\n\nContinue your response:", toolName, feedback)})
+		if req.Disclosure == nil {
+			req.Disclosure = &cognitive.OutboundDisclosurePolicy{CallerRole: a.Manifest.Role, SourceLabel: "agent_tool_loop"}
+		}
+		req.Disclosure.DataClassification = cognitive.ClassificationRestricted
+		req.Disclosure.ContainsToolResults = true
+		if len(result.artifacts) > 0 {
+			req.Disclosure.ContainsArtifacts = true
+		}
 		updated, inferErr := a.inferWithSession(a.activeSession, *req)
 		if inferErr != nil {
 			log.Printf("Agent [%s] re-inference after tool feedback failed: %v", a.Manifest.ID, inferErr)

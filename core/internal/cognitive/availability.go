@@ -265,22 +265,13 @@ func (r *Router) preferredFallbackProviderID() string {
 		"lmstudio",
 	}
 	for _, candidate := range candidates {
-		if r.providerConfiguredForExecution(candidate) {
+		if r.isLocalFallbackEligible(candidate) {
 			return candidate
 		}
 	}
 
-	for providerID, provider := range r.Config.Providers {
-		if provider.Location == "remote" {
-			continue
-		}
-		if r.providerConfiguredForExecution(providerID) {
-			return providerID
-		}
-	}
-
 	for providerID := range r.Config.Providers {
-		if r.providerConfiguredForExecution(providerID) {
+		if r.isLocalFallbackEligible(providerID) {
 			return providerID
 		}
 	}
