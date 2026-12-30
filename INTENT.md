@@ -11,6 +11,8 @@
 - [What This Demands of Soma](#what-this-demands-of-soma)
 - [What This Demands of the Interface](#what-this-demands-of-the-interface)
 - [What This Demands of Architecture and Delivery](#what-this-demands-of-architecture-and-delivery)
+- [Foundational Direction and Architectural Separation](#foundational-direction-and-architectural-separation)
+- [Long-Term Optionality and Scope Preservation](#long-term-optionality-and-scope-preservation)
 <!-- /toc -->
 
 ## North Star Principle
@@ -52,3 +54,34 @@ A persistent organizational context selector stays quietly available for switchi
 1. **Governed manifestation with durable proof.** Every real mutation remains policy-gated, auditable, and backed by verifiable `OutputRef` / `OutputProofEnvelope` artifacts.
 2. **Self-hosted sovereignty with enterprise posture.** Local-first WSL/Linux + Rancher Desktop / Kubernetes Helm deployment, multi-role RBAC + OIDC/JWKS, and clean fresh-environment isolation (including browser cache reconciliation via `workspace_epoch`).
 3. **Every slice is measured against the North Star.** Before adding any new UI element, prompt chrome, or operator knob to the default surface, ask whether the user needs it before they begin—or whether Soma should manifest it only when meaningful.
+
+## Foundational Direction and Architectural Separation
+
+Mycelis is a sovereign, governed agentic operating environment designed to be reliable and commercially viable today while preserving long-term architectural freedom for symbiotic collaboration across different forms of intelligence.
+
+### Platform, Runtime, and Configurable Cognitive Identity
+
+Preserve a strict architectural separation between three distinct layers:
+
+| Layer | Architectural responsibility |
+| :--- | :--- |
+| **Mycelis** | Sovereign agentic operating environment, governance, infrastructure, extensibility, and coordination. |
+| **Soma** | Invariant primary cognitive orchestration runtime role responsible for contextual interpretation, specialist coordination, and governed execution. |
+| **Cognitive identity profile** | Operator-configurable display name (starting from `assistant_name`), descriptive orientation, and expressive preferences associated with a deployment's Soma instance. |
+
+- **Illustrative instance configuration:** *Aletheia* is an illustrative prospective cognitive identity configured within a private operator instance. It is **not** a default product identity, mandatory agent, separate runtime, or hardcoded architectural dependency; every operator remains free to configure their own identity expression while **Soma** remains the invariant underlying runtime role.
+- **Strict authority neutrality:** A configured cognitive identity must never modify or bypass runtime role IDs, model or provider selection, tool schemas or operational protocols, authentication or RBAC authorization policies, CE-1 approval requirements, resource budgets, provider disclosure boundaries, or organization and memory isolation.
+
+### Epistemic Integrity in Memory and Private-to-Connected Boundaries
+
+- **Epistemic separation in Trusted Memory:** Preserve distinct conceptual treatment of provenance and attribution, evidence verification, factual validity, participant interpretation, operational authority, and epistemic uncertainty. A valid event, run, or artifact anchor establishes provenance—not automatic factual correctness. Epistemic labels may preserve legitimate disagreement across interpretations and hypotheses, but must never circumvent fail-closed contradiction handling for disputed operational facts, governed doctrine, or consequential execution decisions.
+- **Private vs. Connected intelligence realms:** Sovereign private context (local inference, persistent memory, protected history) and connected external capabilities (frontier models, external research, future federated collaborators) must remain separated by trusted runtime policy—never model instructions alone. Disclosure enforcement applies to the complete outbound inference payload (recalled memory, conversation context, tool results, and attached artifacts) and must fail closed whenever the applicable disclosure policy cannot be established.
+
+## Long-Term Optionality and Scope Preservation
+
+Once the core platform is hardened and mature, the same governed kernel may support two complementary interaction lifecycles:
+
+- **Execution lifecycle:** `Intent -> Planning -> Execution -> Verification -> Outcome`
+- **Exploration lifecycle (future optionality):** `Curiosity -> Encounter -> Interpretation -> Shared understanding -> Emerging intent -> Expression -> Reflection`
+
+These aspirations establish architectural direction—**not** an immediate competing workstream. Active V8.2/B2+ convergence, operator-first usability, V7 completion, production security hardening, and V8.3/V9 kernel hardening remain authoritative delivery priorities. Build the foundation, preserve architectural freedom, and allow future expression to evolve without speculative subsystems.
