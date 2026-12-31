@@ -49,6 +49,13 @@ const (
 	EventStepRecorded  EventType = "step.recorded"
 	EventRunHibernated EventType = "run.hibernated"
 	EventRunHydrated   EventType = "run.hydrated"
+
+	// Ephemeral sandboxes & economic circuit breakers (V8.3 Wave 2)
+	EventSandboxCreated   EventType = "sandbox.created"
+	EventSandboxPromoted  EventType = "sandbox.promoted"
+	EventSandboxDestroyed EventType = "sandbox.destroyed"
+	EventBudgetConsumed   EventType = "budget.consumed"
+	EventBudgetPaused     EventType = "budget.paused"
 )
 
 // EventSeverity classifies the operational significance of an event.
