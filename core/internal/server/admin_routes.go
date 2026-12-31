@@ -26,6 +26,7 @@ func (s *AdminServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/v1/cognitive/profiles", s.HandleUpdateProfiles)
 	mux.HandleFunc("PUT /api/v1/cognitive/providers/{id}", s.HandleUpdateProvider)
 	mux.HandleFunc("/api/v1/chat", s.HandleChat)
+	mux.HandleFunc("/api/v1/chat/stream", s.HandleChatStream)
 
 	mux.HandleFunc("POST /api/v1/council/{member}/chat", s.HandleCouncilChat)
 	mux.HandleFunc("GET /api/v1/council/members", s.HandleListCouncilMembers)

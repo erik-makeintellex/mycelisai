@@ -78,10 +78,21 @@ func (a *Agent) runToolLoop(input string, priorHistory []cognitive.ChatMessage, 
 			result.responseText = updated.Text
 		}
 
-		toolCall := parseToolCall(result.responseText)
-		if toolCall == nil {
+		batch := parseAllToolCalls(result.responseText)
+		if len(batch) == 0 {
 			break
 		}
+		if len(batch) > 1 && AllReadOnlyTools(batch) {
+			for _, tc := range batch {
+				autofillToolArguments(tc, input)
+			}
+			if !a.executeReadOnlyBatch(i, req, batch, failedToolCalls, &result) {
+				break
+			}
+			continue
+		}
+
+		toolCall := batch[0]
 		autofillToolArguments(toolCall, input)
 		if blocksProposalPlanningTool(toolCall.Name) {
 			log.Printf("Agent [%s] proposal-planning tool captured without execution: %s", a.Manifest.ID, toolCall.Name)
