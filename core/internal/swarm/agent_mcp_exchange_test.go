@@ -109,7 +109,7 @@ func expectMCPExchangeWrite(t *testing.T, mock sqlmock.Sqlmock, channelName stri
 	now := time.Now()
 	channelID := uuid.New()
 	mock.ExpectQuery("FROM exchange_channels").
-		WithArgs(channelName).
+		WithArgs(channelName, "default").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "channel_type", "owner", "participants", "reviewers", "schema_id", "retention_policy", "visibility", "sensitivity_class", "description", "metadata", "created_at"}).
 			AddRow(
 				channelID.String(),

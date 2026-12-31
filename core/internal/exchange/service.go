@@ -92,16 +92,22 @@ func (s *Service) ListSchemas(ctx context.Context) ([]SchemaDefinition, error) {
 }
 
 func (s *Service) ListChannels(ctx context.Context) ([]Channel, error) {
-	rows, err := s.DB.QueryContext(ctx, `
-		SELECT id, name, channel_type, owner, participants, reviewers, schema_id, retention_policy, visibility, sensitivity_class, description, metadata, created_at
-		FROM exchange_channels
-		ORDER BY name ASC
-	`)
-	if err != nil {
-		return nil, fmt.Errorf("list exchange channels: %w", err)
-	}
-	defer rows.Close()
-	channels, err := scanChannels(rows)
+	var channels []Channel
+	err := s.withTenantQueryer(ctx, func(q dbQueryer, tenantID string) error {
+		rows, qErr := q.QueryContext(ctx, `
+			SELECT id, name, channel_type, owner, participants, reviewers, schema_id, retention_policy, visibility, sensitivity_class, description, metadata, created_at
+			FROM exchange_channels
+			WHERE tenant_id = $1
+			ORDER BY name ASC
+		`, tenantID)
+		if qErr != nil {
+			return fmt.Errorf("list exchange channels: %w", qErr)
+		}
+		defer rows.Close()
+		var scanErr error
+		channels, scanErr = scanChannels(rows)
+		return scanErr
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -147,13 +153,18 @@ func (s *Service) CreateThread(ctx context.Context, input CreateThreadInput) (*T
 		input.EscalationRights = []string{"soma", "team_lead", "review"}
 	}
 	thread := &Thread{ChannelID: channel.ID, ChannelName: channel.Name}
-	row := s.DB.QueryRowContext(ctx, `
-		INSERT INTO exchange_threads (channel_id, thread_type, title, status, participants, allowed_reviewers, escalation_rights, continuity_key, created_by, metadata)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, NULLIF($8, ''), $9, $10)
-		RETURNING id, created_at, updated_at
-	`, channel.ID, input.ThreadType, input.Title, input.Status, marshalSlice(input.Participants), marshalSlice(input.AllowedReviewers), marshalSlice(input.EscalationRights), input.ContinuityKey, input.CreatedBy, marshalMap(input.Metadata))
-	if err := row.Scan(&thread.ID, &thread.CreatedAt, &thread.UpdatedAt); err != nil {
-		return nil, fmt.Errorf("create exchange thread: %w", err)
+	if err := s.withTenantQueryer(ctx, func(q dbQueryer, tenantID string) error {
+		row := q.QueryRowContext(ctx, `
+			INSERT INTO exchange_threads (tenant_id, channel_id, thread_type, title, status, participants, allowed_reviewers, escalation_rights, continuity_key, created_by, metadata)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, ''), $10, $11)
+			RETURNING id, created_at, updated_at
+		`, tenantID, channel.ID, input.ThreadType, input.Title, input.Status, marshalSlice(input.Participants), marshalSlice(input.AllowedReviewers), marshalSlice(input.EscalationRights), input.ContinuityKey, input.CreatedBy, marshalMap(input.Metadata))
+		if scanErr := row.Scan(&thread.ID, &thread.CreatedAt, &thread.UpdatedAt); scanErr != nil {
+			return fmt.Errorf("create exchange thread: %w", scanErr)
+		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	thread.ThreadType = input.ThreadType
 	thread.Title = input.Title
@@ -214,13 +225,18 @@ func (s *Service) Publish(ctx context.Context, input PublishInput) (*ExchangeIte
 		}
 	}
 	item := &ExchangeItem{ChannelID: channel.ID, ChannelName: channel.Name}
-	row := s.DB.QueryRowContext(ctx, `
-		INSERT INTO exchange_items (channel_id, schema_id, payload, created_by, addressed_to, thread_id, visibility, sensitivity_class, source_role, source_team, target_role, target_team, allowed_consumers, capability_id, trust_class, review_required, metadata, summary)
-		VALUES ($1, $2, $3, $4, NULLIF($5, ''), $6, $7, $8, $9, NULLIF($10, ''), NULLIF($11, ''), NULLIF($12, ''), $13, NULLIF($14, ''), $15, $16, $17, $18)
-		RETURNING id, created_at
-	`, channel.ID, input.SchemaID, marshalMap(input.Payload), input.CreatedBy, input.AddressedTo, input.ThreadID, input.Visibility, input.SensitivityClass, input.SourceRole, input.SourceTeam, input.TargetRole, input.TargetTeam, marshalSlice(input.AllowedConsumers), input.CapabilityID, input.TrustClass, input.ReviewRequired, marshalMap(input.Metadata), input.Summary)
-	if err := row.Scan(&item.ID, &item.CreatedAt); err != nil {
-		return nil, fmt.Errorf("publish exchange item: %w", err)
+	if err := s.withTenantQueryer(ctx, func(q dbQueryer, tenantID string) error {
+		row := q.QueryRowContext(ctx, `
+			INSERT INTO exchange_items (tenant_id, channel_id, schema_id, payload, created_by, addressed_to, thread_id, visibility, sensitivity_class, source_role, source_team, target_role, target_team, allowed_consumers, capability_id, trust_class, review_required, metadata, summary)
+			VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), $7, $8, $9, $10, NULLIF($11, ''), NULLIF($12, ''), NULLIF($13, ''), $14, NULLIF($15, ''), $16, $17, $18, $19)
+			RETURNING id, created_at
+		`, tenantID, channel.ID, input.SchemaID, marshalMap(input.Payload), input.CreatedBy, input.AddressedTo, input.ThreadID, input.Visibility, input.SensitivityClass, input.SourceRole, input.SourceTeam, input.TargetRole, input.TargetTeam, marshalSlice(input.AllowedConsumers), input.CapabilityID, input.TrustClass, input.ReviewRequired, marshalMap(input.Metadata), input.Summary)
+		if scanErr := row.Scan(&item.ID, &item.CreatedAt); scanErr != nil {
+			return fmt.Errorf("publish exchange item: %w", scanErr)
+		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	item.SchemaID = input.SchemaID
 	item.Payload = marshalMap(input.Payload)

@@ -6,7 +6,12 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/mycelis/core/internal/memory"
 )
+
+type scopedVectorStore interface {
+	SemanticSearchWithOptions(ctx context.Context, queryVec []float64, opts memory.SemanticSearchOptions) ([]memory.VectorResult, error)
+}
 
 func (s *Service) Search(ctx context.Context, query string, limit int) ([]SearchHit, error) {
 	if strings.TrimSpace(query) == "" || s.Embed == nil || s.VectorBank == nil {
@@ -15,11 +20,25 @@ func (s *Service) Search(ctx context.Context, query string, limit int) ([]Search
 	if limit <= 0 {
 		limit = 5
 	}
+	tenantID, err := EffectiveTenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
 	vec, err := s.Embed(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("embed exchange search query: %w", err)
 	}
-	results, err := s.VectorBank.SemanticSearch(ctx, vec, limit*3)
+	var results []memory.VectorResult
+	if scoped, ok := s.VectorBank.(scopedVectorStore); ok {
+		results, err = scoped.SemanticSearchWithOptions(ctx, vec, memory.SemanticSearchOptions{
+			Limit:               limit * 3,
+			TenantID:            tenantID,
+			AllowGlobal:         false,
+			AllowLegacyUnscoped: false,
+		})
+	} else {
+		results, err = s.VectorBank.SemanticSearch(ctx, vec, limit*3)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("semantic search exchange items: %w", err)
 	}
@@ -28,6 +47,9 @@ func (s *Service) Search(ctx context.Context, query string, limit int) ([]Search
 	actor := ActorFromContext(ctx)
 	for _, result := range results {
 		if src := fmt.Sprintf("%v", result.Metadata["source"]); src != "exchange_item" {
+			continue
+		}
+		if rawTenant, ok := result.Metadata["tenant_id"].(string); ok && strings.TrimSpace(rawTenant) != "" && strings.TrimSpace(rawTenant) != tenantID {
 			continue
 		}
 		idStr := fmt.Sprintf("%v", result.Metadata["exchange_item_id"])
@@ -66,7 +88,12 @@ func (s *Service) indexItem(ctx context.Context, channel *Channel, item *Exchang
 	if err != nil {
 		return
 	}
+	tenantID, err := EffectiveTenantID(ctx)
+	if err != nil {
+		return
+	}
 	meta := map[string]any{
+		"tenant_id":         tenantID,
 		"source":            "exchange_item",
 		"exchange_item_id":  item.ID.String(),
 		"channel_id":        channel.ID.String(),
