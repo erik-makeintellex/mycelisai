@@ -128,11 +128,25 @@ type ChatMessage struct {
 	Content string `json:"content"`
 }
 
+type OutboundDisclosurePolicy struct {
+	DataClassification       string `json:"data_classification,omitempty"`
+	ContainsRecalledMemory   bool   `json:"contains_recalled_memory,omitempty"`
+	ContainsPrivateContext   bool   `json:"contains_private_context,omitempty"`
+	ContainsConversationHist bool   `json:"contains_conversation_history,omitempty"`
+	ContainsToolResults      bool   `json:"contains_tool_results,omitempty"`
+	ContainsWorkspaceContext bool   `json:"contains_workspace_context,omitempty"`
+	ContainsArtifacts        bool   `json:"contains_artifacts,omitempty"`
+	AuthorizedExternal       bool   `json:"authorized_external,omitempty"`
+	CallerRole               string `json:"caller_role,omitempty"`
+	SourceLabel              string `json:"source_label,omitempty"`
+}
+
 type InferRequest struct {
-	Profile  string        `json:"profile"`
-	Provider string        `json:"provider,omitempty"` // Optional explicit provider override (bypasses profile routing)
-	Prompt   string        `json:"prompt"`             // Legacy
-	Messages []ChatMessage `json:"messages,omitempty"`
+	Profile    string                    `json:"profile"`
+	Provider   string                    `json:"provider,omitempty"` // Optional explicit provider override (bypasses profile routing)
+	Prompt     string                    `json:"prompt"`             // Legacy
+	Messages   []ChatMessage             `json:"messages,omitempty"`
+	Disclosure *OutboundDisclosurePolicy `json:"disclosure,omitempty"`
 }
 
 type InferResponse struct {

@@ -57,7 +57,7 @@ func (r *Router) autoConfigureWithProviders(ctx context.Context, providers map[s
 
 			fallbackFound := false
 			for fbID, fbRes := range discoveryResults {
-				if fbRes.Healthy {
+				if fbRes.Healthy && r.isAutoConfigureFallbackEligible(fbID) {
 					fmt.Printf("🔄 Re-routing '%s' to '%s'\n", profileName, fbID)
 					r.Config.Profiles[profileName] = fbID
 					fallbackFound = true

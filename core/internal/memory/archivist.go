@@ -73,6 +73,12 @@ FORMAT (JSON):
 	req := cognitive.InferRequest{
 		Profile: "architect", // Use the Architect profile (likely stronger model)
 		Prompt:  prompt,
+		Disclosure: &cognitive.OutboundDisclosurePolicy{
+			DataClassification:     cognitive.ClassificationRestricted,
+			ContainsRecalledMemory: true,
+			ContainsPrivateContext: true,
+			SourceLabel:            "archivist_sitrep",
+		},
 	}
 
 	// Make Schema Enforcement Explicit?

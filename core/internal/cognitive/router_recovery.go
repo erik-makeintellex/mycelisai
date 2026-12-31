@@ -38,6 +38,9 @@ func (r *Router) recoverAndRetryInfer(
 	if !ok {
 		return nil, fmt.Errorf("recovery failed: new provider %s not init", newProviderID)
 	}
+	if err := r.evaluateOutboundDisclosure(newProviderID, req); err != nil {
+		return nil, err
+	}
 
 	fmt.Printf("✅ Optimized to '%s'. Retrying request...\n", newProviderID)
 	resp, err := newAdapter.Infer(ctx, req.Prompt, opts)
