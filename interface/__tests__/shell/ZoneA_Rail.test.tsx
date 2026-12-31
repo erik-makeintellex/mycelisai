@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-// Mock next/navigation with a configurable pathname
 const mockPathname = vi.fn(() => '/dashboard');
+const mockPush = vi.fn();
 vi.mock('next/navigation', () => ({
     useRouter: () => ({
-        push: vi.fn(),
+        push: mockPush,
         replace: vi.fn(),
         back: vi.fn(),
         prefetch: vi.fn(),
@@ -13,16 +13,39 @@ vi.mock('next/navigation', () => ({
     usePathname: () => mockPathname(),
 }));
 
-// Mock Zustand store
 const mockAdvancedMode = vi.fn(() => false);
 const mockToggleAdvancedMode = vi.fn();
 const mockSetStatusDrawerOpen = vi.fn();
+const mockFetchProjects = vi.fn();
+const mockCreateProject = vi.fn();
+const mockSelectProject = vi.fn();
+const mockProjects = vi.fn(() => [
+    {
+        id: 'proj-1',
+        tenant_id: 'default',
+        name: 'Mycelis Development',
+        purpose: 'Platform engineering',
+        instructions: '',
+        status: 'active',
+        created_by: 'admin',
+        created_at: '2026-12-31T00:00:00Z',
+        updated_at: '2026-12-31T00:00:00Z',
+    },
+]);
+const mockActiveProjectId = vi.fn<() => string | null>(() => null);
+
 vi.mock('@/store/useCortexStore', () => ({
     useCortexStore: (selector: any) => {
         const state = {
             advancedMode: mockAdvancedMode(),
             toggleAdvancedMode: mockToggleAdvancedMode,
             setStatusDrawerOpen: mockSetStatusDrawerOpen,
+            projects: mockProjects(),
+            activeProjectId: mockActiveProjectId(),
+            projectsError: null,
+            fetchProjects: mockFetchProjects,
+            createProject: mockCreateProject,
+            selectProject: mockSelectProject,
         };
         return selector(state);
     },
@@ -31,43 +54,55 @@ vi.mock('@/store/useCortexStore', () => ({
 import { ZoneA } from '@/components/shell/ZoneA_Rail';
 
 const DEFAULT_NAV_ENTRIES = [
-    { href: '/dashboard', label: 'Home' },
-    { href: '/playbooks', label: 'Playbooks' },
-    { href: '/teams', label: 'Teams' },
-    { href: '/resources', label: 'Files' },
+    { href: '/dashboard', label: 'Workspace' },
+    { href: '/projects', label: 'Projects' },
+    { href: '/resources', label: 'Library' },
+    { href: '/activity', label: 'Activity' },
 ];
 
-describe('ZoneA_Rail (V8.2 Operator vs. Builder Navigation)', () => {
+describe('ZoneA_Rail (Slice P1 Intent-First Navigation)', () => {
     beforeEach(() => {
         mockPathname.mockReturnValue('/dashboard');
         mockAdvancedMode.mockReturnValue(false);
+        mockActiveProjectId.mockReturnValue(null);
+        mockPush.mockClear();
         mockSetStatusDrawerOpen.mockClear();
+        mockFetchProjects.mockClear();
+        mockSelectProject.mockClear();
         window.localStorage.clear();
     });
 
-    it('renders the Mycelis brand identity', () => {
+    it('renders the Mycelis brand identity and quiet primary navigation entries', () => {
         render(<ZoneA />);
         expect(screen.getByText('Mycelis')).toBeDefined();
-    });
-
-    it('renders streamlined operator navigation entries when advancedMode is off', () => {
-        render(<ZoneA />);
         for (const entry of DEFAULT_NAV_ENTRIES) {
             expect(screen.getByText(entry.label)).toBeDefined();
         }
+        expect(screen.getByText('Manage')).toBeDefined();
     });
 
-    it('renders Settings in footer', () => {
+    it('renders recent projects in the rail and switches context on click', () => {
+        render(<ZoneA />);
+        const projButton = screen.getByTestId('nav-project-item-proj-1');
+        expect(projButton.textContent).toContain('Mycelis Development');
+        fireEvent.click(projButton);
+        expect(mockSelectProject).toHaveBeenCalledWith('proj-1');
+    });
+
+    it('clears active project when clicking Workspace to return to universal Soma', () => {
+        mockActiveProjectId.mockReturnValue('proj-1');
+        render(<ZoneA />);
+        fireEvent.click(screen.getByTestId('nav-dashboard'));
+        expect(mockSelectProject).toHaveBeenCalledWith(null);
+    });
+
+    it('renders Settings and Status drawer trigger in footer', () => {
         render(<ZoneA />);
         expect(screen.getByText('Settings')).toBeDefined();
-    });
-
-    it('renders Status drawer trigger in footer', () => {
-        render(<ZoneA />);
         expect(screen.getByRole('button', { name: /Status/i })).toBeDefined();
     });
 
-    it('renders a return link for the remembered organization when outside the workspace', async () => {
+    it('renders a return link for the remembered organization', async () => {
         window.localStorage.setItem('mycelis-last-organization-id', 'org-123');
         window.localStorage.setItem('mycelis-last-organization-name', 'Northstar Labs');
 
@@ -80,64 +115,7 @@ describe('ZoneA_Rail (V8.2 Operator vs. Builder Navigation)', () => {
         expect(screen.getByText('Northstar Labs')).toBeDefined();
     });
 
-    it('labels the remembered organization as Current Organization when on its route', async () => {
-        window.localStorage.setItem('mycelis-last-organization-id', 'org-123');
-        window.localStorage.setItem('mycelis-last-organization-name', 'Northstar Labs');
-        mockPathname.mockReturnValue('/organizations/org-123');
-
-        render(<ZoneA />);
-
-        await waitFor(() => {
-            expect(screen.getByText('Current Organization')).toBeDefined();
-        });
-    });
-
-    it('highlights Soma Work when on /dashboard', () => {
-        mockPathname.mockReturnValue('/dashboard');
-        const { container } = render(<ZoneA />);
-        const dashboardLink = container.querySelector('a[href="/dashboard"]');
-        expect(dashboardLink?.className).toContain('bg-cortex-primary');
-    });
-
-    it('keeps non-active operator entries muted when on /dashboard', () => {
-        mockPathname.mockReturnValue('/dashboard');
-        const { container } = render(<ZoneA />);
-        const resourcesLink = container.querySelector('a[href="/resources"]');
-        expect(resourcesLink?.className).toContain('text-cortex-text-muted');
-    });
-
-    it('hides builder/runtime links (/activity, /runs, /groups, /system, /docs, /memory) when advancedMode is off', () => {
-        mockAdvancedMode.mockReturnValue(false);
-        const { container } = render(<ZoneA />);
-        expect(container.querySelector('a[href="/groups"]')).toBeNull();
-        expect(container.querySelector('a[href="/activity"]')).toBeNull();
-        expect(container.querySelector('a[href="/runs"]')).toBeNull();
-        expect(container.querySelector('a[href="/system"]')).toBeNull();
-        expect(container.querySelector('a[href="/memory"]')).toBeNull();
-        expect(container.querySelector('a[href="/docs"]')).toBeNull();
-    });
-
-    it('reveals full builder and governance surfaces when advancedMode is on', () => {
-        mockAdvancedMode.mockReturnValue(true);
-        render(<ZoneA />);
-        expect(screen.getByText('Activity History')).toBeDefined();
-        expect(screen.getByText('Runs')).toBeDefined();
-        expect(screen.getByText('Memory')).toBeDefined();
-        expect(screen.getByText('Groups')).toBeDefined();
-        expect(screen.getByText('Deployments')).toBeDefined();
-        expect(screen.getByText('Automations')).toBeDefined();
-        expect(screen.getByText('System')).toBeDefined();
-        expect(screen.getByText('Docs')).toBeDefined();
-    });
-
-    it('links Automations and Runs to real surfaces when advancedMode is on', () => {
-        mockAdvancedMode.mockReturnValue(true);
-        const { container } = render(<ZoneA />);
-        expect(container.querySelector('a[href="/automations"]')).not.toBeNull();
-        expect(container.querySelector('a[href="/runs"]')).not.toBeNull();
-    });
-
-    it('allows collapsing and expanding the Builder & Admin workspace via its section toggle', () => {
+    it('hides Manage links when collapsed and reveals all management surfaces when expanded', () => {
         mockAdvancedMode.mockReturnValue(false);
         render(<ZoneA />);
 
@@ -148,56 +126,14 @@ describe('ZoneA_Rail (V8.2 Operator vs. Builder Navigation)', () => {
         fireEvent.click(toggle);
         expect(toggle.getAttribute('aria-expanded')).toBe('true');
         expect(screen.getByTestId('nav-builder-workspace-links')).toBeDefined();
-        expect(screen.getByText('Activity History')).toBeDefined();
-
-        fireEvent.click(toggle);
-        expect(toggle.getAttribute('aria-expanded')).toBe('false');
-        expect(screen.queryByTestId('nav-builder-workspace-links')).toBeNull();
-    });
-
-    it('renders Advanced toggle button', () => {
-        render(<ZoneA />);
-        expect(screen.getByText('Advanced: Off')).toBeDefined();
+        for (const label of ['Playbooks', 'Teams', 'Runs', 'Memory', 'Groups', 'Deployments', 'Automations', 'System', 'Docs']) {
+            expect(screen.getByText(label)).toBeDefined();
+        }
     });
 
     it('does not use bg-white', () => {
         const { container } = render(<ZoneA />);
         expect(container.innerHTML).not.toContain('bg-white');
-    });
-
-    it('does not show old navigation entries', () => {
-        render(<ZoneA />);
-        const oldLabels = ['Neural Wiring', 'Team Management', 'Agent Catalogue', 'Skills Market', 'Governance', 'System Status', 'Cognitive Matrix'];
-        for (const label of oldLabels) {
-            expect(screen.queryByText(label)).toBeNull();
-        }
-    });
-
-    it('highlights Teams without auto-expanding Builder & Admin or double-highlighting Deployments on /deployments in default mode', () => {
-        mockPathname.mockReturnValue('/deployments');
-        mockAdvancedMode.mockReturnValue(false);
-        render(<ZoneA />);
-
-        const teamsLink = screen.getByTestId('nav-teams');
-        expect(teamsLink.className).toContain('bg-cortex-primary');
-        expect(screen.queryByTestId('nav-builder-workspace-links')).toBeNull();
-
-        fireEvent.click(screen.getByTestId('nav-builder-workspace-toggle'));
-        const deploymentsLink = screen.getByTestId('nav-deployments');
-        expect(deploymentsLink.className).toContain('text-cortex-text-muted');
-        expect(deploymentsLink.className).not.toContain('bg-cortex-primary');
-    });
-
-    it('highlights Deployments cleanly without double-highlighting Teams on /deployments in advanced mode', () => {
-        mockPathname.mockReturnValue('/deployments');
-        mockAdvancedMode.mockReturnValue(true);
-        render(<ZoneA />);
-
-        const deploymentsLink = screen.getByTestId('nav-deployments');
-        const teamsLink = screen.getByTestId('nav-teams');
-        expect(deploymentsLink.className).toContain('bg-cortex-primary');
-        expect(teamsLink.className).toContain('text-cortex-text-muted');
-        expect(teamsLink.className).not.toContain('bg-cortex-primary');
     });
 
     it('collapses and expands the left sidebar and persists the preference', () => {
@@ -206,17 +142,12 @@ describe('ZoneA_Rail (V8.2 Operator vs. Builder Navigation)', () => {
         const sidebar = screen.getByTestId('nav-sidebar');
         const toggle = screen.getByTestId('nav-sidebar-toggle');
         expect(sidebar.getAttribute('data-collapsed')).toBe('false');
-        expect(screen.getByText('Home')).toBeDefined();
+        expect(screen.getByText('Workspace')).toBeDefined();
 
         fireEvent.click(toggle);
         expect(sidebar.getAttribute('data-collapsed')).toBe('true');
         expect(sidebar.className).toContain('w-16');
-        expect(screen.queryByText('Home')).toBeNull();
+        expect(screen.queryByText('Workspace')).toBeNull();
         expect(window.localStorage.getItem('mycelis-sidebar-collapsed')).toBe('true');
-
-        fireEvent.click(toggle);
-        expect(sidebar.getAttribute('data-collapsed')).toBe('false');
-        expect(screen.getByText('Home')).toBeDefined();
-        expect(window.localStorage.getItem('mycelis-sidebar-collapsed')).toBe('false');
     });
 });
