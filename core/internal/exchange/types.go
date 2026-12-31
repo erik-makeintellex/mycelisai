@@ -146,8 +146,9 @@ type SearchHit struct {
 type EmbedFunc func(ctx context.Context, content string) ([]float64, error)
 
 type Actor struct {
-	UserID string
-	Role   string
-	Team   string
-	Scopes []string
+	UserID   string
+	TenantID string
+	Role     string
+	Team     string
+	Scopes   []string
 }
