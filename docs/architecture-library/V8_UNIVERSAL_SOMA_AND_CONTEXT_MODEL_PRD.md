@@ -281,3 +281,7 @@ The current bounded V8.1 operator contract remains valid for the release candida
 - Soma-primary interaction within an organization
 
 But that bounded contract should now be treated as a transitional release surface, not the final product identity.
+
+## 10. Durable Projects (Slice P1)
+
+Slice P1 introduces durable tenant-scoped **Projects** (`046_projects_foundation`, `/api/v1/projects`, `/projects`, and `ZoneAProjectsSection`) as working contexts under the single universal Soma (`assistant_name` unchanged across project switches; no per-project Soma instances). Project-scoped memory/thread recall connects in Slice P2 and governed shared-channel subscriptions connect in Slice P3.

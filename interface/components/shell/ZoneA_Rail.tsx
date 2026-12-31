@@ -9,6 +9,7 @@ import {
     SlidersHorizontal, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { readLastOrganization, subscribeLastOrganizationChange } from '@/lib/lastOrganization';
+import { ZoneAProjectsSection } from '@/components/shell/ZoneAProjectsSection';
 import { useCortexStore } from '@/store/useCortexStore';
 
 const SIDEBAR_COLLAPSED_KEY = 'mycelis-sidebar-collapsed';
@@ -19,9 +20,11 @@ export function ZoneA() {
     const advancedMode = useCortexStore((s) => s.advancedMode);
     const toggleAdvancedMode = useCortexStore((s) => s.toggleAdvancedMode);
     const setStatusDrawerOpen = useCortexStore((s) => s.setStatusDrawerOpen);
+    const activeProjectId = useCortexStore((s) => s.activeProjectId);
+    const selectProject = useCortexStore((s) => s.selectProject);
     const [isHydrated, setIsHydrated] = useState(false);
     const [lastOrganization, setLastOrganization] = useState<{ id: string; name: string } | null>(null);
-    const [builderExpanded, setBuilderExpanded] = useState(false);
+    const [manageExpanded, setManageExpanded] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
     useEffect(() => {
@@ -65,7 +68,7 @@ export function ZoneA() {
 
     useEffect(() => {
         if (!isHydrated) return;
-        setBuilderExpanded(effectiveAdvancedMode);
+        setManageExpanded(effectiveAdvancedMode);
     }, [effectiveAdvancedMode, isHydrated]);
 
     const currentOrganizationHref = lastOrganization ? `/organizations/${lastOrganization.id}` : null;
@@ -73,23 +76,9 @@ export function ZoneA() {
         !!currentOrganizationHref &&
         (pathname === currentOrganizationHref || pathname?.startsWith(currentOrganizationHref + '/') === true);
 
-    const primaryNav = [
-        { href: '/dashboard', icon: Home, label: 'Home', description: 'Ask & plan', testId: 'nav-dashboard' },
+    const manageNav = [
         { href: '/playbooks', icon: Compass, label: 'Playbooks', description: 'Workflows & starters', testId: 'nav-playbooks' },
-        { href: '/teams', icon: Users, label: 'Teams', description: 'Active teams', testId: 'nav-teams', matchPrefix: !effectiveAdvancedMode ? '/deployments' : undefined },
-        { href: '/resources', icon: FolderCog, label: 'Files', description: 'Outputs & workspace', testId: 'nav-resources' },
-        ...(lastOrganization ? [{
-            href: currentOrganizationHref!,
-            icon: Building2,
-            label: isCurrentOrganizationRoute ? 'Current Organization' : 'Return to Organization',
-            title: lastOrganization.name,
-            description: lastOrganization.name,
-            testId: 'current-organization-nav',
-        }] : []),
-    ];
-
-    const advancedNav = [
-        { href: '/activity', icon: Radio, label: 'Activity History', description: 'Runs & events', testId: 'nav-activity' },
+        { href: '/teams', icon: Users, label: 'Teams', description: 'Active teams', testId: 'nav-teams' },
         { href: '/runs', icon: Zap, label: 'Runs', description: 'Execution history', testId: 'nav-runs' },
         { href: '/memory', icon: Brain, label: 'Memory', description: 'Saved context', testId: 'nav-memory' },
         { href: '/groups', icon: MessagesSquare, label: 'Groups', description: 'Operations', testId: 'nav-groups' },
@@ -99,12 +88,10 @@ export function ZoneA() {
         { href: '/docs', icon: BookOpen, label: 'Docs', description: 'Reference', testId: 'nav-docs' },
     ];
 
-    const isBuilderRoute = advancedNav.some(
-        (item) =>
-            (effectiveAdvancedMode || item.href !== '/deployments') &&
-            (pathname === item.href || pathname?.startsWith(item.href + '/') === true),
+    const isManageRoute = manageNav.some(
+        (item) => pathname === item.href || pathname?.startsWith(item.href + '/') === true,
     );
-    const showBuilderItems = builderExpanded || isBuilderRoute;
+    const showManageItems = manageExpanded || isManageRoute;
 
     const collapsed = isHydrated && sidebarCollapsed;
 
@@ -140,48 +127,80 @@ export function ZoneA() {
             </div>
 
             <div className="flex-1 flex flex-col py-4 gap-1 px-2 overflow-y-auto">
-                {primaryNav.map((item) => (
+                <NavItem
+                    href="/dashboard"
+                    icon={Home}
+                    label="Workspace"
+                    description="Universal Soma"
+                    testId="nav-dashboard"
+                    collapsed={collapsed}
+                    disableActive={Boolean(activeProjectId) && pathname === '/dashboard'}
+                    onClick={activeProjectId ? () => {
+                        selectProject?.(null);
+                        if (pathname !== '/dashboard') router.push('/dashboard');
+                    } : undefined}
+                />
+
+                <ZoneAProjectsSection collapsed={collapsed} />
+
+                <NavItem
+                    href="/resources"
+                    icon={FolderCog}
+                    label="Library"
+                    description="Files & outputs"
+                    testId="nav-resources"
+                    collapsed={collapsed}
+                />
+
+                <NavItem
+                    href="/activity"
+                    icon={Radio}
+                    label="Activity"
+                    description="Approvals & work"
+                    testId="nav-activity"
+                    collapsed={collapsed}
+                />
+
+                {lastOrganization ? (
                     <NavItem
-                        key={item.href}
-                        href={item.href}
-                        icon={item.icon}
-                        label={item.label}
-                        title={item.title}
-                        description={item.description}
-                        testId={item.testId}
-                        matchPrefix={item.matchPrefix}
+                        href={currentOrganizationHref!}
+                        icon={Building2}
+                        label={isCurrentOrganizationRoute ? 'Current Organization' : 'Return to Organization'}
+                        title={lastOrganization.name}
+                        description={lastOrganization.name}
+                        testId="current-organization-nav"
                         collapsed={collapsed}
-                        onClick={item.href === currentOrganizationHref ? () => router.push(item.href) : undefined}
+                        onClick={() => router.push(currentOrganizationHref!)}
                     />
-                ))}
+                ) : null}
 
                 <div className="mt-3 pt-2 border-t border-cortex-border/60 space-y-1" data-testid="nav-builder-workspace">
                     <button
                         type="button"
                         data-testid="nav-builder-workspace-toggle"
-                        aria-expanded={showBuilderItems}
-                        onClick={() => setBuilderExpanded((prev) => !prev)}
+                        aria-expanded={showManageItems}
+                        onClick={() => setManageExpanded((prev) => !prev)}
                         className={`flex w-full items-center ${collapsed ? 'justify-center' : 'justify-center md:justify-between'} rounded-lg px-2 py-2 text-cortex-text-muted transition-colors hover:bg-cortex-bg hover:text-cortex-text-main`}
-                        title={showBuilderItems ? 'Collapse Admin & Tools' : 'Expand Admin & Tools'}
+                        title={showManageItems ? 'Collapse Manage' : 'Expand Manage'}
                     >
                         <span className="flex items-center gap-2.5 min-w-0">
                             <SlidersHorizontal className="w-4 h-4 flex-shrink-0" />
                             {!collapsed ? (
                                 <span className="hidden md:block truncate text-[11px] font-mono uppercase tracking-[0.16em]">
-                                    Admin &amp; Tools
+                                    Manage
                                 </span>
                             ) : null}
                         </span>
                         {!collapsed ? (
                             <span className="hidden md:block">
-                                {showBuilderItems ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                                {showManageItems ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                             </span>
                         ) : null}
                     </button>
 
-                    {showBuilderItems ? (
+                    {showManageItems ? (
                         <div className="space-y-1" data-testid="nav-builder-workspace-links">
-                            {advancedNav.map((item) => (
+                            {manageNav.map((item) => (
                                 <NavItem
                                     key={item.href}
                                     href={item.href}
@@ -190,7 +209,6 @@ export function ZoneA() {
                                     description={item.description}
                                     testId={item.testId}
                                     collapsed={collapsed}
-                                    disableActive={!effectiveAdvancedMode && item.href === '/deployments'}
                                 />
                             ))}
                         </div>
@@ -234,14 +252,9 @@ export function ZoneA() {
     );
 }
 
-function NavItem({ icon: Icon, label, href, title, description, onClick, testId, matchPrefix, disableActive, collapsed }: { icon: any; label: string; href: string; title?: string; description?: string; onClick?: () => void; testId?: string; matchPrefix?: string; disableActive?: boolean; collapsed?: boolean }) {
+function NavItem({ icon: Icon, label, href, title, description, onClick, testId, disableActive, collapsed }: { icon: any; label: string; href: string; title?: string; description?: string; onClick?: () => void; testId?: string; disableActive?: boolean; collapsed?: boolean }) {
     const pathname = usePathname();
-    const isActive =
-        !disableActive && (
-            pathname === href ||
-            pathname?.startsWith(href + '/') === true ||
-            (!!matchPrefix && (pathname === matchPrefix || pathname?.startsWith(matchPrefix + '/') === true))
-        );
+    const isActive = !disableActive && (pathname === href || pathname?.startsWith(href + '/') === true);
     const classes = `
         flex items-center ${collapsed ? 'justify-center' : 'justify-center md:justify-start'} w-full p-2.5 rounded-lg transition-all duration-200
         ${isActive

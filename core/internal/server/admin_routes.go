@@ -37,6 +37,12 @@ func (s *AdminServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PATCH /api/v1/identity/users/{id}", s.HandleUpdateIdentityUser)
 	mux.HandleFunc("DELETE /api/v1/identity/users/{id}", s.HandleDeleteIdentityUser)
 	mux.HandleFunc("GET /api/v1/identity/audit", s.HandleListIdentityAudit)
+	mux.HandleFunc("GET /api/v1/projects", s.HandleListProjects)
+	mux.HandleFunc("POST /api/v1/projects", s.HandleCreateProject)
+	mux.HandleFunc("GET /api/v1/projects/{id}", s.HandleGetProject)
+	mux.HandleFunc("PATCH /api/v1/projects/{id}", s.HandleUpdateProject)
+	mux.HandleFunc("POST /api/v1/projects/{id}/archive", s.HandleArchiveProject)
+
 	mux.HandleFunc("/api/v1/teams", s.HandleTeams)
 	mux.HandleFunc("GET /api/v1/deployments", s.HandleListDeployments)
 	mux.HandleFunc("GET /api/v1/deployments/{kind}/{id}", s.HandleGetDeployment)
