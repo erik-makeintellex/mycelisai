@@ -152,9 +152,9 @@ func outputModelReviewCriteria(outputTypeID OrganizationOutputTypeID) []string {
 
 func outputModelPreferenceRank(outputTypeID OrganizationOutputTypeID, modelID string) int {
 	preferences := map[OrganizationOutputTypeID][]string{
-		OrganizationOutputTypeGeneralText:       {"qwen3:14b", "qwen3:8b", "llama3.1:8b"},
-		OrganizationOutputTypeResearchReasoning: {"qwen3:14b", "qwen3:8b", "llama3.1:8b", "gemma3:12b"},
-		OrganizationOutputTypeCodeGeneration:    {"qwen2.5-coder:14b", "deepseek-coder-v2:16b", "qwen2.5-coder:7b"},
+		OrganizationOutputTypeGeneralText:       {"gpt-oss:20b", "qwen3:14b", "qwen3:8b", "llama3.1:8b"},
+		OrganizationOutputTypeResearchReasoning: {"gpt-oss:20b", "qwen3:14b", "qwen3:8b", "llama3.1:8b", "gemma3:12b"},
+		OrganizationOutputTypeCodeGeneration:    {"gpt-oss:20b", "qwen2.5-coder:14b", "deepseek-coder-v2:16b", "qwen2.5-coder:7b"},
 		OrganizationOutputTypeVisionAnalysis:    {"gemma3:12b", "llava:7b"},
 	}
 	for index, preferred := range preferences[outputTypeID] {

@@ -16,40 +16,51 @@ providers:
     local-ollama-dev:
         type: ollama
         endpoint: http://127.0.0.1:11434/v1
-        model_id: qwen2.5-coder:7b-instruct
+        model_id: gpt-oss:20b
         api_key: ""
         api_key_env: ""
-        location: ""
-        data_boundary: ""
-        usage_policy: ""
-        token_budget_profile: standard
-        max_output_tokens: 1024
-        roles_allowed: []
+        location: local
+        data_boundary: local_only
+        usage_policy: local_first
+        token_budget_profile: extended
+        max_output_tokens: 2048
+        context_length: 16384
+        keep_alive: "-1"
+        thinking_effort: medium
+        roles_allowed:
+            - all
         enabled: false
     local-sovereign:
         type: ollama
         endpoint: http://127.0.0.1:11434/v1
-        model_id: qwen2.5-coder:7b-instruct
+        model_id: gpt-oss:20b
         api_key: ""
         api_key_env: ""
-        location: ""
-        data_boundary: ""
-        usage_policy: ""
-        token_budget_profile: standard
-        max_output_tokens: 1024
-        roles_allowed: []
+        location: local
+        data_boundary: local_only
+        usage_policy: local_first
+        token_budget_profile: extended
+        max_output_tokens: 2048
+        context_length: 16384
+        keep_alive: "-1"
+        thinking_effort: medium
+        roles_allowed:
+            - all
         enabled: false
     ollama:
-        type: openai_compatible
+        type: ollama
         endpoint: http://127.0.0.1:11434/v1
-        model_id: qwen2.5-coder:7b-instruct
+        model_id: gpt-oss:20b
         api_key: ollama
         api_key_env: ""
         location: local
         data_boundary: local_only
         usage_policy: local_first
-        token_budget_profile: standard
-        max_output_tokens: 1024
+        token_budget_profile: extended
+        max_output_tokens: 2048
+        context_length: 16384
+        keep_alive: "-1"
+        thinking_effort: medium
         roles_allowed:
             - all
         enabled: true

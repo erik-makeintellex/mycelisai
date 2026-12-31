@@ -23,9 +23,11 @@ func (r *Router) InferWithContract(ctx context.Context, req InferRequest) (*Infe
 
 	providerCfg := NormalizeProviderTokenDefaults(r.Config.Providers[providerID])
 	opts := InferOptions{
-		Temperature: 0.7,
-		MaxTokens:   providerCfg.MaxOutputTokens,
-		Messages:    req.Messages,
+		Temperature:    0.7,
+		MaxTokens:      providerCfg.MaxOutputTokens,
+		Messages:       req.Messages,
+		ThinkingEffort: ResolveThinkingEffort(req.Profile, req.ThinkingEffort, providerCfg.ThinkingEffort, len(req.Tools) > 0),
+		Tools:          req.Tools,
 	}
 
 	resp, err := adapter.Infer(ctx, req.Prompt, opts)

@@ -188,7 +188,7 @@ func (a *OpenAIAdapter) resolveAvailableFallbackModel(ctx context.Context) strin
 	if err != nil || len(list.Models) == 0 {
 		return ""
 	}
-	preferredPrefixes := []string{"qwen2.5-coder:7b-instruct", "qwen2.5-coder", "qwen3", "llama3"}
+	preferredPrefixes := []string{"gpt-oss:20b", "gpt-oss", "qwen3", "qwen2.5-coder:7b-instruct", "qwen2.5-coder", "llama3"}
 	for _, prefix := range preferredPrefixes {
 		for _, m := range list.Models {
 			id := strings.TrimSpace(m.ID)

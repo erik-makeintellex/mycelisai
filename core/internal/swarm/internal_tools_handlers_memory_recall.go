@@ -95,7 +95,8 @@ func recallVectorMemories(ctx context.Context, brain *cognitive.Router, mem *mem
 
 func (r *InternalToolRegistry) summarizeConversation(ctx context.Context, messagesText string) (parsedConversationSummary, error) {
 	req := cognitive.InferRequest{
-		Profile: "chat",
+		Profile:        "chat",
+		ThinkingEffort: cognitive.ThinkingEffortLow,
 		Disclosure: &cognitive.OutboundDisclosurePolicy{
 			DataClassification:       cognitive.ClassificationRestricted,
 			ContainsConversationHist: true,

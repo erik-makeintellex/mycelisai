@@ -71,8 +71,9 @@ FORMAT (JSON):
 	`, teamID, start.Format(time.RFC3339), end.Format(time.RFC3339), logSummary)
 
 	req := cognitive.InferRequest{
-		Profile: "architect", // Use the Architect profile (likely stronger model)
-		Prompt:  prompt,
+		Profile:        "architect", // Use the Architect profile (likely stronger model)
+		Prompt:         prompt,
+		ThinkingEffort: cognitive.ThinkingEffortLow,
 		Disclosure: &cognitive.OutboundDisclosurePolicy{
 			DataClassification:     cognitive.ClassificationRestricted,
 			ContainsRecalledMemory: true,
