@@ -93,8 +93,9 @@ func (a *Agent) processMessageStructured(input string, priorHistory []cognitive.
 			recoveryClass = cognitive.ClassificationRestricted
 		}
 		recoveryReq := cognitive.InferRequest{
-			Profile:  profile,
-			Provider: a.Manifest.Provider,
+			Profile:        profile,
+			Provider:       a.Manifest.Provider,
+			ThinkingEffort: cognitive.ThinkingEffortLow,
 			Messages: []cognitive.ChatMessage{
 				{Role: "system", Content: recoverySys},
 				{Role: "user", Content: cleanInput},
@@ -199,5 +200,18 @@ func (a *Agent) buildInferRequest(input string, priorHistory []cognitive.ChatMes
 		CallerRole:               a.Manifest.Role,
 		SourceLabel:              "agent_chat",
 	}
-	return cognitive.InferRequest{Profile: profile, Provider: a.Manifest.Provider, Messages: messages, Disclosure: disclosure}, profile
+	var nativeTools []cognitive.ToolDefinition
+	effort := cognitive.ThinkingEffortLow
+	if !isDirect {
+		nativeTools = a.buildNativeTools()
+		effort = cognitive.ResolveThinkingEffort(profile, "", "", len(nativeTools) > 0)
+	}
+	return cognitive.InferRequest{
+		Profile:        profile,
+		Provider:       a.Manifest.Provider,
+		Messages:       messages,
+		ThinkingEffort: effort,
+		Tools:          nativeTools,
+		Disclosure:     disclosure,
+	}, profile
 }

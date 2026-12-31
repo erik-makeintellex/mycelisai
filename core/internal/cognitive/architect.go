@@ -105,8 +105,9 @@ RULES:
 Return ONLY valid JSON. No markdown fences.`, intent, capBlock)
 
 	req := InferRequest{
-		Profile: "architect",
-		Prompt:  prompt,
+		Profile:        "architect",
+		Prompt:         prompt,
+		ThinkingEffort: ThinkingEffortHigh,
 		Disclosure: &OutboundDisclosurePolicy{
 			DataClassification:       ClassificationPrivate,
 			ContainsWorkspaceContext: true,

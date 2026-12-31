@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/mycelis/core/internal/cognitive"
 	"github.com/mycelis/core/pkg/protocol"
 	"github.com/nats-io/nats.go"
 	"google.golang.org/protobuf/proto"
@@ -159,6 +160,48 @@ func (a *Agent) buildToolsBlock() string {
 		}
 	}
 	return sb.String()
+}
+
+func (a *Agent) buildNativeTools() []cognitive.ToolDefinition {
+	if len(a.Manifest.Tools) == 0 {
+		return nil
+	}
+	defs := make([]cognitive.ToolDefinition, 0, len(a.Manifest.Tools))
+	seen := make(map[string]bool)
+	for _, toolName := range a.Manifest.Tools {
+		displayName := toolName
+		if strings.HasPrefix(toolName, "mcp:") {
+			body := toolName[4:]
+			if slash := strings.IndexByte(body, '/'); slash >= 0 {
+				displayName = body[slash+1:]
+			} else {
+				displayName = body
+			}
+			if displayName == "*" {
+				continue
+			}
+		}
+		if strings.HasPrefix(toolName, "toolset:") || seen[displayName] {
+			continue
+		}
+		seen[displayName] = true
+		def := cognitive.ToolDefinition{Name: displayName}
+		if a.internalTools != nil {
+			if tool := a.internalTools.Get(displayName); tool != nil {
+				def.Description = tool.Description
+				def.Parameters = tool.InputSchema
+			}
+		}
+		if def.Description == "" {
+			if desc, ok := a.toolDescs[displayName]; ok {
+				def.Description = desc
+			} else if desc, ok := a.toolDescs[toolName]; ok {
+				def.Description = desc
+			}
+		}
+		defs = append(defs, def)
+	}
+	return defs
 }
 
 type toolOutputEnvelope struct {

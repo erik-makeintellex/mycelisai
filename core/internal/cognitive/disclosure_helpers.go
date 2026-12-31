@@ -82,7 +82,7 @@ func roleAllowed(rolesAllowed []string, callerRole string) bool {
 
 func isNetworkAdapter(adapter LLMProvider) bool {
 	switch adapter.(type) {
-	case *OpenAIAdapter, *AnthropicAdapter, *GoogleAdapter:
+	case *OpenAIAdapter, *OllamaAdapter, *AnthropicAdapter, *GoogleAdapter:
 		return true
 	default:
 		return false

@@ -164,13 +164,15 @@ def ensure_host_ollama_running(port: int = 11434, timeout_seconds: int = 6) -> b
         return False
 
     try:
-        subprocess.run(
-            ["setx", "OLLAMA_HOST", f"0.0.0.0:{port}"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
+        ollama_host_flags = (
+            ("OLLAMA_HOST", f"0.0.0.0:{port}"),
+            ("OLLAMA_FLASH_ATTENTION", os.environ.get("OLLAMA_FLASH_ATTENTION", "1")),
+            ("OLLAMA_KV_CACHE_TYPE", os.environ.get("OLLAMA_KV_CACHE_TYPE", "q8_0")),
+            ("OLLAMA_CONTEXT_LENGTH", os.environ.get("OLLAMA_CONTEXT_LENGTH", "16384")),
+            ("OLLAMA_NUM_PARALLEL", os.environ.get("OLLAMA_NUM_PARALLEL", "2")),
         )
+        for key, value in ollama_host_flags:
+            subprocess.run(["setx", key, value], capture_output=True, text=True, timeout=5, check=False)
         task_name = "MycelisHostOllamaDaemon"
         cmd_line = f"{ollama_bin} serve"
         subprocess.run(
@@ -198,7 +200,8 @@ def ensure_host_ollama_running(port: int = 11434, timeout_seconds: int = 6) -> b
                 time.sleep(0.5)
 
         env = os.environ.copy()
-        env.setdefault("OLLAMA_HOST", f"0.0.0.0:{port}")
+        for key, value in ollama_host_flags:
+            env.setdefault(key, value)
         creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
         subprocess.Popen(
             [str(ollama_bin), "serve"],

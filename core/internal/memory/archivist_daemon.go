@@ -200,8 +200,9 @@ FORMAT (JSON):
 	)
 
 	req := cognitive.InferRequest{
-		Profile: "architect",
-		Prompt:  prompt,
+		Profile:        "architect",
+		Prompt:         prompt,
+		ThinkingEffort: cognitive.ThinkingEffortLow,
 		Disclosure: &cognitive.OutboundDisclosurePolicy{
 			DataClassification:     cognitive.ClassificationRestricted,
 			ContainsRecalledMemory: true,
