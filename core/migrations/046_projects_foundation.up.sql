@@ -7,7 +7,7 @@
 CREATE TABLE IF NOT EXISTS projects (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id       TEXT NOT NULL DEFAULT 'default',
-    organization_id UUID REFERENCES organizations(id) ON DELETE SET NULL,
+    organization_id TEXT REFERENCES organizations(id) ON DELETE SET NULL,
     name            TEXT NOT NULL CHECK (char_length(trim(name)) BETWEEN 1 AND 160),
     purpose         TEXT NOT NULL DEFAULT '',
     instructions    TEXT NOT NULL DEFAULT '',

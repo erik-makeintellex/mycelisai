@@ -53,8 +53,8 @@ func verifySameTenantOrganization(ctx context.Context, tx *sql.Tx, tenantID, org
 	if trimmed == "" {
 		return sql.NullString{}, nil
 	}
-	if _, err := uuid.Parse(trimmed); err != nil {
-		return sql.NullString{}, fmt.Errorf("%w: organization_id must be a valid UUID", ErrInvalidInput)
+	if len(trimmed) > 128 {
+		return sql.NullString{}, fmt.Errorf("%w: organization_id exceeds 128 characters", ErrInvalidInput)
 	}
 	var orgTenant string
 	err := tx.QueryRowContext(ctx, `SELECT tenant_id FROM organizations WHERE id = $1`, trimmed).Scan(&orgTenant)
@@ -106,9 +106,6 @@ func (s *Store) List(ctx context.Context, tenantID string, filter ListFilter) ([
 	}
 
 	if orgID := strings.TrimSpace(filter.OrganizationID); orgID != "" {
-		if _, pErr := uuid.Parse(orgID); pErr != nil {
-			return nil, fmt.Errorf("%w: organization_id must be a valid UUID", ErrInvalidInput)
-		}
 		clauses = append(clauses, fmt.Sprintf("organization_id = $%d", nextArg))
 		args = append(args, orgID)
 		nextArg++
