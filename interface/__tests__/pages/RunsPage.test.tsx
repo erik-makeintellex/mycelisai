@@ -62,7 +62,7 @@ describe('RunsPage', () => {
 
         expect(fetchRecentRuns).toHaveBeenCalledTimes(1);
         expect(screen.getByText('run-alpha-123')).toBeDefined();
-        expect(screen.getByText('running')).toBeDefined();
+        expect(screen.getByText('Running')).toBeDefined();
 
         const row = screen.getByText('run-alpha-123').closest('button');
         expect(row).toBeDefined();
