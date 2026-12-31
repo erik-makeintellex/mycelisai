@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/mycelis/core/internal/aetherrf"
 	"github.com/mycelis/core/internal/catalogue"
 	"github.com/mycelis/core/internal/cognitive"
 	"github.com/mycelis/core/internal/comms"
@@ -105,6 +106,7 @@ type InternalToolRegistry struct {
 	db        *sql.DB
 	exchange  *exchange.Service
 	search    *searchcap.Service
+	aetherrf  *aetherrf.Service
 	somaRef   *Soma
 }
 
@@ -120,6 +122,7 @@ type InternalToolDeps struct {
 	DB        *sql.DB
 	Exchange  *exchange.Service
 	Search    *searchcap.Service
+	AetherRF  *aetherrf.Service
 }
 
 // NewInternalToolRegistry creates and populates the built-in tool set.
@@ -136,6 +139,7 @@ func NewInternalToolRegistry(deps InternalToolDeps) *InternalToolRegistry {
 		db:        deps.DB,
 		exchange:  deps.Exchange,
 		search:    deps.Search,
+		aetherrf:  deps.AetherRF,
 	}
 	r.registerAll()
 	return r

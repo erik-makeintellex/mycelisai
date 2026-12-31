@@ -200,8 +200,15 @@ FORMAT (JSON):
 	)
 
 	req := cognitive.InferRequest{
-		Profile: "architect",
-		Prompt:  prompt,
+		Profile:        "architect",
+		Prompt:         prompt,
+		ThinkingEffort: cognitive.ThinkingEffortLow,
+		Disclosure: &cognitive.OutboundDisclosurePolicy{
+			DataClassification:     cognitive.ClassificationRestricted,
+			ContainsRecalledMemory: true,
+			ContainsPrivateContext: true,
+			SourceLabel:            "archivist_daemon",
+		},
 	}
 
 	resp, err := a.Cog.InferWithContract(ctx, req)

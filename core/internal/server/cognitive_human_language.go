@@ -188,6 +188,10 @@ func (s *AdminServer) tryRespondDirectChatShortcut(w http.ResponseWriter, r *htt
 		s.respondSearchCapabilitySummary(w, r)
 		return true
 	}
+	if isMCPInventoryQuestion(latestDirective) {
+		s.respondMCPInventorySummary(w, r)
+		return true
+	}
 	if query, ok := directSearchQuery(latestDirective); ok {
 		s.respondDirectSearchAnswer(w, r, query)
 		return true

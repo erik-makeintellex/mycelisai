@@ -8,6 +8,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/mycelis/core/internal/aetherrf"
 	"github.com/mycelis/core/internal/artifacts"
 	"github.com/mycelis/core/internal/bootstrap"
 	"github.com/mycelis/core/internal/catalogue"
@@ -41,6 +42,7 @@ type productServices struct {
 	Inception       *inception.Store
 	Comms           *comms.Gateway
 	Search          *searchcap.Service
+	AetherRF        *aetherrf.Service
 	InternalTools   *swarm.InternalToolRegistry
 	EventStore      *events.Store
 	RunsManager     *runs.Manager
@@ -89,7 +91,7 @@ func startProductRuntime(ctx context.Context, mux *http.ServeMux, core *coreRunt
 	)
 	wireAdminServices(ctx, mux, core, adminSrv, services)
 
-	return &productRuntime{Admin: adminSrv, Soma: soma, MCPPool: services.MCPPool}
+	return &productRuntime{Admin: adminSrv, Soma: soma, MCPPool: services.MCPPool, AetherRF: services.AetherRF}
 }
 
 func loadStartupRuntimeSelection() (*bootstrap.StartupSelection, *swarm.Registry) {
@@ -110,9 +112,10 @@ func startProductServices(ctx context.Context, core *coreRuntime) productService
 	cogRouter := core.CogRouter
 	memService := core.MemService
 	services := productServices{
-		Stream: mycelisSignal.NewStreamHandler(),
-		Comms:  comms.NewGatewayFromEnv(),
-		Search: searchcap.NewService(searchcap.ConfigFromEnv(), cogRouter, memService),
+		Stream:   mycelisSignal.NewStreamHandler(),
+		Comms:    comms.NewGatewayFromEnv(),
+		Search:   searchcap.NewService(searchcap.ConfigFromEnv(), cogRouter, memService),
+		AetherRF: aetherrf.NewService(aetherrf.ConfigFromEnv(), sharedDB, nil, nil),
 	}
 	if memService != nil && cogRouter != nil {
 		services.Archivist = memory.NewArchivist(memService, cogRouter)
@@ -149,6 +152,17 @@ func startProductServices(ctx context.Context, core *coreRuntime) productService
 		log.Printf("Communications Gateway Active. %d/%d providers configured.", ready, len(providers))
 	}
 	log.Printf("Mycelis Search capability provider: %s", services.Search.Provider())
+	if services.AetherRF != nil && services.AetherRF.Enabled() {
+		services.AetherRF.Start(ctx)
+		if services.RunsManager != nil {
+			services.RunsManager.OnTerminal(func(cbCtx context.Context, runID, _ string) {
+				_, _ = services.AetherRF.Grants().RevokeForRun(cbCtx, runID)
+			})
+		}
+		log.Printf("AetherRF station connector active (%s).", services.AetherRF.Client().Config().StationKey())
+	} else {
+		log.Println("AetherRF station connector disabled (AETHERRF_URL/AETHERRF_SECRET not set).")
+	}
 	if core.NC != nil {
 		services.InternalTools = swarm.NewInternalToolRegistry(swarm.InternalToolDeps{
 			NC:        core.NC,
@@ -161,6 +175,7 @@ func startProductServices(ctx context.Context, core *coreRuntime) productService
 			DB:        sharedDB,
 			Exchange:  services.Exchange,
 			Search:    services.Search,
+			AetherRF:  services.AetherRF,
 		})
 	}
 	if core.NC != nil {
@@ -178,11 +193,16 @@ func startMCPRuntime(ctx context.Context, sharedDB *sql.DB) (*mcp.Service, *mcp.
 	mcpService.ToolSets = mcpToolSets
 	mcpPool := mcp.NewClientPool(mcpService)
 	if servers, err := mcpService.List(ctx); err == nil {
-		mcpPool.ReconnectAll(ctx, servers)
+		if len(servers) > 0 {
+			log.Printf("MCP Ingress Active (reconnecting %d saved server(s) in background).", len(servers))
+			go mcpPool.ReconnectAll(ctx, servers)
+		} else {
+			log.Println("MCP Ingress Active.")
+		}
 	} else {
 		log.Printf("WARN: Failed to list MCP servers for reconnect: %v", err)
+		log.Println("MCP Ingress Active.")
 	}
-	log.Println("MCP Ingress Active.")
 	return mcpService, mcpPool, mcpToolSets
 }
 

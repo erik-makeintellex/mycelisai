@@ -135,8 +135,7 @@ func initProviderAdapter(pConfig ProviderConfig) (LLMProvider, error) {
 	case "google":
 		return NewGoogleAdapter(pConfig)
 	case "ollama":
-		pConfig.Type = "openai_compatible"
-		return NewOpenAIAdapter(pConfig)
+		return NewOllamaAdapter(pConfig)
 	default:
 		return nil, fmt.Errorf("unknown provider type: %s", inputType)
 	}

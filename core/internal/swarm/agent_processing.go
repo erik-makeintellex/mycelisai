@@ -38,10 +38,30 @@ func (a *Agent) processMessageStructured(input string, priorHistory []cognitive.
 		a.turnIndex = 0
 	}
 
+	session, sessErr := a.beginDurableSession()
+	if sessErr != nil {
+		log.Printf("Agent [%s] durable session init failed: %v", a.Manifest.ID, sessErr)
+		return ProcessResult{Availability: &cognitive.ExecutionAvailability{
+			Available: false, Code: "step_journal_unavailable",
+			Summary:           "Could not restore execution progress from the step journal.",
+			RecommendedAction: "Check database connectivity and retry.",
+		}}
+	}
+	a.activeSession = session
+	defer func() { a.activeSession = nil }()
+
 	req, profile := a.buildInferRequest(input, priorHistory)
-	resp, err := a.brain.InferWithContract(a.ctx, req)
+	resp, err := a.inferWithSession(a.activeSession, req)
 	if err != nil {
 		log.Printf("Agent [%s] brain freeze: %v", a.Manifest.ID, err)
+		if blocked, ok := cognitive.IsDisclosureBlocked(err); ok {
+			return ProcessResult{Availability: &cognitive.ExecutionAvailability{
+				Available: false, Code: cognitive.ExecutionDisclosureBlocked,
+				Summary: blocked.Summary, RecommendedAction: blocked.RecommendedAction,
+				Profile: profile, ProviderID: blocked.ProviderID,
+				SetupRequired: true, SetupPath: cognitive.DefaultExecutionSetupPath,
+			}}
+		}
 		availability := a.brain.ExecutionAvailability(profile, a.Manifest.Provider)
 		availability.Available = false
 		if availability.Code == "" || availability.Code == cognitive.ExecutionAvailable {
@@ -68,12 +88,23 @@ func (a *Agent) processMessageStructured(input string, priorHistory []cognitive.
 		if workspaceCtx != "" {
 			recoverySys += "\n\n" + workspaceCtx
 		}
+		recoveryClass := cognitive.ClassificationPrivate
+		if workspaceCtx != "" {
+			recoveryClass = cognitive.ClassificationRestricted
+		}
 		recoveryReq := cognitive.InferRequest{
-			Profile:  profile,
-			Provider: a.Manifest.Provider,
+			Profile:        profile,
+			Provider:       a.Manifest.Provider,
+			ThinkingEffort: cognitive.ThinkingEffortLow,
 			Messages: []cognitive.ChatMessage{
 				{Role: "system", Content: recoverySys},
 				{Role: "user", Content: cleanInput},
+			},
+			Disclosure: &cognitive.OutboundDisclosurePolicy{
+				DataClassification:       recoveryClass,
+				ContainsWorkspaceContext: workspaceCtx != "",
+				CallerRole:               a.Manifest.Role,
+				SourceLabel:              "agent_recovery",
 			},
 		}
 		if recovered, recErr := a.brain.InferWithContract(a.ctx, recoveryReq); recErr == nil && recovered != nil {
@@ -153,5 +184,34 @@ func (a *Agent) buildInferRequest(input string, priorHistory []cognitive.ChatMes
 	if a.Manifest.Model != "" {
 		profile = a.Manifest.Model
 	}
-	return cognitive.InferRequest{Profile: profile, Provider: a.Manifest.Provider, Messages: messages}, profile
+	hasRecalled := a.internalTools != nil && (strings.Contains(sys, "### Previous Context") || strings.Contains(sys, "### Customer Context") || strings.Contains(sys, "### Company Knowledge") || strings.Contains(sys, "### User Private"))
+	hasPrivate := strings.Contains(sys, "User Private") || strings.Contains(sys, "Customer Context") || strings.Contains(sys, "Company Knowledge") || strings.Contains(sys, "Previous Context")
+	classification := cognitive.ClassificationPrivate
+	if hasRecalled || hasPrivate || workspaceCtx != "" || len(cleanHistory) > 0 {
+		classification = cognitive.ClassificationRestricted
+	}
+	disclosure := &cognitive.OutboundDisclosurePolicy{
+		DataClassification:       classification,
+		ContainsRecalledMemory:   hasRecalled,
+		ContainsPrivateContext:   hasPrivate,
+		ContainsConversationHist: len(cleanHistory) > 0,
+		ContainsWorkspaceContext: workspaceCtx != "",
+		ContainsArtifacts:        strings.Contains(strings.ToLower(workspaceCtx), "artifact"),
+		CallerRole:               a.Manifest.Role,
+		SourceLabel:              "agent_chat",
+	}
+	var nativeTools []cognitive.ToolDefinition
+	effort := cognitive.ThinkingEffortLow
+	if !isDirect {
+		nativeTools = a.buildNativeTools()
+		effort = cognitive.ResolveThinkingEffort(profile, "", "", len(nativeTools) > 0)
+	}
+	return cognitive.InferRequest{
+		Profile:        profile,
+		Provider:       a.Manifest.Provider,
+		Messages:       messages,
+		ThinkingEffort: effort,
+		Tools:          nativeTools,
+		Disclosure:     disclosure,
+	}, profile
 }

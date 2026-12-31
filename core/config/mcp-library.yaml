@@ -102,9 +102,9 @@ categories:
         version: "latest"
         transport: stdio
         command: "npx"
-        args: ["-y", "@modelcontextprotocol/server-fetch"]
-        packages: [{registry_type: npm, identifier: "@modelcontextprotocol/server-fetch", version: "latest", transport: {type: stdio}}]
-        repository: "https://github.com/modelcontextprotocol/servers"
+        args: ["-y", "mcp-fetch-server"]
+        packages: [{registry_type: npm, identifier: "mcp-fetch-server", version: "latest", transport: {type: stdio}}]
+        repository: "https://github.com/zcaceres/fetch-mcp"
         homepage: "https://modelcontextprotocol.io"
         tags: ["web", "scraping"]
         tool_set: "research"

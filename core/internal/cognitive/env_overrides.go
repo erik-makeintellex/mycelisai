@@ -13,7 +13,10 @@ var providerOverrideFields = []string{
 	"DATA_BOUNDARY",
 	"TOKEN_BUDGET_PROFILE",
 	"MAX_OUTPUT_TOKENS",
+	"THINKING_EFFORT",
+	"CONTEXT_LENGTH",
 	"USAGE_POLICY",
+	"KEEP_ALIVE",
 	"MODEL_ID",
 	"ENDPOINT",
 	"ENABLED",
@@ -157,6 +160,19 @@ func applyProviderEnvOverride(config *BrainConfig, rawField string, value string
 				return
 			}
 			provider.MaxOutputTokens = maxTokens
+		case "CONTEXT_LENGTH":
+			ctxLen, err := strconv.Atoi(value)
+			if err != nil || ctxLen <= 0 {
+				log.Printf("WARN: ignoring invalid int for %s: %q", "MYCELIS_PROVIDER_"+rawField, value)
+				return
+			}
+			provider.ContextLength = ctxLen
+		case "KEEP_ALIVE":
+			provider.KeepAlive = value
+		case "THINKING_EFFORT":
+			if norm, ok := NormalizeThinkingEffort(value); ok {
+				provider.ThinkingEffort = norm
+			}
 		case "USAGE_POLICY":
 			provider.UsagePolicy = value
 		case "ENABLED":

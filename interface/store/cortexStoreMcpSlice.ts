@@ -13,6 +13,40 @@ const ownedMCPGovernanceContext = {
     config_scope: 'user_group',
 } as const;
 
+interface MCPLibraryInstallPayload {
+    server?: {
+        id?: string;
+        name?: string;
+        status?: string;
+        error?: string;
+    };
+    tools?: unknown[];
+}
+
+const pendingMcpInstallPolls = new Map<string, ReturnType<typeof setInterval>>();
+
+function scheduleMcpInstallRefresh(name: string, get: CortexGet): void {
+    const existing = pendingMcpInstallPolls.get(name);
+    if (existing) clearInterval(existing);
+
+    let ticks = 0;
+    const timer = setInterval(async () => {
+        ticks += 1;
+        await get().fetchMCPServers();
+        await get().fetchMCPTools();
+        const srv = get().mcpServers.find((s) => s.name === name);
+        const settled = Boolean(srv && srv.status !== 'installed' && srv.status !== 'installing');
+        if (settled || ticks >= 20) {
+            clearInterval(timer);
+            pendingMcpInstallPolls.delete(name);
+            if (settled) {
+                await get().fetchMCPActivity();
+            }
+        }
+    }, 3000);
+    pendingMcpInstallPolls.set(name, timer);
+}
+
 function inspectionMessage(decision?: string, reasons?: string[], fallback?: string): string {
     if (Array.isArray(reasons) && reasons.length > 0) {
         return reasons.join(' ');
@@ -171,11 +205,40 @@ export function createCortexMcpSlice(
                     body: JSON.stringify({ name, env, governance_context: ownedMCPGovernanceContext }),
                 });
                 if (res.ok) {
+                    const rawBody = await res.json().catch(() => null);
+                    const payload = (extractApiData<MCPLibraryInstallPayload | null>(rawBody) ?? rawBody) as MCPLibraryInstallPayload | null;
+                    const serverStatus = payload?.server?.status ?? 'installed';
+                    const serverError = payload?.server?.error;
+                    const toolCount = Array.isArray(payload?.tools) ? payload.tools.length : 0;
+
                     await get().fetchMCPServers();
+                    await get().fetchMCPTools();
                     await get().fetchMCPActivity();
+
+                    if (serverStatus === 'error') {
+                        return {
+                            ok: false,
+                            message: serverError
+                                ? `Saved server record, but connection failed: ${serverError}`
+                                : 'Saved server record, but live MCP connection failed.',
+                            governance: inspection.governance,
+                        };
+                    }
+
+                    if (serverStatus === 'installing' || serverStatus === 'installed') {
+                        scheduleMcpInstallRefresh(name, get);
+                        return {
+                            ok: true,
+                            message: 'Package downloading & connecting in background — tools will appear automatically once ready.',
+                            governance: inspection.governance,
+                        };
+                    }
+
                     return {
                         ok: true,
-                        message: 'Installed into your current MCP group without an extra approval step.',
+                        message: toolCount > 0
+                            ? `Installed and connected (${toolCount} ${toolCount === 1 ? 'tool' : 'tools'} ready).`
+                            : 'Installed and connected to your current MCP group.',
                         governance: inspection.governance,
                     };
                 } else {

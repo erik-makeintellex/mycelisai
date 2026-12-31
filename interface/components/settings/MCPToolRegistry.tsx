@@ -5,7 +5,7 @@ import { Wrench, BookOpen } from "lucide-react";
 import { useCortexStore } from "@/store/useCortexStore";
 import MCPServerCard, { type MCPRecentActivity } from "./MCPServerCard";
 import { MCPLibraryBrowserBody } from "./MCPLibraryBrowser";
-import { ConnectedToolsWorkflowCard, SearchCapabilityCard, SomaToolPromptCard } from "./MCPToolGuidance";
+import { ConnectedCapabilitiesStack, ConnectedToolsWorkflowCard, SomaToolPromptCard } from "./MCPToolGuidance";
 
 type Tab = "installed" | "library";
 
@@ -165,10 +165,10 @@ export default function MCPToolRegistry() {
                         <SomaToolPromptCard />
                         <ConnectedToolsWorkflowCard isStreamConnected={isStreamConnected} />
 
-                        <SearchCapabilityCard
-                            status={searchCapability}
-                            isLoading={isFetchingSearchCapability}
-                            error={searchCapabilityError}
+                        <ConnectedCapabilitiesStack
+                            searchStatus={searchCapability}
+                            isLoadingSearch={isFetchingSearchCapability}
+                            searchError={searchCapabilityError}
                         />
 
                         {isEmptyInstalledState && (

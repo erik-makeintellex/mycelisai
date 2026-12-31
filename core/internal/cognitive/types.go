@@ -63,6 +63,9 @@ type ProviderConfig struct {
 	UsagePolicy        string   `yaml:"usage_policy" json:"usage_policy"`                                     // "local_first" | "allow_escalation" | "require_approval" | "disallowed"
 	TokenBudgetProfile string   `yaml:"token_budget_profile,omitempty" json:"token_budget_profile,omitempty"` // conservative | standard | extended | deep
 	MaxOutputTokens    int      `yaml:"max_output_tokens,omitempty" json:"max_output_tokens,omitempty"`       // bounded default output budget per provider
+	ContextLength      int      `yaml:"context_length,omitempty" json:"context_length,omitempty"`             // Ollama num_ctx budget (default 16384)
+	KeepAlive          string   `yaml:"keep_alive,omitempty" json:"keep_alive,omitempty"`                     // Ollama keep_alive (-1 or duration e.g. "30m")
+	ThinkingEffort     string   `yaml:"thinking_effort,omitempty" json:"thinking_effort,omitempty"`           // "low" | "medium" | "high"
 	RolesAllowed       []string `yaml:"roles_allowed" json:"roles_allowed"`                                   // ["architect","coder"] or ["all"]
 	Enabled            bool     `yaml:"enabled" json:"enabled"`
 }
@@ -74,6 +77,12 @@ const (
 	TokenBudgetDeep         = "deep"
 	DefaultTokenBudget      = TokenBudgetStandard
 	DefaultMaxOutputTokens  = 1024
+
+	ThinkingEffortLow          = "low"
+	ThinkingEffortMedium       = "medium"
+	ThinkingEffortHigh         = "high"
+	DefaultOllamaContextLength = 16384
+	DefaultOllamaKeepAlive     = "-1"
 )
 
 func NormalizeTokenBudgetProfile(profile string) string {
@@ -114,11 +123,19 @@ type LLMProvider interface {
 	Probe(ctx context.Context) (bool, error) // Returns true if healthy/reachable
 }
 
+type ToolDefinition struct {
+	Name        string         `json:"name"`
+	Description string         `json:"description,omitempty"`
+	Parameters  map[string]any `json:"parameters,omitempty"`
+}
+
 type InferOptions struct {
-	Temperature float64
-	MaxTokens   int
-	Stop        []string
-	Messages    []ChatMessage // Optional: Structured messages (overrides prompt if supported)
+	Temperature    float64
+	MaxTokens      int
+	Stop           []string
+	Messages       []ChatMessage    // Optional: Structured messages (overrides prompt if supported)
+	ThinkingEffort string           // Optional: "low" | "medium" | "high"
+	Tools          []ToolDefinition // Optional: Native Harmony/OpenAI tool schemas
 }
 
 // --- Requests & Responses (Legacy/Compat) ---
@@ -128,11 +145,27 @@ type ChatMessage struct {
 	Content string `json:"content"`
 }
 
+type OutboundDisclosurePolicy struct {
+	DataClassification       string `json:"data_classification,omitempty"`
+	ContainsRecalledMemory   bool   `json:"contains_recalled_memory,omitempty"`
+	ContainsPrivateContext   bool   `json:"contains_private_context,omitempty"`
+	ContainsConversationHist bool   `json:"contains_conversation_history,omitempty"`
+	ContainsToolResults      bool   `json:"contains_tool_results,omitempty"`
+	ContainsWorkspaceContext bool   `json:"contains_workspace_context,omitempty"`
+	ContainsArtifacts        bool   `json:"contains_artifacts,omitempty"`
+	AuthorizedExternal       bool   `json:"authorized_external,omitempty"`
+	CallerRole               string `json:"caller_role,omitempty"`
+	SourceLabel              string `json:"source_label,omitempty"`
+}
+
 type InferRequest struct {
-	Profile  string        `json:"profile"`
-	Provider string        `json:"provider,omitempty"` // Optional explicit provider override (bypasses profile routing)
-	Prompt   string        `json:"prompt"`             // Legacy
-	Messages []ChatMessage `json:"messages,omitempty"`
+	Profile        string                    `json:"profile"`
+	Provider       string                    `json:"provider,omitempty"` // Optional explicit provider override (bypasses profile routing)
+	Prompt         string                    `json:"prompt"`             // Legacy
+	Messages       []ChatMessage             `json:"messages,omitempty"`
+	ThinkingEffort string                    `json:"thinking_effort,omitempty"` // Optional: "low" | "medium" | "high"
+	Tools          []ToolDefinition          `json:"tools,omitempty"`           // Optional: Native tool schemas
+	Disclosure     *OutboundDisclosurePolicy `json:"disclosure,omitempty"`
 }
 
 type InferResponse struct {

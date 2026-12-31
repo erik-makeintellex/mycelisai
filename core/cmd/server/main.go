@@ -102,6 +102,9 @@ func startGracefulShutdown(ctx context.Context, srv *http.Server, runtime *produ
 		if runtime != nil && runtime.MCPPool != nil {
 			runtime.MCPPool.ShutdownAll()
 		}
+		if runtime != nil && runtime.AetherRF != nil {
+			runtime.AetherRF.Shutdown(shutdownCtx)
+		}
 
 		if err := srv.Shutdown(shutdownCtx); err != nil {
 			log.Printf("HTTP shutdown error: %v", err)
@@ -110,11 +113,16 @@ func startGracefulShutdown(ctx context.Context, srv *http.Server, runtime *produ
 }
 
 type productRuntime struct {
-	Admin   *coreServer.AdminServer
-	Soma    *swarm.Soma
-	MCPPool mcpPoolShutdowner
+	Admin    *coreServer.AdminServer
+	Soma     *swarm.Soma
+	MCPPool  mcpPoolShutdowner
+	AetherRF aetherrfShutdowner
 }
 
 type mcpPoolShutdowner interface {
 	ShutdownAll()
+}
+
+type aetherrfShutdowner interface {
+	Shutdown(ctx context.Context)
 }

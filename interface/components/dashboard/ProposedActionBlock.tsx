@@ -264,7 +264,7 @@ export default function ProposedActionBlock({ message, simpleMode = false }: { m
                     aria-expanded={detailsOpen}
                 >
                     {detailsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                    {detailsOpen ? "Hide Proof Details" : "View Proof Details"}
+                    {detailsOpen ? "Hide Details" : "View Details"}
                 </button>
 
                 {detailsOpen ? (

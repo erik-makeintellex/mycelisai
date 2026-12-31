@@ -116,26 +116,26 @@ function SearchDetail({ result }: { result: SearchResult }) {
       {canPromote ? (
         <div className="rounded-xl border border-cortex-border bg-cortex-bg p-3 space-y-2">
           <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-cortex-text-muted">
-            Memory Governance Actions
+            Memory Actions
           </p>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               data-testid="memory-promote-project-btn"
-              onClick={() => handlePromote("PROJECT_MEMORY", "Promoted to Project Memory (Verified)")}
+              onClick={() => handlePromote("PROJECT_MEMORY", "Saved to Project Memory (Verified)")}
               className="inline-flex items-center gap-1.5 rounded-lg border border-cortex-primary/35 bg-cortex-primary/10 px-2.5 py-1.5 text-xs font-semibold text-cortex-primary hover:bg-cortex-primary/20"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
-              Promote to Project Memory
+              Save to Project Memory
             </button>
             <button
               type="button"
               data-testid="memory-promote-doctrine-btn"
-              onClick={() => handlePromote("GOVERNED_DOCTRINE", "Promoted to Governed Doctrine (Verified)")}
+              onClick={() => handlePromote("GOVERNED_DOCTRINE", "Pinned as Rule (Verified)")}
               className="inline-flex items-center gap-1.5 rounded-lg border border-cortex-success/35 bg-cortex-success/10 px-2.5 py-1.5 text-xs font-semibold text-cortex-success hover:bg-cortex-success/20"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
-              Promote to Governed Doctrine
+              Pin as Rule
             </button>
           </div>
         </div>
@@ -147,7 +147,7 @@ function SearchDetail({ result }: { result: SearchResult }) {
         >
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-            <span>{result.contradiction_halt?.reason || "Contradiction detected against governed memory."}</span>
+            <span>{result.contradiction_halt?.reason || "Conflicts with an existing pinned rule."}</span>
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
             <button

@@ -15,7 +15,7 @@ describe("ColdMemoryPanel & Trusted-Memory UI", () => {
     expect(screen.getByLabelText("Search semantic memory")).toBeDefined();
     expect(screen.getByLabelText("Filter memory layer")).toBeDefined();
     expect(screen.getByRole("button", { name: "All" })).toBeDefined();
-    expect(screen.getByRole("button", { name: "Governed Doctrine" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Pinned Rules" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Project" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Team / Agent" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Soma" })).toBeDefined();
@@ -58,7 +58,7 @@ describe("ColdMemoryPanel & Trusted-Memory UI", () => {
       { timeout: 2000 },
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Governed Doctrine" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pinned Rules" }));
 
     await waitFor(
       () => {

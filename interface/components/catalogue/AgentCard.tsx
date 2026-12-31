@@ -3,6 +3,7 @@
 import React from 'react';
 import { Brain, Radio, Zap, BookOpen, Trash2, Wrench } from 'lucide-react';
 import type { CatalogueAgent } from '@/store/useCortexStore';
+import { formatAgentRoleLabel } from './agentRoleLabels';
 
 // ── Role accent borders (Midnight Cortex) ──────────────────────
 const roleBorders: Record<string, string> = {
@@ -72,7 +73,7 @@ export default function AgentCard({ agent, onSelect, onDelete }: AgentCardProps)
             {/* Role badge */}
             <div className="flex items-center gap-2 mb-3">
                 <span className={`text-[9px] font-mono uppercase px-1.5 py-0.5 rounded border ${badgeClass}`}>
-                    {agent.role}
+                    {formatAgentRoleLabel(agent.role)}
                 </span>
             </div>
 

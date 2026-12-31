@@ -95,7 +95,14 @@ func recallVectorMemories(ctx context.Context, brain *cognitive.Router, mem *mem
 
 func (r *InternalToolRegistry) summarizeConversation(ctx context.Context, messagesText string) (parsedConversationSummary, error) {
 	req := cognitive.InferRequest{
-		Profile: "chat",
+		Profile:        "chat",
+		ThinkingEffort: cognitive.ThinkingEffortLow,
+		Disclosure: &cognitive.OutboundDisclosurePolicy{
+			DataClassification:       cognitive.ClassificationRestricted,
+			ContainsConversationHist: true,
+			ContainsRecalledMemory:   true,
+			SourceLabel:              "auto_summarize",
+		},
 		Messages: []cognitive.ChatMessage{
 			{Role: "system", Content: "You are a conversation summarizer. Output only valid JSON."},
 			{Role: "user", Content: `Summarize this conversation in 2-3 sentences. Then extract structured metadata.

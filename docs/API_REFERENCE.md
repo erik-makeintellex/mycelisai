@@ -294,6 +294,6 @@ Provider inventory and auth contract:
 | `media` (`openai_compatible`, `openai_hosted`, `stability_compatible`, `replicate_compatible`) | `media` | Optional `Authorization: Bearer $<auth_key_env>` | Normalized generation endpoint (`/images/generations` or `/v1/predictions`); remote/leaves-org boundaries enforce `require_approval` |
 
 Implementation notes:
-- use `/api/v1/brains` and `/api/v1/cognitive/providers/{id}` to manage the provider inventory exposed in the product
-- provider secrets are write-only in API payloads; `api_key` and `api_key_env` never come back in provider reads
+- use `/api/v1/brains` and `/api/v1/cognitive/providers/{id}` to manage provider inventory; `api_key` and `api_key_env` are write-only and never returned on reads, and `leaves_org` providers enforce fail-closed outbound disclosure policy (`DataBoundary`, `UsagePolicy`, `RolesAllowed`, payload classification)
+- canonical `mission_runs.status` values (`pending`, `running`, `input_required`, `auth_required`, `completed`, `failed`, `canceled`, `rejected`), step journaling (`run_steps`/`run_checkpoints`), and deterministic replay are defined in [V8.3 Durable Execution Contract](architecture-library/V8_3_DURABLE_EXECUTION_AND_REPLAY_CONTRACT.md)
 - for local-model switching and profile routing, see [Local Dev Workflow](LOCAL_DEV_WORKFLOW.md) and [Cognitive Architecture](COGNITIVE_ARCHITECTURE.md)

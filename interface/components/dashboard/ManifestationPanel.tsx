@@ -60,7 +60,7 @@ function ProposalCard({ proposal }: { proposal: TeamProposal }) {
                         className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded bg-cortex-success/10 border border-cortex-success/30 text-cortex-success text-xs font-mono hover:bg-cortex-success/20 transition-colors"
                     >
                         <Check className="w-3 h-3" />
-                        MANIFEST
+                        APPROVE &amp; CREATE
                     </button>
                     <button
                         onClick={() => reject(proposal.id)}
@@ -93,7 +93,7 @@ export default function ManifestationPanel() {
             {/* Header */}
             <div className="px-3 py-2 border-b border-cortex-border flex items-center gap-2">
                 <Sparkles className="w-3.5 h-3.5 text-cortex-primary" />
-                <span className="text-xs font-mono font-bold text-cortex-text-muted">TEAM MANIFESTATION</span>
+                <span className="text-xs font-mono font-bold text-cortex-text-muted">TEAM PROPOSALS</span>
                 {pendingCount > 0 && (
                     <span className="ml-auto text-[10px] font-mono text-cortex-primary bg-cortex-primary/10 px-1.5 py-0.5 rounded animate-pulse">
                         {pendingCount} PENDING
@@ -115,7 +115,7 @@ export default function ManifestationPanel() {
                     <div className="flex flex-col items-center justify-center h-full text-cortex-text-muted">
                         <Clock className="w-8 h-8 mb-2 opacity-30" />
                         <p className="text-xs font-mono">No team proposals</p>
-                        <p className="text-[10px] mt-1 opacity-50">Mother Brain is thinking...</p>
+                        <p className="text-[10px] mt-1 opacity-50">Waiting for team suggestions...</p>
                     </div>
                 )}
 

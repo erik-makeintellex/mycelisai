@@ -25,6 +25,13 @@ var defaultOrganizationOutputModelBindings = []OrganizationOutputModelBinding{
 
 var curatedOutputModelCatalog = []outputModelCatalogSeed{
 	{
+		ModelID:       "gpt-oss:20b",
+		Label:         "GPT-OSS 20B",
+		Summary:       "Default local reasoning, multi-step planning, and Harmony native MCP tool-calling model.",
+		OutputTypeIDs: []OrganizationOutputTypeID{OrganizationOutputTypeGeneralText, OrganizationOutputTypeResearchReasoning, OrganizationOutputTypeCodeGeneration},
+		HostingFit:    "Best fit for 16 GB VRAM hosts with OLLAMA_FLASH_ATTENTION=1 and q8_0/q4_0 KV cache.",
+	},
+	{
 		ModelID:       "qwen3:14b",
 		Label:         "Qwen3 14B",
 		Summary:       "Higher-capacity local reasoning and planning model when latency and memory budget allow it.",

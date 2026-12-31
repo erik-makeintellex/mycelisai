@@ -69,6 +69,13 @@ Automates promoting verified `dev` waves onto the staging `main` branch, creatin
 - **Stage**: `uv run inv release.stage --tag=v1.2.7 --message="..."` (validates tag format `v<MAJOR>.<MINOR>.<PATCH>[-rc<N>]`, requires a clean working tree, enforces `quality.max-lines --limit 300` and `git diff --check`, fast-forwards `main` from `dev`, creates the annotated tag, prunes merged local branches, and returns to `dev`; supports `--dry-run` and `--no-prune`)
 - **Prune Branches**: `uv run inv release.prune-branches` (deletes local branches merged into `main` while never deleting `main`, `dev`, or the checked-out branch; supports `--dry-run` and `--remote` for `git fetch --prune origin`)
 
+### `gh_profile.py` (Isolated GitHub CLI Profiles)
+Runs GitHub CLI commands under named, isolated `GH_CONFIG_DIR` directories (`~/.config/gh-profiles/<profile>` by default, overridable via `MYCELIS_GH_PROFILES_DIR` / `GH_PROFILES_DIR`) so concurrent agents across multiple projects never collide on global `~/.config/gh`:
+- **Login & Status**: `uv run inv gh.login --profile=mycelis` and `uv run inv gh.status --profile=mycelis` (default profile comes from `MYCELIS_GH_PROFILE`, `GH_PROFILE`, or `mycelis`)
+- **List & Run**: `uv run inv gh.list` lists configured profiles; `uv run inv gh.run --profile=<name> --args="pr list"` executes any `gh` subcommand under that profile
+- **Pull Requests**: `uv run inv gh.pr-create --title="..." --body="..." --base=dev --profile=mycelis` creates PRs under the isolated profile (supports `--head`, `--draft`, `--fill`, `--dry-run`)
+- **Cross-Project Wrapper**: `uv run inv gh.install-wrapper` installs a standalone executable `~/.local/bin/gh-profile` (`gh-profile <name> <gh-args...>`) usable from any other repo or agent session
+
 ### `k8s.py` (Deployment)
 Handles standards-first Kubernetes/Helm deployment automation, with `k3d` preferred for local cluster validation and Kind retained only as an older fallback.
 - **Init**: `uv run inv k8s.init` (Infra).

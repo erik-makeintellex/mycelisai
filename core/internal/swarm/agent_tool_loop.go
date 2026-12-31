@@ -31,7 +31,16 @@ func (a *Agent) runToolLoop(input string, priorHistory []cognitive.ChatMessage, 
 	reinferWithToolFeedback := func(toolName string, feedback string) bool {
 		req.Messages = append(req.Messages, cognitive.ChatMessage{Role: "assistant", Content: result.responseText})
 		req.Messages = append(req.Messages, cognitive.ChatMessage{Role: "user", Content: fmt.Sprintf("Tool result from %s:\n%s\n\nContinue your response:", toolName, feedback)})
-		updated, inferErr := a.brain.InferWithContract(a.ctx, *req)
+		req.ThinkingEffort = cognitive.ThinkingEffortHigh
+		if req.Disclosure == nil {
+			req.Disclosure = &cognitive.OutboundDisclosurePolicy{CallerRole: a.Manifest.Role, SourceLabel: "agent_tool_loop"}
+		}
+		req.Disclosure.DataClassification = cognitive.ClassificationRestricted
+		req.Disclosure.ContainsToolResults = true
+		if len(result.artifacts) > 0 {
+			req.Disclosure.ContainsArtifacts = true
+		}
+		updated, inferErr := a.inferWithSession(a.activeSession, *req)
 		if inferErr != nil {
 			log.Printf("Agent [%s] re-inference after tool feedback failed: %v", a.Manifest.ID, inferErr)
 			result.responseText = feedback
@@ -49,7 +58,7 @@ func (a *Agent) runToolLoop(input string, priorHistory []cognitive.ChatMessage, 
 			cognitive.ChatMessage{Role: "system", Content: "Policy correction: do not provide step-by-step plans when tools are available. Emit exactly one tool_call JSON now for the user's actionable request, or return a concrete blocker."},
 			cognitive.ChatMessage{Role: "user", Content: "Re-answer the latest request now under the policy correction."},
 		)
-		if repaired, repairErr := a.brain.InferWithContract(a.ctx, *req); repairErr == nil && repaired != nil {
+		if repaired, repairErr := a.inferWithSession(a.activeSession, *req); repairErr == nil && repaired != nil {
 			result.resp = repaired
 			result.responseText = repaired.Text
 		}
@@ -60,7 +69,7 @@ func (a *Agent) runToolLoop(input string, priorHistory []cognitive.ChatMessage, 
 			req.Messages = append(req.Messages, cognitive.ChatMessage{Role: "user", Content: "[OPERATOR INTERJECTION]: " + interjection})
 			a.logTurn("interjection", interjection, "", "", "", nil, "", "")
 			log.Printf("Agent [%s] processing interjection: %s", a.Manifest.ID, truncateLog(interjection, 100))
-			updated, err := a.brain.InferWithContract(a.ctx, *req)
+			updated, err := a.inferWithSession(a.activeSession, *req)
 			if err != nil {
 				log.Printf("Agent [%s] interjection re-inference failed: %v", a.Manifest.ID, err)
 				break
@@ -78,6 +87,7 @@ func (a *Agent) runToolLoop(input string, priorHistory []cognitive.ChatMessage, 
 			log.Printf("Agent [%s] proposal-planning tool captured without execution: %s", a.Manifest.ID, toolCall.Name)
 			result.toolsUsed = append(result.toolsUsed, toolCall.Name)
 			a.logTurn("tool_call", result.responseText, "", "", toolCall.Name, toolCall.Arguments, "", "")
+			a.hibernateOnProposal(a.activeSession, toolCall)
 			break
 		}
 		if directAnswerPreferred && shouldAvoidToolsForDirectDraft(toolCall.Name) {

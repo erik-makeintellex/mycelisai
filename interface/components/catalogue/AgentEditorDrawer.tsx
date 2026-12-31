@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { X, Save } from "lucide-react";
 import type { CatalogueAgent } from "@/store/useCortexStore";
 import { TagInput } from "@/components/common/TagInput";
+import { formatAgentRoleLabel } from "./agentRoleLabels";
 
 // ── Drawer Props ───────────────────────────────────────────────
 interface AgentEditorDrawerProps {
@@ -140,7 +141,7 @@ export default function AgentEditorDrawer({
           >
             {ROLES.map((r) => (
               <option key={r} value={r}>
-                {r}
+                {formatAgentRoleLabel(r)}
               </option>
             ))}
           </select>

@@ -75,7 +75,7 @@ describe("Soma 3-State Executive Workspace", () => {
         expect(screen.queryByTestId("soma-operational-status-popover")).toBeNull();
         fireEvent.click(statusToggle);
         expect(screen.getByTestId("soma-operational-status-popover")).toBeDefined();
-        expect(screen.getByText("Governed execution enabled")).toBeDefined();
+        expect(screen.getByText("Approvals required for changes")).toBeDefined();
 
         // Persistent organizational context selector opens menu and on-demand org setup modal
         fireEvent.click(screen.getByTestId("organization-context-trigger"));
