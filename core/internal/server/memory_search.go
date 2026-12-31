@@ -2,12 +2,14 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/mycelis/core/internal/memory"
+	"github.com/mycelis/core/internal/runs"
 )
 
 // GET /api/v1/memory/search?q=<text>&limit=5
@@ -43,6 +45,8 @@ func (s *AdminServer) HandleMemorySearch(w http.ResponseWriter, r *http.Request)
 	teamID := strings.TrimSpace(r.URL.Query().Get("team_id"))
 	agentID := strings.TrimSpace(r.URL.Query().Get("agent_id"))
 	runID := strings.TrimSpace(r.URL.Query().Get("run_id"))
+	projectID := strings.TrimSpace(r.URL.Query().Get("project_id"))
+	requestedTenant := strings.TrimSpace(r.URL.Query().Get("tenant_id"))
 	visibility := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("visibility")))
 	rawTypes := strings.Split(strings.TrimSpace(r.URL.Query().Get("types")), ",")
 	searchTypes := make([]string, 0, len(rawTypes))
@@ -53,6 +57,46 @@ func (s *AdminServer) HandleMemorySearch(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
+	identity := IdentityFromContext(r.Context())
+	callerTenant := runs.TenantIDFromContext(r.Context())
+	callerUserID := ""
+	callerRole := "viewer"
+	if identity != nil {
+		if strings.TrimSpace(identity.TenantID) != "" {
+			callerTenant = identity.EffectiveTenantID()
+		}
+		callerUserID = identity.UserID
+		callerRole = identity.Role
+	}
+
+	scope := memory.RetrievalScope{
+		TenantID:     callerTenant,
+		CallerUserID: callerUserID,
+		CallerRole:   callerRole,
+		AllowGlobal:  true,
+		AllowPrivate: identity != nil && HasMinimumRole(identity, "operator"),
+	}
+	authorizedOpts, authErr := memory.AuthorizeRetrievalOptions(scope, memory.SemanticSearchOptions{
+		Limit:               limit,
+		TenantID:            requestedTenant,
+		TeamID:              teamID,
+		AgentID:             agentID,
+		RunID:               runID,
+		ProjectID:           projectID,
+		Visibility:          visibility,
+		Types:               searchTypes,
+		AllowGlobal:         true,
+		AllowLegacyUnscoped: teamID == "" && agentID == "" && projectID == "",
+	})
+	if authErr != nil {
+		status := http.StatusBadRequest
+		if errors.Is(authErr, memory.ErrCrossTenantAccessDenied) {
+			status = http.StatusForbidden
+		}
+		respondAPIError(w, authErr.Error(), status)
+		return
+	}
+
 	// 1. Embed the query text
 	vec, err := s.Cognitive.Embed(r.Context(), query, "")
 	if err != nil {
@@ -61,18 +105,8 @@ func (s *AdminServer) HandleMemorySearch(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	// 2. Semantic search
-	results, err := s.Mem.SemanticSearchWithOptions(r.Context(), vec, memory.SemanticSearchOptions{
-		Limit:               limit,
-		TenantID:            "default",
-		TeamID:              teamID,
-		AgentID:             agentID,
-		RunID:               runID,
-		Visibility:          visibility,
-		Types:               searchTypes,
-		AllowGlobal:         true,
-		AllowLegacyUnscoped: teamID == "" && agentID == "",
-	})
+	// 2. Semantic search (pre-retrieval caller scope enforced)
+	results, err := s.Mem.SemanticSearchWithOptions(r.Context(), vec, authorizedOpts)
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		http.Error(w, `{"error":"search query failed"}`, http.StatusInternalServerError)
@@ -84,12 +118,14 @@ func (s *AdminServer) HandleMemorySearch(w http.ResponseWriter, r *http.Request)
 	respondJSON(w, map[string]any{
 		"query": query,
 		"scope": map[string]any{
-			"tenant_id":  "default",
-			"team_id":    teamID,
-			"agent_id":   agentID,
-			"run_id":     runID,
-			"visibility": visibility,
-			"types":      searchTypes,
+			"tenant_id":          authorizedOpts.TenantID,
+			"team_id":            authorizedOpts.TeamID,
+			"agent_id":           authorizedOpts.AgentID,
+			"run_id":             authorizedOpts.RunID,
+			"project_id":         authorizedOpts.ProjectID,
+			"visibility":         authorizedOpts.Visibility,
+			"types":              authorizedOpts.Types,
+			"exclude_restricted": authorizedOpts.ExcludeRestricted,
 		},
 		"results":     arbitrated,
 		"count":       len(arbitrated),

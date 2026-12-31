@@ -159,6 +159,7 @@ func (c oidcAdapterConfig) verifyBearerToken(rawToken string) *RequestIdentity {
 	return &RequestIdentity{
 		UserID:        sub,
 		Username:      resolveOIDCUsername(claims, sub),
+		TenantID:      resolveOIDCTenantID(claims),
 		Role:          role,
 		EffectiveRole: role,
 		Scopes:        DefaultScopesForRole(role),
@@ -166,6 +167,15 @@ func (c oidcAdapterConfig) verifyBearerToken(rawToken string) *RequestIdentity {
 		AuthSource:    "oidc_jwt",
 		BreakGlass:    false,
 	}
+}
+
+func resolveOIDCTenantID(claims map[string]any) string {
+	for _, key := range []string{"tenant_id", "tid", "org_id"} {
+		if val, ok := claims[key].(string); ok && strings.TrimSpace(val) != "" {
+			return strings.TrimSpace(val)
+		}
+	}
+	return "default"
 }
 
 func claimMatchesAudience(raw any, expected string) bool {
