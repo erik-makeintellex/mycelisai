@@ -281,6 +281,8 @@ Release-proof sequencing rule: validate WSL git auth repair/report behavior for 
 
 Add tests where the risk lives:
 - backend handler or service tests for API/runtime changes
+- deterministic replay & adversarial simulation (`cd core && go test ./internal/replay/...` proving zero-cost replay, `input_hash` divergence, `mcp_timeout`, `memory_conflict`, and `deceptive_delegate`)
+- outbound inference boundary regressions (`cd core && go test ./internal/cognitive/... ./internal/swarm/... ./internal/memory/...`)
 - store/component tests for UI state and rendering contracts
 - Playwright for operator-visible workflows
 - live-backend Playwright for proxy/Core/runtime contracts
