@@ -25,7 +25,7 @@ COPY interface ./interface
 COPY docs ./docs
 COPY architecture ./architecture
 COPY .state ./.state
-COPY README.md ./
+COPY README.md LICENSE ./
 WORKDIR /app/interface
 
 # Next.js collects completely anonymous telemetry data about general usage.
@@ -37,6 +37,8 @@ RUN npm run build
 
 # Production image, copy all the files and run next
 FROM base AS runner
+LABEL org.opencontainers.image.licenses="AGPL-3.0-only" \
+      org.opencontainers.image.source="https://github.com/erik-makeintellex/mycelisai"
 WORKDIR /app
 
 ENV NODE_ENV production
@@ -53,7 +55,7 @@ COPY --from=builder /app/interface/public ./interface/public
 COPY --from=builder /app/docs ./docs
 COPY --from=builder /app/architecture ./architecture
 COPY --from=builder /app/.state ./.state
-COPY --from=builder /app/README.md ./
+COPY --from=builder /app/README.md /app/LICENSE ./
 
 # Set the correct permission for prerender cache
 RUN mkdir .next

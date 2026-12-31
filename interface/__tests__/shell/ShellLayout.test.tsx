@@ -75,4 +75,12 @@ describe('ShellLayout', () => {
         expect(screen.queryByTitle('Open Status Drawer')).toBeNull();
         expect(screen.getByTestId('zone-a')).toBeDefined();
     });
+
+    it('renders the AGPL-3.0-only legal notice and source code link in the shell footer', () => {
+        render(<ShellLayout />);
+        const footer = screen.getByTestId('shell-license-footer');
+        expect(footer.textContent).toContain('Makeintellex, LLC');
+        expect(footer.textContent).toContain('AGPL-3.0-only');
+        expect(footer.textContent).toContain('Source code');
+    });
 });

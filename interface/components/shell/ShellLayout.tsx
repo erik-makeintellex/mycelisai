@@ -8,6 +8,12 @@ import StatusDrawer from "@/components/dashboard/StatusDrawer";
 import SignalDetailDrawer from "@/components/stream/SignalDetailDrawer";
 import { useCortexStore } from "@/store/useCortexStore";
 import { ThemeSync } from "@/components/shell/ThemeSync";
+import {
+    MYCELIS_COPYRIGHT,
+    MYCELIS_LICENSE_SPDX,
+    MYCELIS_LICENSE_URL,
+    getMycelisSourceUrl,
+} from "@/lib/license";
 
 interface ShellLayoutProps {
     children?: React.ReactNode;
@@ -48,6 +54,32 @@ export function ShellLayout({ children }: ShellLayoutProps) {
                 <ZoneB>
                     {children}
                 </ZoneB>
+
+                <footer
+                    data-testid="shell-license-footer"
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-cortex-border/60 bg-cortex-surface/60 px-4 py-1.5 text-[11px] text-cortex-text-muted"
+                >
+                    <span>{MYCELIS_COPYRIGHT} · Free software without warranty</span>
+                    <span className="flex items-center gap-2">
+                        <a
+                            href={MYCELIS_LICENSE_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-cortex-primary hover:underline"
+                        >
+                            {MYCELIS_LICENSE_SPDX}
+                        </a>
+                        <span aria-hidden="true">·</span>
+                        <a
+                            href={getMycelisSourceUrl()}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-cortex-primary hover:underline"
+                        >
+                            Source code
+                        </a>
+                    </span>
+                </footer>
 
                 <SignalDetailDrawer />
             </div>

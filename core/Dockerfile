@@ -29,9 +29,13 @@ RUN CGO_ENABLED=0 GOOS=linux go build -o /server ./cmd/server
 # runtime image carries Node's package runner alongside the Go server.
 FROM node:22-bookworm-slim
 
+LABEL org.opencontainers.image.licenses="AGPL-3.0-only" \
+      org.opencontainers.image.source="https://github.com/erik-makeintellex/mycelisai"
+
 WORKDIR /core
 
 COPY --from=builder /server /server
 COPY --from=builder /app/core/config /core/config
+COPY LICENSE /core/LICENSE
 
 ENTRYPOINT ["/server"]
