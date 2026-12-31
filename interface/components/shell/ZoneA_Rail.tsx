@@ -256,7 +256,7 @@ function NavItem({ icon: Icon, label, href, title, description, onClick, testId,
     const pathname = usePathname();
     const isActive = !disableActive && (pathname === href || pathname?.startsWith(href + '/') === true);
     const classes = `
-        flex items-center ${collapsed ? 'justify-center' : 'justify-center md:justify-start'} w-full p-2.5 rounded-lg transition-all duration-200
+        flex items-center ${collapsed ? 'justify-center' : 'justify-center md:justify-start'} w-full p-2.5 rounded-lg text-left transition-all duration-200
         ${isActive
             ? 'bg-cortex-primary text-cortex-bg shadow-[0_4px_14px_0_rgba(75,78,109,0.28)]'
             : 'text-cortex-text-muted hover:text-cortex-text-main hover:bg-cortex-bg'
