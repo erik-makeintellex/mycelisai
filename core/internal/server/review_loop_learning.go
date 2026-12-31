@@ -3,6 +3,8 @@ package server
 import (
 	"fmt"
 	"strings"
+
+	"github.com/mycelis/core/internal/learning"
 )
 
 func learningInsightStrength(results []ReviewLoopResult, loopID string) LearningInsightStrength {
@@ -81,45 +83,26 @@ func learningInsightRoleSubject(name string) string {
 }
 
 func buildLearningLoopOutput(home OrganizationHomePayload, profile LoopProfile, owner LoopOwnerResolution) ReviewLoopStructuredOutput {
-	loopName := strings.TrimSpace(profile.Name)
-	if loopName == "" {
-		loopName = "Learning synthesis"
-	}
-	findings := []string{
-		fmt.Sprintf("%s synthesized bounded learning patterns for %s across %d Department%s and %d Specialist%s.", loopName, safeOrganizationName(home.Name), home.DepartmentCount, pluralSuffix(home.DepartmentCount), home.SpecialistCount, pluralSuffix(home.SpecialistCount)),
-		fmt.Sprintf("%s is the active learning owner for this candidate synthesis.", owner.Name),
-	}
-	if desc := strings.TrimSpace(profile.Description); desc != "" {
-		findings = append(findings, fmt.Sprintf("Learning focus: %s", desc))
-	}
-	suggestions := []string{
-		"Keep learning pattern candidates review-gated until an operator approves promotion.",
-	}
-
-	status := "healthy"
-	flaggedItems := 0
-	if home.DepartmentCount == 0 || home.SpecialistCount == 0 {
-		status = "attention_needed"
-		flaggedItems++
-		findings = append(findings, "Recurring execution signal is still sparse because Departments or Specialists are not fully staffed yet.")
-		suggestions = append(suggestions, "Establish at least one staffed Department lane before promoting reusable playbooks.")
-	} else {
-		findings = append(findings, fmt.Sprintf("Candidate patterns align with the %s AI Engine posture and %s Response Style.", strings.TrimSpace(home.AIEngineSettingsSummary), strings.TrimSpace(home.ResponseContractSummary)))
-	}
-
-	if owner.Type == LoopOwnerTypeAgentType {
-		findings = append(findings, fmt.Sprintf("Specialist role %s demonstrates reusable patterns while %s.", owner.Name, learningInsightAction(owner)))
-		suggestions = append(suggestions, fmt.Sprintf("Candidate promotion: capture a reusable specialist checklist for %s without altering inherited defaults automatically.", owner.Name))
-	} else {
-		findings = append(findings, fmt.Sprintf("Team %s is accumulating repeatable delivery and handoff patterns (%s).", owner.Name, owner.HelpsWith))
-		suggestions = append(suggestions, fmt.Sprintf("Candidate promotion: package %s handoff conventions as a bounded team playbook candidate for operator review.", owner.Name))
-	}
-
+	report := learning.NewEvaluator().Evaluate(learning.EvaluationInput{
+		OrganizationID:          home.ID,
+		OrganizationName:        safeOrganizationName(home.Name),
+		LoopID:                  profile.ID,
+		LoopName:                profile.Name,
+		LoopDescription:         profile.Description,
+		OwnerType:               string(owner.Type),
+		OwnerID:                 owner.ID,
+		OwnerName:               owner.Name,
+		OwnerHelpsWith:          owner.HelpsWith,
+		DepartmentCount:         home.DepartmentCount,
+		SpecialistCount:         home.SpecialistCount,
+		AIEngineSummary:         home.AIEngineSettingsSummary,
+		ResponseContractSummary: home.ResponseContractSummary,
+	})
 	return ReviewLoopStructuredOutput{
-		Status:       status,
-		FlaggedItems: flaggedItems,
-		Findings:     findings,
-		Suggestions:  suggestions,
+		Status:       report.Status,
+		FlaggedItems: report.FlaggedItems,
+		Findings:     report.Findings,
+		Suggestions:  report.Suggestions,
 	}
 }
 

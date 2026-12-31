@@ -17,6 +17,7 @@ import (
 	"github.com/mycelis/core/internal/governance"
 	"github.com/mycelis/core/internal/identity"
 	"github.com/mycelis/core/internal/inception"
+	"github.com/mycelis/core/internal/learning"
 	"github.com/mycelis/core/internal/mcp"
 	"github.com/mycelis/core/internal/memory"
 	"github.com/mycelis/core/internal/overseer"
@@ -69,6 +70,7 @@ type AdminServer struct {
 	LoopResults         *LoopResultStore
 	LoopExecution       *LoopExecutionTracker
 	LoopScheduler       *LoopScheduler
+	LearningProcedures  *learning.ProcedureStore
 	TemplateBundlesPath string
 	Search              *searchcap.Service
 	AetherRF            *aetherrf.Service
