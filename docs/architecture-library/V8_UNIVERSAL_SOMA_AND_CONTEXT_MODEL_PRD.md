@@ -26,6 +26,7 @@ It does not replace the current bounded release contract overnight. It defines t
 - **Soma** is the persistent operator-facing counterpart across the platform.
 - **Council** is the persistent advisory and specialist layer behind Soma.
 - Soma and Council are not recreated per project, per AI Organization, or per deployment.
+- **Architectural role vs. configurable identity:** `Soma` remains the invariant operational runtime role even when an operator configures a custom display name or authority-neutral cognitive identity profile (see [Product Intent](../../INTENT.md#foundational-direction-and-architectural-separation)).
 
 ### 2.2 Scoped contexts
 
