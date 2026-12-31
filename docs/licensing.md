@@ -1,18 +1,20 @@
 # Licensing & Editions
 > Navigation: [Project README](../README.md) | [Docs Home](README.md)
 
-This document explains the current Mycelis product-edition and deployment licensing posture.
+Copyright (C) 2026 Makeintellex, LLC
 
-It is intentionally about:
-- product editions
-- self-hosted vs hosted layering
-- which capabilities are expected to remain modular or paid
-- how shared Soma governance relates to those layers
+Mycelis is licensed under the **GNU Affero General Public License, version 3 only (`AGPL-3.0-only`)**. The root [LICENSE](../LICENSE) file is authoritative; this document explains what that means for users and contributors alongside Mycelis's edition packaging and commercial licensing posture.
 
-It is not a substitute for:
-- an executed commercial agreement
-- third-party provider terms
-- future formal legal packaging that may add a root license file or separate commercial terms
+| You want to | You may | You have to |
+| :--- | :--- | :--- |
+| Run Mycelis privately at home or at work | Yes | Nothing |
+| Modify it and use it privately alone | Yes | Nothing — private changes need not be shared |
+| Connect your own tools/agents via HTTP API or MCP | Yes (any license) | Nothing |
+| Distribute it (changed or unchanged, including commercially) | Yes | Keep the license/notices and provide source under `AGPL-3.0-only` |
+| Let others use a modified Mycelis over a network | Yes | Offer them the corresponding source under `AGPL-3.0-only` (Section 13: update `NEXT_PUBLIC_MYCELIS_SOURCE_URL` / `interface/lib/license.ts` and `org.opencontainers.image.source` in `core/Dockerfile` & `interface/Dockerfile`) |
+| Combine parts of Mycelis into another program | Yes | License that program under `AGPL-3.0-only` when distributed or offered over a network |
+
+There is no warranty. Separate commercial agreements (for Self-Hosted Enterprise or Hosted Admin Control Plane without AGPL obligations) may be granted directly by Makeintellex, LLC as copyright holder.
 
 ## TOC
 
@@ -248,17 +250,7 @@ Filesystem/output-space rule:
 
 ## Third-Party Terms And Runtime Costs
 
-This product-edition document does not change third-party terms.
-
-Operators still need to account for:
-- model-provider pricing
-- external SaaS/provider terms
-- third-party open-source licenses inside dependencies
-- infrastructure costs for self-hosted runtime, storage, and model serving
-
-Important distinction:
-- a Mycelis paid edition does not automatically grant rights to third-party model or SaaS services
-- those remain separately governed by the provider's own terms and pricing
+Third-party runtime dependencies (Go modules, Next.js/React/Tailwind/Zustand/Lucide/Playwright, PostgreSQL/`pgvector`, NATS, Node.js, and Python tooling) retain their own permissive open-source licenses (MIT, BSD, Apache 2.0, ISC, PostgreSQL), all compatible with `AGPL-3.0-only`. Run `go version -m <core-binary>` to inspect embedded Go module licenses. Operators remain separately responsible for third-party model-provider pricing, external SaaS terms, and hosting infrastructure costs.
 
 ## Current Repository Posture
 
