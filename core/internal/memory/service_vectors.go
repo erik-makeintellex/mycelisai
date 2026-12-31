@@ -26,10 +26,13 @@ type SemanticSearchOptions struct {
 	TeamID              string
 	AgentID             string
 	RunID               string
+	ProjectID           string
+	AllowedChannelIDs   []string
 	Visibility          string
 	Types               []string
 	AllowGlobal         bool
 	AllowLegacyUnscoped bool
+	ExcludeRestricted   bool
 }
 
 // StoreVector persists an embedding into context_vectors for future RAG retrieval.
@@ -83,12 +86,41 @@ func (s *Service) SemanticSearchWithOptions(ctx context.Context, queryVec []floa
 	teamID := strings.TrimSpace(opts.TeamID)
 	agentID := strings.TrimSpace(opts.AgentID)
 	runID := strings.TrimSpace(opts.RunID)
+	projectID := strings.TrimSpace(opts.ProjectID)
 	visibility := strings.ToLower(strings.TrimSpace(opts.Visibility))
 
 	if runID != "" {
 		clauses = append(clauses, fmt.Sprintf("metadata->>'run_id' = $%d", nextArg))
 		args = append(args, runID)
 		nextArg++
+	}
+
+	if projectID != "" {
+		if opts.AllowGlobal {
+			clauses = append(clauses, fmt.Sprintf("(COALESCE(metadata->>'project_id', '') = $%d OR COALESCE(metadata->>'visibility', '') = 'global')", nextArg))
+		} else {
+			clauses = append(clauses, fmt.Sprintf("COALESCE(metadata->>'project_id', '') = $%d", nextArg))
+		}
+		args = append(args, projectID)
+		nextArg++
+	}
+
+	if len(opts.AllowedChannelIDs) > 0 {
+		chParts := make([]string, 0, len(opts.AllowedChannelIDs))
+		for _, raw := range opts.AllowedChannelIDs {
+			if value := strings.TrimSpace(raw); value != "" {
+				chParts = append(chParts, fmt.Sprintf("metadata->>'channel_id' = $%d", nextArg))
+				args = append(args, value)
+				nextArg++
+			}
+		}
+		if len(chParts) > 0 {
+			clauses = append(clauses, "("+strings.Join(chParts, " OR ")+")")
+		}
+	}
+
+	if opts.ExcludeRestricted {
+		clauses = append(clauses, "COALESCE(metadata->>'sensitivity_class', '') <> 'restricted' AND COALESCE(metadata->>'knowledge_class', '') <> 'user_private_context' AND COALESCE(metadata->>'visibility', '') <> 'private'")
 	}
 
 	if len(opts.Types) > 0 {
