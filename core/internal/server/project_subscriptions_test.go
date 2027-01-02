@@ -91,9 +91,12 @@ func TestProjectContext_SharedChannelRecallAndImmediateRevocation(t *testing.T) 
 	now := time.Now().UTC()
 
 	// 1. Project-scoped recall returns empty; server-derived ActiveChannelIDs returns [chanID].
+	mock.ExpectBegin()
+	mock.ExpectExec("SELECT set_config").WithArgs("tenant-a").WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery("SELECT id, content, metadata.*project_id").
 		WithArgs(sqlmock.AnyArg(), "tenant-a", projID, 5).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "content", "metadata", "score", "created_at"}))
+	mock.ExpectCommit()
 
 	mock.ExpectBegin()
 	mock.ExpectExec("SELECT set_config").WithArgs("tenant-a").WillReturnResult(sqlmock.NewResult(0, 1))
@@ -110,10 +113,13 @@ func TestProjectContext_SharedChannelRecallAndImmediateRevocation(t *testing.T) 
 		"sensitivity_class": "operational",
 		"knowledge_class":   "company_knowledge",
 	})
+	mock.ExpectBegin()
+	mock.ExpectExec("SELECT set_config").WithArgs("tenant-a").WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery("SELECT id, content, metadata.*channel_id").
 		WithArgs(sqlmock.AnyArg(), "tenant-a", chanID, 5).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "content", "metadata", "score", "created_at"}).
 			AddRow("vec-ch1", "All services enforce PostgreSQL FORCE ROW LEVEL SECURITY.", sharedMeta, 0.91, now))
+	mock.ExpectCommit()
 
 	pctx := &resolvedProjectContext{
 		Project: &projects.Project{
@@ -144,9 +150,12 @@ func TestProjectContext_SharedChannelRecallAndImmediateRevocation(t *testing.T) 
 	}
 
 	// 2. After revocation, ActiveChannelIDs is empty -> NO shared recall query runs and section disappears.
+	mock.ExpectBegin()
+	mock.ExpectExec("SELECT set_config").WithArgs("tenant-a").WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery("SELECT id, content, metadata.*project_id").
 		WithArgs(sqlmock.AnyArg(), "tenant-a", projID, 5).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "content", "metadata", "score", "created_at"}))
+	mock.ExpectCommit()
 
 	mock.ExpectBegin()
 	mock.ExpectExec("SELECT set_config").WithArgs("tenant-a").WillReturnResult(sqlmock.NewResult(0, 1))

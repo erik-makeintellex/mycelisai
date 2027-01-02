@@ -36,7 +36,7 @@ type MediaProviderConfig struct {
 	Location     string `yaml:"location,omitempty" json:"location,omitempty"`           // local | remote
 	DataBoundary string `yaml:"data_boundary,omitempty" json:"data_boundary,omitempty"` // local_only | leaves_org
 	UsagePolicy  string `yaml:"usage_policy,omitempty" json:"usage_policy,omitempty"`   // local_first | require_approval | allow_escalation
-	AuthKeyEnv   string `yaml:"api_key_env,omitempty" json:"api_key_env,omitempty"`
+	AuthKeyEnv   string `yaml:"api_key_env,omitempty" json:"-"`                         // NEVER expose env var names in API responses
 	Enabled      *bool  `yaml:"enabled,omitempty" json:"enabled,omitempty"`
 }
 

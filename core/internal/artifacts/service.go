@@ -26,6 +26,7 @@ const (
 // Artifact represents a structured agent output stored in the ledger.
 type Artifact struct {
 	ID            uuid.UUID       `json:"id"`
+	TenantID      string          `json:"tenant_id,omitempty"`
 	MissionID     *uuid.UUID      `json:"mission_id,omitempty"`
 	TeamID        *uuid.UUID      `json:"team_id,omitempty"`
 	AgentID       string          `json:"agent_id"`
@@ -57,9 +58,19 @@ func NewService(db *sql.DB, dataDir string) *Service {
 	return &Service{DB: db, DataDir: dataDir}
 }
 
-// Store persists a new artifact and returns it with generated ID.
+// Store persists a new artifact scoped to caller tenant via RLS and returns it with generated ID.
 func (s *Service) Store(ctx context.Context, a Artifact) (*Artifact, error) {
-	return storeArtifact(ctx, s.DB, a)
+	var stored *Artifact
+	err := s.withTenantQueryer(ctx, a.TenantID, func(q artifactQueryer, tenantID string) error {
+		a.TenantID = tenantID
+		var storeErr error
+		stored, storeErr = storeArtifact(ctx, q, a)
+		return storeErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return stored, nil
 }
 
 // StoreTx persists a new artifact inside an existing transaction.
@@ -103,15 +114,28 @@ func storeArtifact(ctx context.Context, q storeQueryer, a Artifact) (*Artifact, 
 		trustScore = sql.NullFloat64{Float64: *a.TrustScore, Valid: true}
 	}
 
-	row := q.QueryRowContext(ctx, `
-		INSERT INTO artifacts (mission_id, team_id, agent_id, trace_id, artifact_type,
-		                       title, content_type, content, file_path, file_size_bytes,
-		                       metadata, trust_score, status)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-		RETURNING id, created_at
-	`, missionID, teamID, a.AgentID, traceID, a.ArtifactType,
-		a.Title, a.ContentType, content, filePath, fileSize,
-		a.Metadata, trustScore, a.Status)
+	var row *sql.Row
+	if a.TenantID != "" && a.TenantID != "default" {
+		row = q.QueryRowContext(ctx, `
+			INSERT INTO artifacts (tenant_id, mission_id, team_id, agent_id, trace_id, artifact_type,
+			                       title, content_type, content, file_path, file_size_bytes,
+			                       metadata, trust_score, status)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+			RETURNING id, created_at
+		`, a.TenantID, missionID, teamID, a.AgentID, traceID, a.ArtifactType,
+			a.Title, a.ContentType, content, filePath, fileSize,
+			a.Metadata, trustScore, a.Status)
+	} else {
+		row = q.QueryRowContext(ctx, `
+			INSERT INTO artifacts (mission_id, team_id, agent_id, trace_id, artifact_type,
+			                       title, content_type, content, file_path, file_size_bytes,
+			                       metadata, trust_score, status)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+			RETURNING id, created_at
+		`, missionID, teamID, a.AgentID, traceID, a.ArtifactType,
+			a.Title, a.ContentType, content, filePath, fileSize,
+			a.Metadata, trustScore, a.Status)
+	}
 
 	if err := row.Scan(&a.ID, &a.CreatedAt); err != nil {
 		return nil, fmt.Errorf("store artifact: %w", err)
@@ -119,100 +143,25 @@ func storeArtifact(ctx context.Context, q storeQueryer, a Artifact) (*Artifact, 
 	return &a, nil
 }
 
-// ListByMission returns artifacts for a specific mission.
-func (s *Service) ListByMission(ctx context.Context, missionID uuid.UUID, limit int) ([]Artifact, error) {
-	if limit <= 0 {
-		limit = 50
-	}
-	rows, err := s.DB.QueryContext(ctx, `
-		SELECT id, mission_id, team_id, agent_id, trace_id, artifact_type,
-		       title, content_type, content, file_path, file_size_bytes,
-		       metadata, trust_score, status, created_at
-		FROM artifacts
-		WHERE mission_id = $1
-		ORDER BY created_at DESC
-		LIMIT $2
-	`, missionID, limit)
-	if err != nil {
-		return nil, fmt.Errorf("list by mission: %w", err)
-	}
-	defer rows.Close()
-	return scanArtifacts(rows)
-}
-
-// ListByTeam returns artifacts for a specific team.
-func (s *Service) ListByTeam(ctx context.Context, teamID uuid.UUID, limit int) ([]Artifact, error) {
-	if limit <= 0 {
-		limit = 50
-	}
-	rows, err := s.DB.QueryContext(ctx, `
-		SELECT id, mission_id, team_id, agent_id, trace_id, artifact_type,
-		       title, content_type, content, file_path, file_size_bytes,
-		       metadata, trust_score, status, created_at
-		FROM artifacts
-		WHERE team_id = $1
-		ORDER BY created_at DESC
-		LIMIT $2
-	`, teamID, limit)
-	if err != nil {
-		return nil, fmt.Errorf("list by team: %w", err)
-	}
-	defer rows.Close()
-	return scanArtifacts(rows)
-}
-
-// ListByAgent returns artifacts for a specific agent.
-func (s *Service) ListByAgent(ctx context.Context, agentID string, limit int) ([]Artifact, error) {
-	if limit <= 0 {
-		limit = 50
-	}
-	rows, err := s.DB.QueryContext(ctx, `
-		SELECT id, mission_id, team_id, agent_id, trace_id, artifact_type,
-		       title, content_type, content, file_path, file_size_bytes,
-		       metadata, trust_score, status, created_at
-		FROM artifacts
-		WHERE agent_id = $1
-		ORDER BY created_at DESC
-		LIMIT $2
-	`, agentID, limit)
-	if err != nil {
-		return nil, fmt.Errorf("list by agent: %w", err)
-	}
-	defer rows.Close()
-	return scanArtifacts(rows)
-}
-
-// ListRecent returns the most recent artifacts across all missions.
-func (s *Service) ListRecent(ctx context.Context, limit int) ([]Artifact, error) {
-	if limit <= 0 {
-		limit = 50
-	}
-	rows, err := s.DB.QueryContext(ctx, `
-		SELECT id, mission_id, team_id, agent_id, trace_id, artifact_type,
-		       title, content_type, content, file_path, file_size_bytes,
-		       metadata, trust_score, status, created_at
-		FROM artifacts
-		ORDER BY created_at DESC
-		LIMIT $1
-	`, limit)
-	if err != nil {
-		return nil, fmt.Errorf("list recent: %w", err)
-	}
-	defer rows.Close()
-	return scanArtifacts(rows)
-}
-
-// Get retrieves a single artifact by ID.
+// Get retrieves a single artifact by ID within caller tenant.
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Artifact, error) {
-	row := s.DB.QueryRowContext(ctx, `
-		SELECT id, mission_id, team_id, agent_id, trace_id, artifact_type,
-		       title, content_type, content, file_path, file_size_bytes,
-		       metadata, trust_score, status, created_at
-		FROM artifacts
-		WHERE id = $1
-	`, id)
-
-	a, err := scanArtifactRow(row)
+	var a *Artifact
+	err := s.withTenantQueryer(ctx, "", func(q artifactQueryer, tenantID string) error {
+		row := q.QueryRowContext(ctx, `
+			SELECT id, mission_id, team_id, agent_id, trace_id, artifact_type,
+			       title, content_type, content, file_path, file_size_bytes,
+			       metadata, trust_score, status, created_at
+			FROM artifacts
+			WHERE id = $1
+		`, id)
+		scanned, scanErr := scanArtifactRow(row)
+		if scanErr != nil {
+			return scanErr
+		}
+		scanned.TenantID = tenantID
+		a = scanned
+		return nil
+	})
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, fmt.Errorf("artifact %s not found", id)
@@ -222,14 +171,21 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Artifact, error) {
 	return a, nil
 }
 
-// UpdateStatus changes the governance status of an artifact.
+// UpdateStatus changes the governance status of an artifact within caller tenant.
 func (s *Service) UpdateStatus(ctx context.Context, id uuid.UUID, status string) error {
-	result, err := s.DB.ExecContext(ctx, `UPDATE artifacts SET status = $1 WHERE id = $2`, status, id)
+	var affected int64
+	err := s.withTenantQueryer(ctx, "", func(q artifactQueryer, _ string) error {
+		result, execErr := q.ExecContext(ctx, `UPDATE artifacts SET status = $1 WHERE id = $2`, status, id)
+		if execErr != nil {
+			return execErr
+		}
+		affected, _ = result.RowsAffected()
+		return nil
+	})
 	if err != nil {
 		return fmt.Errorf("update status: %w", err)
 	}
-	rows, _ := result.RowsAffected()
-	if rows == 0 {
+	if affected == 0 {
 		return fmt.Errorf("artifact %s not found", id)
 	}
 	return nil

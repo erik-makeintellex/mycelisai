@@ -40,11 +40,13 @@ func (s *Service) StoreVector(ctx context.Context, content string, embedding []f
 	metaJSON, _ := json.Marshal(metadata)
 	vecStr := formatVector(embedding)
 
-	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO context_vectors (content, embedding, metadata)
-		VALUES ($1, $2::vector, $3)
-	`, content, vecStr, metaJSON)
-
+	err := s.withTenantVectorQueryer(ctx, metadataTenantID(metadata), func(q vectorQueryer) error {
+		_, execErr := q.ExecContext(ctx, `
+			INSERT INTO context_vectors (content, embedding, metadata)
+			VALUES ($1, $2::vector, $3)
+		`, content, vecStr, metaJSON)
+		return execErr
+	})
 	if err != nil {
 		return fmt.Errorf("store vector failed: %w", err)
 	}
@@ -175,23 +177,28 @@ func (s *Service) SemanticSearchWithOptions(ctx context.Context, queryVec []floa
 		LIMIT $` + fmt.Sprintf("%d", nextArg)
 	args = append(args, limit)
 
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	var results []VectorResult
+	err := s.withTenantVectorQueryer(ctx, tenantID, func(q vectorQueryer) error {
+		rows, qErr := q.QueryContext(ctx, query, args...)
+		if qErr != nil {
+			return qErr
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var r VectorResult
+			var metaJSON []byte
+			if err := rows.Scan(&r.ID, &r.Content, &metaJSON, &r.Score, &r.CreatedAt); err != nil {
+				return err
+			}
+			if len(metaJSON) > 0 {
+				_ = json.Unmarshal(metaJSON, &r.Metadata)
+			}
+			results = append(results, r)
+		}
+		return nil
+	})
 	if err != nil {
 		return nil, fmt.Errorf("semantic search failed: %w", err)
-	}
-	defer rows.Close()
-
-	var results []VectorResult
-	for rows.Next() {
-		var r VectorResult
-		var metaJSON []byte
-		if err := rows.Scan(&r.ID, &r.Content, &metaJSON, &r.Score, &r.CreatedAt); err != nil {
-			return nil, err
-		}
-		if len(metaJSON) > 0 {
-			_ = json.Unmarshal(metaJSON, &r.Metadata)
-		}
-		results = append(results, r)
 	}
 	return results, nil
 }

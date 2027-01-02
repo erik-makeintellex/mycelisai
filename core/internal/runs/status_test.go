@@ -101,9 +101,14 @@ func TestCreateRun_PropagatesContextTenantID(t *testing.T) {
 	m := NewManager(db)
 
 	ctx := WithTenantID(context.Background(), "org-acme")
+	mock.ExpectBegin()
+	mock.ExpectExec("SELECT set_config\\('app\\.current_tenant', \\$1, true\\)").
+		WithArgs("org-acme").
+		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec("INSERT INTO mission_runs").
 		WithArgs(sqlmock.AnyArg(), "mission-tenant", "org-acme", StatusRunning, 0, sqlmock.AnyArg()).
 		WillReturnResult(sqlmock.NewResult(1, 1))
+	mock.ExpectCommit()
 
 	if _, err := m.CreateRun(ctx, "mission-tenant"); err != nil {
 		t.Fatalf("CreateRun with tenant context failed: %v", err)

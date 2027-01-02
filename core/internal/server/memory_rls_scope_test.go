@@ -60,9 +60,14 @@ func TestHandleMemorySearch_PropagatesTenantAndViewerRestriction(t *testing.T) {
 	rows := sqlmock.NewRows([]string{"id", "content", "metadata", "score", "created_at"}).
 		AddRow("vec-1", "Shared project knowledge", `{"tenant_id":"tenant-alpha","project_id":"proj-1","knowledge_class":"company_knowledge"}`, 0.91, now)
 
+	mock.ExpectBegin()
+	mock.ExpectExec("SELECT set_config\\('app\\.current_tenant', \\$1, true\\)").
+		WithArgs("tenant-alpha").
+		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery("SELECT id, content, metadata.*sensitivity_class").
 		WithArgs(sqlmock.AnyArg(), "tenant-alpha", "proj-1", 5).
 		WillReturnRows(rows)
+	mock.ExpectCommit()
 
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/memory/search?q=plan&project_id=proj-1", nil)
 	ctx := context.WithValue(req.Context(), ctxKeyIdentity, &RequestIdentity{

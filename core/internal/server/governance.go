@@ -41,6 +41,9 @@ func (s *AdminServer) handleGetPolicy(w http.ResponseWriter, r *http.Request) {
 // It persists the new config to disk at the default policy path.
 // PUT /api/v1/governance/policy
 func (s *AdminServer) handleUpdatePolicy(w http.ResponseWriter, r *http.Request) {
+	if !requireAdminIfAuthenticated(w, r, "") {
+		return
+	}
 	if s.Guard == nil {
 		w.Header().Set("Content-Type", "application/json")
 		http.Error(w, `{"error":"Governance engine not initialized"}`, http.StatusServiceUnavailable)
@@ -119,6 +122,9 @@ func (s *AdminServer) handleGetPendingApprovals(w http.ResponseWriter, r *http.R
 // handleResolveApproval resolves a pending approval request by approving or rejecting it.
 // POST /api/v1/governance/resolve/{id}
 func (s *AdminServer) handleResolveApproval(w http.ResponseWriter, r *http.Request) {
+	if !requireAdminIfAuthenticated(w, r, "") {
+		return
+	}
 	if s.Guard == nil {
 		w.Header().Set("Content-Type", "application/json")
 		http.Error(w, `{"error":"Governance engine not initialized"}`, http.StatusServiceUnavailable)

@@ -241,6 +241,9 @@ func (s *AdminServer) handleGetRunStages(w http.ResponseWriter, r *http.Request)
 		respondAPIError(w, "event store not initialized", http.StatusServiceUnavailable)
 		return
 	}
+	if _, ok := s.verifyRunTenantAccess(w, r, runID); !ok {
+		return
+	}
 	events, err := s.Events.GetRunTimeline(r.Context(), runID)
 	if err != nil {
 		LogOperationalError("runs_timeline", "Failed to load run lifecycle stages.", err.Error(), "Check mission_events persistence and retry GET /api/v1/runs/{id}/stages.", WithOperationalRunID(runID))
