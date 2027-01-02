@@ -2,9 +2,26 @@ package server
 
 import (
 	"net/http"
+	"strings"
 
+	"github.com/mycelis/core/internal/runs"
 	"github.com/mycelis/core/pkg/protocol"
 )
+
+// verifyRunTenantAccess enforces caller-tenant ownership when an authenticated
+// identity is present in request context (SEC-02).
+func (s *AdminServer) verifyRunTenantAccess(w http.ResponseWriter, r *http.Request, runID string) (*runs.MissionRun, bool) {
+	identity := IdentityFromContext(r.Context())
+	if identity == nil || s.Runs == nil {
+		return nil, true
+	}
+	run, err := s.Runs.GetRun(r.Context(), runID)
+	if err != nil || strings.TrimSpace(run.TenantID) != identity.EffectiveTenantID() {
+		respondAPIError(w, "Run not found", http.StatusNotFound)
+		return nil, false
+	}
+	return run, true
+}
 
 // RegisterRunRoutes registers run list, event timeline, stage projection, and chain endpoints.
 func (s *AdminServer) RegisterRunRoutes(mux *http.ServeMux) {
@@ -29,6 +46,9 @@ func (s *AdminServer) handleGetRunEvents(w http.ResponseWriter, r *http.Request)
 		respondError(w, "event store not initialized", http.StatusServiceUnavailable)
 		return
 	}
+	if _, ok := s.verifyRunTenantAccess(w, r, runID); !ok {
+		return
+	}
 
 	timeline, err := s.Events.GetRunTimeline(r.Context(), runID)
 	if err != nil {
@@ -38,7 +58,7 @@ func (s *AdminServer) handleGetRunEvents(w http.ResponseWriter, r *http.Request)
 	respondJSON(w, timeline)
 }
 
-// handleListRuns returns recent runs across all missions for the default tenant, newest first.
+// handleListRuns returns recent runs across all missions for the caller's tenant, newest first.
 // GET /api/v1/runs
 func (s *AdminServer) handleListRuns(w http.ResponseWriter, r *http.Request) {
 	if s.Runs == nil {
@@ -46,7 +66,16 @@ func (s *AdminServer) handleListRuns(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	recentRuns, err := s.Runs.ListRecentRuns(r.Context(), "default", 20)
+	tenantID := "default"
+	if identity := IdentityFromContext(r.Context()); identity != nil {
+		tenantID = identity.EffectiveTenantID()
+		if reqTenant := strings.TrimSpace(r.URL.Query().Get("tenant_id")); reqTenant != "" && reqTenant != tenantID {
+			respondAPIError(w, "Cross-tenant runs query denied", http.StatusForbidden)
+			return
+		}
+	}
+
+	recentRuns, err := s.Runs.ListRecentRuns(r.Context(), tenantID, 20)
 	if err != nil {
 		respondAPIError(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -68,10 +97,14 @@ func (s *AdminServer) handleGetRunChain(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	// Fetch the run itself to get mission_id
+	// Fetch the run itself to get mission_id and enforce caller tenant ownership
 	run, err := s.Runs.GetRun(r.Context(), runID)
 	if err != nil {
 		respondError(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	if identity := IdentityFromContext(r.Context()); identity != nil && strings.TrimSpace(run.TenantID) != identity.EffectiveTenantID() {
+		respondAPIError(w, "Run not found", http.StatusNotFound)
 		return
 	}
 

@@ -92,10 +92,15 @@ func TestProjectContext_BuildsLabeledSubordinateBlockWithScopedRecall(t *testing
 		"project_id":      projID,
 		"knowledge_class": "company_knowledge",
 	})
+	mock.ExpectBegin()
+	mock.ExpectExec("SELECT set_config\\('app\\.current_tenant', \\$1, true\\)").
+		WithArgs("tenant-a").
+		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery("SELECT id, content, metadata.*project_id").
 		WithArgs(sqlmock.AnyArg(), "tenant-a", projID, 5).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "content", "metadata", "score", "created_at"}).
 			AddRow("vec-p1", "Use Rancher Desktop with 2-image retention.", meta, 0.94, now))
+	mock.ExpectCommit()
 
 	pctx := &resolvedProjectContext{
 		Project: &projects.Project{

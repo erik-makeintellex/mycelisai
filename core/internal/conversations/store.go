@@ -12,8 +12,40 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/mycelis/core/internal/memory"
+	"github.com/mycelis/core/internal/runs"
 	"github.com/mycelis/core/pkg/protocol"
 )
+
+type convQueryer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
+func (s *Store) withTenantQueryer(ctx context.Context, tenantID string, fn func(q convQueryer) error) error {
+	if s.db == nil {
+		return fmt.Errorf("conversations: database not available")
+	}
+	validated, err := memory.ValidateTenantID(tenantID)
+	if err != nil {
+		return err
+	}
+	if validated == "default" {
+		return fn(s.db)
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("conversations: begin tenant tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := memory.ApplySessionTenantTx(ctx, tx, validated); err != nil {
+		return err
+	}
+	if err := fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
 
 // ConversationTurn is the DB row representation returned by query methods.
 type ConversationTurn struct {
@@ -57,7 +89,7 @@ func (s *Store) LogTurn(ctx context.Context, turn protocol.ConversationTurnData)
 	now := time.Now()
 
 	if turn.TenantID == "" {
-		turn.TenantID = "default"
+		turn.TenantID = runs.TenantIDFromContext(ctx)
 	}
 	if turn.SessionID == "" {
 		turn.SessionID = uuid.New().String()
@@ -72,16 +104,19 @@ func (s *Store) LogTurn(ctx context.Context, turn protocol.ConversationTurnData)
 		}
 	}
 
-	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO conversation_turns
-			(id, run_id, session_id, tenant_id, agent_id, team_id, turn_index, role, content,
-			 provider_id, model_used, tool_name, tool_args, parent_turn_id, consultation_of, created_at)
-		VALUES ($1::uuid, NULLIF($2,'')::uuid, $3::uuid, $4, $5, NULLIF($6,''), $7, $8, $9,
-		        NULLIF($10,''), NULLIF($11,''), NULLIF($12,''), $13, NULLIF($14,'')::uuid, NULLIF($15,''), $16)
-	`, id, turn.RunID, turn.SessionID, turn.TenantID, turn.AgentID, turn.TeamID,
-		turn.TurnIndex, turn.Role, turn.Content,
-		turn.ProviderID, turn.ModelUsed, turn.ToolName, toolArgsJSON,
-		turn.ParentTurnID, turn.ConsultationOf, now)
+	err := s.withTenantQueryer(ctx, turn.TenantID, func(q convQueryer) error {
+		_, execErr := q.ExecContext(ctx, `
+			INSERT INTO conversation_turns
+				(id, run_id, session_id, tenant_id, agent_id, team_id, turn_index, role, content,
+				 provider_id, model_used, tool_name, tool_args, parent_turn_id, consultation_of, created_at)
+			VALUES ($1::uuid, NULLIF($2,'')::uuid, $3::uuid, $4, $5, NULLIF($6,''), $7, $8, $9,
+			        NULLIF($10,''), NULLIF($11,''), NULLIF($12,''), $13, NULLIF($14,'')::uuid, NULLIF($15,''), $16)
+		`, id, turn.RunID, turn.SessionID, turn.TenantID, turn.AgentID, turn.TeamID,
+			turn.TurnIndex, turn.Role, turn.Content,
+			turn.ProviderID, turn.ModelUsed, turn.ToolName, toolArgsJSON,
+			turn.ParentTurnID, turn.ConsultationOf, now)
+		return execErr
+	})
 	if err != nil {
 		return "", fmt.Errorf("conversations: persist failed: %w", err)
 	}
@@ -96,39 +131,46 @@ func (s *Store) GetRunConversation(ctx context.Context, runID string, agentFilte
 		return nil, fmt.Errorf("conversations: database not available")
 	}
 
-	var rows *sql.Rows
-	var err error
-	if agentFilter != "" {
-		rows, err = s.db.QueryContext(ctx, `
-			SELECT id, COALESCE(run_id::text, ''), session_id, tenant_id, agent_id,
-			       COALESCE(team_id, ''), turn_index, role, content,
-			       COALESCE(provider_id, ''), COALESCE(model_used, ''),
-			       COALESCE(tool_name, ''), COALESCE(tool_args::text, ''),
-			       COALESCE(parent_turn_id::text, ''), COALESCE(consultation_of, ''),
-			       created_at
-			FROM conversation_turns
-			WHERE run_id = $1 AND agent_id = $2
-			ORDER BY created_at ASC, turn_index ASC
-		`, runID, agentFilter)
-	} else {
-		rows, err = s.db.QueryContext(ctx, `
-			SELECT id, COALESCE(run_id::text, ''), session_id, tenant_id, agent_id,
-			       COALESCE(team_id, ''), turn_index, role, content,
-			       COALESCE(provider_id, ''), COALESCE(model_used, ''),
-			       COALESCE(tool_name, ''), COALESCE(tool_args::text, ''),
-			       COALESCE(parent_turn_id::text, ''), COALESCE(consultation_of, ''),
-			       created_at
-			FROM conversation_turns
-			WHERE run_id = $1
-			ORDER BY created_at ASC, turn_index ASC
-		`, runID)
-	}
+	var turns []ConversationTurn
+	err := s.withTenantQueryer(ctx, runs.TenantIDFromContext(ctx), func(q convQueryer) error {
+		var rows *sql.Rows
+		var qErr error
+		if agentFilter != "" {
+			rows, qErr = q.QueryContext(ctx, `
+				SELECT id, COALESCE(run_id::text, ''), session_id, tenant_id, agent_id,
+				       COALESCE(team_id, ''), turn_index, role, content,
+				       COALESCE(provider_id, ''), COALESCE(model_used, ''),
+				       COALESCE(tool_name, ''), COALESCE(tool_args::text, ''),
+				       COALESCE(parent_turn_id::text, ''), COALESCE(consultation_of, ''),
+				       created_at
+				FROM conversation_turns
+				WHERE run_id = $1 AND agent_id = $2
+				ORDER BY created_at ASC, turn_index ASC
+			`, runID, agentFilter)
+		} else {
+			rows, qErr = q.QueryContext(ctx, `
+				SELECT id, COALESCE(run_id::text, ''), session_id, tenant_id, agent_id,
+				       COALESCE(team_id, ''), turn_index, role, content,
+				       COALESCE(provider_id, ''), COALESCE(model_used, ''),
+				       COALESCE(tool_name, ''), COALESCE(tool_args::text, ''),
+				       COALESCE(parent_turn_id::text, ''), COALESCE(consultation_of, ''),
+				       created_at
+				FROM conversation_turns
+				WHERE run_id = $1
+				ORDER BY created_at ASC, turn_index ASC
+			`, runID)
+		}
+		if qErr != nil {
+			return qErr
+		}
+		defer rows.Close()
+		turns, qErr = scanTurns(rows)
+		return qErr
+	})
 	if err != nil {
 		return nil, fmt.Errorf("conversations: query failed: %w", err)
 	}
-	defer rows.Close()
-
-	return scanTurns(rows)
+	return turns, nil
 }
 
 // GetSessionTurns returns all turns for a specific session.
@@ -137,23 +179,30 @@ func (s *Store) GetSessionTurns(ctx context.Context, sessionID string) ([]Conver
 		return nil, fmt.Errorf("conversations: database not available")
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, COALESCE(run_id::text, ''), session_id, tenant_id, agent_id,
-		       COALESCE(team_id, ''), turn_index, role, content,
-		       COALESCE(provider_id, ''), COALESCE(model_used, ''),
-		       COALESCE(tool_name, ''), COALESCE(tool_args::text, ''),
-		       COALESCE(parent_turn_id::text, ''), COALESCE(consultation_of, ''),
-		       created_at
-		FROM conversation_turns
-		WHERE session_id = $1
-		ORDER BY turn_index ASC
-	`, sessionID)
+	var turns []ConversationTurn
+	err := s.withTenantQueryer(ctx, runs.TenantIDFromContext(ctx), func(q convQueryer) error {
+		rows, qErr := q.QueryContext(ctx, `
+			SELECT id, COALESCE(run_id::text, ''), session_id, tenant_id, agent_id,
+			       COALESCE(team_id, ''), turn_index, role, content,
+			       COALESCE(provider_id, ''), COALESCE(model_used, ''),
+			       COALESCE(tool_name, ''), COALESCE(tool_args::text, ''),
+			       COALESCE(parent_turn_id::text, ''), COALESCE(consultation_of, ''),
+			       created_at
+			FROM conversation_turns
+			WHERE session_id = $1
+			ORDER BY turn_index ASC
+		`, sessionID)
+		if qErr != nil {
+			return qErr
+		}
+		defer rows.Close()
+		turns, qErr = scanTurns(rows)
+		return qErr
+	})
 	if err != nil {
 		return nil, fmt.Errorf("conversations: query failed: %w", err)
 	}
-	defer rows.Close()
-
-	return scanTurns(rows)
+	return turns, nil
 }
 
 // scanTurns scans rows into ConversationTurn slices.

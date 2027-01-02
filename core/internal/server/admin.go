@@ -156,6 +156,9 @@ func (s *AdminServer) handleApprovalAction(w http.ResponseWriter, r *http.Reques
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	if !requireAdminIfAuthenticated(w, r, "") {
+		return
+	}
 
 	// Extract ID from path
 	// /admin/approvals/req-123

@@ -49,7 +49,8 @@ func (s *AdminServer) HandleChatStream(w http.ResponseWriter, r *http.Request) {
 	}
 
 	callerRole := "operator"
-	if identity := IdentityFromContext(r.Context()); identity != nil && strings.TrimSpace(identity.Role) != "" {
+	identity := IdentityFromContext(r.Context())
+	if identity != nil && strings.TrimSpace(identity.Role) != "" {
 		callerRole = identity.Role
 	}
 
@@ -72,6 +73,9 @@ func (s *AdminServer) HandleChatStream(w http.ResponseWriter, r *http.Request) {
 		messages = append([]cognitive.ChatMessage{{Role: "system", Content: projectCtx.ContextBlock}}, messages...)
 	}
 
+	// SEC-05: Only admin/owner principals may authorize external escalation,
+	// and never when scoped project context is attached.
+	allowExternal := reqBody.AuthorizedExt && identity != nil && HasMinimumRole(identity, "admin") && projectCtx == nil
 	inferReq := cognitive.InferRequest{
 		Profile:        profile,
 		Provider:       strings.TrimSpace(reqBody.Provider),
@@ -84,7 +88,7 @@ func (s *AdminServer) HandleChatStream(w http.ResponseWriter, r *http.Request) {
 			ContainsConversationHist: len(messages) > 0,
 			ContainsRecalledMemory:   recalledCount > 0,
 			ContainsPrivateContext:   true,
-			AuthorizedExternal:       reqBody.AuthorizedExt,
+			AuthorizedExternal:       allowExternal,
 			CallerRole:               callerRole,
 			SourceLabel:              "api_chat_stream",
 		},

@@ -59,10 +59,13 @@ func (m *Manager) CreateRun(ctx context.Context, missionID string) (string, erro
 
 	id := uuid.New().String()
 	tenantID := TenantIDFromContext(ctx)
-	_, err := m.db.ExecContext(ctx, `
-		INSERT INTO mission_runs (id, mission_id, tenant_id, status, run_depth, started_at)
-		VALUES ($1, $2, $3, $4, $5, $6)
-	`, id, missionID, tenantID, StatusRunning, 0, time.Now())
+	err := withTenantQueryer(ctx, m.db, tenantID, func(q dbQueryer) error {
+		_, execErr := q.ExecContext(ctx, `
+			INSERT INTO mission_runs (id, mission_id, tenant_id, status, run_depth, started_at)
+			VALUES ($1, $2, $3, $4, $5, $6)
+		`, id, missionID, tenantID, StatusRunning, 0, time.Now())
+		return execErr
+	})
 	if err != nil {
 		return "", fmt.Errorf("runs: insert failed: %w", err)
 	}
@@ -80,10 +83,13 @@ func (m *Manager) CreateChildRun(ctx context.Context, missionID, parentRunID str
 
 	id := uuid.New().String()
 	tenantID := TenantIDFromContext(ctx)
-	_, err := m.db.ExecContext(ctx, `
-		INSERT INTO mission_runs (id, mission_id, tenant_id, status, run_depth, parent_run_id, started_at)
-		VALUES ($1, $2, $3, $4, $5, NULLIF($6,'')::uuid, $7)
-	`, id, missionID, tenantID, StatusRunning, depth, parentRunID, time.Now())
+	err := withTenantQueryer(ctx, m.db, tenantID, func(q dbQueryer) error {
+		_, execErr := q.ExecContext(ctx, `
+			INSERT INTO mission_runs (id, mission_id, tenant_id, status, run_depth, parent_run_id, started_at)
+			VALUES ($1, $2, $3, $4, $5, NULLIF($6,'')::uuid, $7)
+		`, id, missionID, tenantID, StatusRunning, depth, parentRunID, time.Now())
+		return execErr
+	})
 	if err != nil {
 		return "", fmt.Errorf("runs: insert child failed: %w", err)
 	}
@@ -103,25 +109,26 @@ func (m *Manager) UpdateRunStatus(ctx context.Context, runID string, status stri
 		return fmt.Errorf("runs: invalid status %q", status)
 	}
 
-	var (
-		res sql.Result
-		err error
-	)
-	if IsTerminalRunStatus(status) {
-		res, err = m.db.ExecContext(ctx, `
-			UPDATE mission_runs
-			SET status = $1, completed_at = NOW()
-			WHERE id = $2
-			  AND status NOT IN ('completed', 'failed', 'canceled', 'rejected')
-		`, status, runID)
-	} else {
-		res, err = m.db.ExecContext(ctx, `
-			UPDATE mission_runs
-			SET status = $1
-			WHERE id = $2
-			  AND status NOT IN ('completed', 'failed', 'canceled', 'rejected')
-		`, status, runID)
-	}
+	var res sql.Result
+	err := withTenantQueryer(ctx, m.db, TenantIDFromContext(ctx), func(q dbQueryer) error {
+		var execErr error
+		if IsTerminalRunStatus(status) {
+			res, execErr = q.ExecContext(ctx, `
+				UPDATE mission_runs
+				SET status = $1, completed_at = NOW()
+				WHERE id = $2
+				  AND status NOT IN ('completed', 'failed', 'canceled', 'rejected')
+			`, status, runID)
+		} else {
+			res, execErr = q.ExecContext(ctx, `
+				UPDATE mission_runs
+				SET status = $1
+				WHERE id = $2
+				  AND status NOT IN ('completed', 'failed', 'canceled', 'rejected')
+			`, status, runID)
+		}
+		return execErr
+	})
 	if err != nil {
 		return fmt.Errorf("runs: update status failed: %w", err)
 	}
@@ -147,14 +154,16 @@ func (m *Manager) GetRun(ctx context.Context, runID string) (*MissionRun, error)
 	var parentRunID sql.NullString
 	var completedAt sql.NullTime
 
-	err := m.db.QueryRowContext(ctx, `
-		SELECT id, mission_id, tenant_id, status, run_depth,
-		       COALESCE(parent_run_id::text, ''), started_at, completed_at
-		FROM mission_runs WHERE id = $1
-	`, runID).Scan(
-		&run.ID, &run.MissionID, &run.TenantID, &run.Status, &run.RunDepth,
-		&parentRunID, &run.StartedAt, &completedAt,
-	)
+	err := withTenantQueryer(ctx, m.db, TenantIDFromContext(ctx), func(q dbQueryer) error {
+		return q.QueryRowContext(ctx, `
+			SELECT id, mission_id, tenant_id, status, run_depth,
+			       COALESCE(parent_run_id::text, ''), started_at, completed_at
+			FROM mission_runs WHERE id = $1
+		`, runID).Scan(
+			&run.ID, &run.MissionID, &run.TenantID, &run.Status, &run.RunDepth,
+			&parentRunID, &run.StartedAt, &completedAt,
+		)
+	})
 	if err == sql.ErrNoRows {
 		return nil, fmt.Errorf("runs: not found: %s", runID)
 	} else if err != nil {
@@ -235,39 +244,44 @@ func (m *Manager) ListRecentRuns(ctx context.Context, tenantID string, limit int
 		tenantID = "default"
 	}
 
-	rows, err := m.db.QueryContext(ctx, `
-		SELECT id, mission_id, tenant_id, status, run_depth,
-		       COALESCE(parent_run_id::text, ''), started_at, completed_at
-		FROM mission_runs
-		WHERE tenant_id = $1
-		ORDER BY started_at DESC
-		LIMIT $2
-	`, tenantID, limit)
+	var recentRuns []MissionRun
+	err := withTenantQueryer(ctx, m.db, tenantID, func(q dbQueryer) error {
+		rows, qErr := q.QueryContext(ctx, `
+			SELECT id, mission_id, tenant_id, status, run_depth,
+			       COALESCE(parent_run_id::text, ''), started_at, completed_at
+			FROM mission_runs
+			WHERE tenant_id = $1
+			ORDER BY started_at DESC
+			LIMIT $2
+		`, tenantID, limit)
+		if qErr != nil {
+			return qErr
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var run MissionRun
+			var parentRunID sql.NullString
+			var completedAt sql.NullTime
+			if err := rows.Scan(
+				&run.ID, &run.MissionID, &run.TenantID, &run.Status, &run.RunDepth,
+				&parentRunID, &run.StartedAt, &completedAt,
+			); err != nil {
+				log.Printf("[runs] scan error: %v", err)
+				continue
+			}
+			if parentRunID.Valid {
+				run.ParentRunID = parentRunID.String
+			}
+			if completedAt.Valid {
+				t := completedAt.Time
+				run.CompletedAt = &t
+			}
+			recentRuns = append(recentRuns, run)
+		}
+		return nil
+	})
 	if err != nil {
 		return nil, fmt.Errorf("runs: list recent query failed: %w", err)
-	}
-	defer rows.Close()
-
-	var recentRuns []MissionRun
-	for rows.Next() {
-		var run MissionRun
-		var parentRunID sql.NullString
-		var completedAt sql.NullTime
-		if err := rows.Scan(
-			&run.ID, &run.MissionID, &run.TenantID, &run.Status, &run.RunDepth,
-			&parentRunID, &run.StartedAt, &completedAt,
-		); err != nil {
-			log.Printf("[runs] scan error: %v", err)
-			continue
-		}
-		if parentRunID.Valid {
-			run.ParentRunID = parentRunID.String
-		}
-		if completedAt.Valid {
-			t := completedAt.Time
-			run.CompletedAt = &t
-		}
-		recentRuns = append(recentRuns, run)
 	}
 
 	if recentRuns == nil {

@@ -115,34 +115,6 @@ func (s *AdminServer) HandleCognitiveStatus(w http.ResponseWriter, r *http.Reque
 	respondJSON(w, result)
 }
 
-// POST /api/v1/cognitive/infer
-func (s *AdminServer) handleInfer(w http.ResponseWriter, r *http.Request) {
-	if r.Method != "POST" {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	if s.Cognitive == nil {
-		http.Error(w, "Cognitive Matrix Offline", http.StatusServiceUnavailable)
-		return
-	}
-
-	var req cognitive.InferRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Bad JSON", http.StatusBadRequest)
-		return
-	}
-
-	resp, err := s.Cognitive.Infer(req)
-	if err != nil {
-		log.Printf("Inference Failed: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	respondJSON(w, resp)
-}
-
 // GET /api/v1/cognitive/config
 // Returns the current Cognitive Configuration (Profiles + Providers)
 func (s *AdminServer) HandleCognitiveConfig(w http.ResponseWriter, r *http.Request) {
@@ -164,6 +136,9 @@ func (s *AdminServer) HandleCognitiveConfig(w http.ResponseWriter, r *http.Reque
 // Updates which provider each cognitive profile uses.
 // Persists to cognitive.yaml and updates the in-memory config.
 func (s *AdminServer) HandleUpdateProfiles(w http.ResponseWriter, r *http.Request) {
+	if !requireAdminIfAuthenticated(w, r, "") {
+		return
+	}
 	if s.Cognitive == nil || s.Cognitive.Config == nil {
 		http.Error(w, "Cognitive Matrix Offline", http.StatusServiceUnavailable)
 		return
@@ -209,6 +184,9 @@ func (s *AdminServer) HandleUpdateProfiles(w http.ResponseWriter, r *http.Reques
 // Updates a provider's configuration (endpoint, model_id, api_key_env).
 // Reinitializes the adapter if the endpoint or type changes.
 func (s *AdminServer) HandleUpdateProvider(w http.ResponseWriter, r *http.Request) {
+	if !requireAdminIfAuthenticated(w, r, "") {
+		return
+	}
 	if s.Cognitive == nil || s.Cognitive.Config == nil {
 		http.Error(w, "Cognitive Matrix Offline", http.StatusServiceUnavailable)
 		return

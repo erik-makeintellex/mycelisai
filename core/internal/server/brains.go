@@ -28,6 +28,9 @@ func (s *AdminServer) HandleListBrains(w http.ResponseWriter, r *http.Request) {
 
 // PUT /api/v1/brains/{id}/toggle — enable or disable a provider.
 func (s *AdminServer) HandleToggleBrain(w http.ResponseWriter, r *http.Request) {
+	if !requireAdminIfAuthenticated(w, r, "") {
+		return
+	}
 	id := r.PathValue("id")
 	if id == "" {
 		respondError(w, "Missing provider ID", http.StatusBadRequest)
@@ -65,6 +68,9 @@ func (s *AdminServer) HandleToggleBrain(w http.ResponseWriter, r *http.Request) 
 
 // PUT /api/v1/brains/{id}/policy — update usage policy for a provider.
 func (s *AdminServer) HandleUpdateBrainPolicy(w http.ResponseWriter, r *http.Request) {
+	if !requireAdminIfAuthenticated(w, r, "") {
+		return
+	}
 	id := r.PathValue("id")
 	if id == "" {
 		respondError(w, "Missing provider ID", http.StatusBadRequest)
@@ -126,6 +132,9 @@ func (s *AdminServer) HandleUpdateBrainPolicy(w http.ResponseWriter, r *http.Req
 
 // POST /api/v1/brains — add a new provider and hot-inject it into the running router.
 func (s *AdminServer) HandleAddBrain(w http.ResponseWriter, r *http.Request) {
+	if !requireAdminIfAuthenticated(w, r, "") {
+		return
+	}
 	if s.Cognitive == nil || s.Cognitive.Config == nil {
 		respondError(w, "Cognitive system offline", http.StatusServiceUnavailable)
 		return
@@ -163,6 +172,9 @@ func (s *AdminServer) HandleAddBrain(w http.ResponseWriter, r *http.Request) {
 
 // PUT /api/v1/brains/{id} — update a provider's full configuration and hot-reload it.
 func (s *AdminServer) HandleUpdateBrain(w http.ResponseWriter, r *http.Request) {
+	if !requireAdminIfAuthenticated(w, r, "") {
+		return
+	}
 	id := r.PathValue("id")
 	if id == "" {
 		respondError(w, "Missing provider ID", http.StatusBadRequest)
@@ -196,6 +208,9 @@ func (s *AdminServer) HandleUpdateBrain(w http.ResponseWriter, r *http.Request) 
 
 // DELETE /api/v1/brains/{id} — remove a provider and its adapter.
 func (s *AdminServer) HandleDeleteBrain(w http.ResponseWriter, r *http.Request) {
+	if !requireAdminIfAuthenticated(w, r, "") {
+		return
+	}
 	id := r.PathValue("id")
 	if id == "" {
 		respondError(w, "Missing provider ID", http.StatusBadRequest)
