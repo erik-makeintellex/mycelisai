@@ -7,11 +7,11 @@
 
 ## Overview
 
-In **default Operator Mode** (`mycelis-advanced-mode` off), `/resources` renders the focused **`Deliverables`** experience (**Durable Files & Deliverables**, `DurableFilesOperatorView`) without advanced infrastructure tabs:
+In **default Operator Mode** (`mycelis-advanced-mode` off), **`Library`** (`/resources`) renders the focused **`Deliverables`** experience (**Files & Outputs**, `DurableFilesOperatorView`) without advanced infrastructure tabs:
 - Inspect retained workspace deliverables across all 12 multi-file bundle kinds (`marketing_launch_bundle`, `interactive_game_bundle`, `customer_onboarding_bundle`, `kpi_dashboard_bundle`, `product_wireframe_bundle`, `codex_task_bundle`, `dev_project_bundle`, `multi_app_bundle`, `team_execution_bundle`, `chained_pipeline_bundle`, `mission_blueprint_bundle`, `mcp_addition_bundle`) with package folder badges, `Preview`, `Open`, `Download`, **`Ask Soma to Refine`**, **`+ Queue Follow-Up`**, and **`Export Bundle`** actions, plus the **Review Team Audit Certificate** (`VERIFIED BY IDEAL REVIEWER & DELIVERY REVIEW TEAM`).
 - For playable HTML deliverables (`.html` / `text/html`, such as the Sliding-Tile Puzzle Game, Executive KPI Dashboard, or interacting multi-app frontends), click **`Play / Live Preview`** to mount an interactive sandboxed `<iframe sandbox="allow-scripts">` directly inside `/resources`.
 
-Turning on **Advanced Mode** (or expanding `Builder & Admin`) keeps `Deliverables` as the first tab and unlocks the remaining operator support tabs alongside it:
+Turning on **Advanced Mode** (or clicking **`Connected Tools & AI Engines`**) keeps `Deliverables` as the first tab and unlocks the remaining operator support tabs alongside it:
 
 | Tab | Purpose |
 |-----|---------|

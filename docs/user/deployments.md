@@ -21,7 +21,7 @@
 
 `/deployments` lists every standing team, mission team, group, and planned department in one place, and serves as both the live status view and the actionable team & delivery hub. Click **`+ Start a New Team in Soma`** (`deployments-start-new-team`) in the header to launch a new team directly in Soma with a prefilled goal prompt, or pick a filter chip to narrow by kind or state, then select a row to open its detail pane, inspect outputs inline, add MCP capabilities, or dispatch follow-on work through Soma.
 
-`/teams` redirects here. In the left navigation rail, clicking **`Teams`** in the primary operator section opens `/deployments`, and **`Deployments`** also appears under the collapsible **`Builder & Admin`** rail. Every user can view `/deployments`, not just Advanced mode.
+`/teams` redirects here. In the left navigation rail, both **`Teams`** and **`Deployments`** under the collapsible **`Manage`** section open `/deployments`. Every authenticated user can view `/deployments`, not just Advanced mode.
 
 ## The Four Kinds
 

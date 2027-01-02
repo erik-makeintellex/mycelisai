@@ -251,3 +251,12 @@ Startup resolves config, policy, bootstrap bundles, DB, NATS, providers, MCP pos
 ### Graceful Shutdown
 
 Shutdown should stop HTTP, streams, NATS consumers, background workers, and local service resources cleanly. Use `uv run inv lifecycle.down` or the matching runtime task for operator control.
+
+## XII. V8.2 / V8.3 Kernel & Multi-Tenant Extensions (`v1.3.0`)
+
+- **Durable Execution & Deterministic Replay (Wave 1):** `core/internal/runtime/` (`JournalStore`, `Hydrator`, `ExecutionSession`, Migration `042` `run_steps`/`run_checkpoints`) and zero-leak `core/internal/replay/` (`ReplayCognitiveEngine`, `ReplayToolDispatcher`, `FaultInjector`, `Simulator`).
+- **Ephemeral Sandboxes & Economic Guards (Wave 2):** `core/internal/sandbox/` (`WorktreeProvider` Tier 1, `ContainerProvider` Tier 2 with `LOCAL`/`LEAVES_ORG` egress rules, Artifact Promotion) and hierarchical `triggers.BudgetManager` + Guard 5 (Migration `045` `run_budget_ledgers`).
+- **Streaming Router & Parallel Read-Only Tools (Wave 3):** `cognitive.StreamingLLMProvider`, `POST /api/v1/chat/stream` (`chat_stream.go`), fail-closed `disclosure_guard.go` + server-derived `cognitive_infer.go`, and bounded concurrent read-only tool fan-out (`swarm/parallel_tools.go`).
+- **Durable Projects, Shared Channels & Emergent Formation (P1–P4):** `core/internal/projects/` (`Store`, `threads.go`, `subscriptions.go`), `server/project_context.go`, `server/project_subscriptions.go`, and `server/cognitive_emergent_project.go` (Migrations `046`, `048`, `049`).
+- **Dual-Protocol Edge & Distributed Execution (Wave 4 & Slice D6):** `core/internal/a2a/` + `server/a2a_gateway.go`/`a2a_streaming.go`, `core/internal/telemetry/` (default-redacted OTel GenAI spans), `core/internal/distributed/` + `server/distributed_nodes.go`, `core/internal/learning/` + `memory/epistemic.go` (Slice D5), and optional `core/internal/aetherrf/`.
+- **Forced Multi-Tenant PostgreSQL RLS (`044`–`050`):** `ENABLE` + `FORCE ROW LEVEL SECURITY` (`mycelis_tenant_isolation`) across operational, memory, budget, project, Managed Exchange (`047`), subscription (`049`), and artifact (`050`) tables via transaction-local `ApplySessionTenantTx`. See [API V8.2 / V8.3 Extensions](../API_V8_3_REFERENCE.md).

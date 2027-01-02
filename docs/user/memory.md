@@ -7,7 +7,7 @@
 
 ## Overview
 
-The **Memory** page (`/memory`, available under `Builder & Admin` / Advanced mode) uses a **3-column workspace** (`Recent Work` | `Search Memory` | `Memory Details`) paired with a collapsible **`Signal Stream`** drawer (HOT tier) in Advanced mode:
+The **Memory** page (`/memory`, available under `Manage` / Advanced mode) uses a **3-column workspace** (`Recent Work` | `Search Memory` | `Memory Details`) paired with a collapsible **`Signal Stream`** drawer (HOT tier) in Advanced mode. Retrieval enforces PostgreSQL forced Row-Level Security (tenant, project, and subscribed shared-channel scoping) and epistemic `record_kind` separation so provenance anchors never bypass fail-closed contradiction halts for operational doctrine:
 
 - **Left — `Recent Work`:** Recent SitReps, artifacts, and active agent work summaries (WARM tier).
 - **Center — `Search Memory`:** Semantic search bar plus layer filter pills across all five canonical memory layers (`GOVERNED_DOCTRINE`, `PROJECT_MEMORY`, `AGENT_MEMORY`, `SOMA_MEMORY`, `REFLECTION_MEMORY`, COLD vector tier).

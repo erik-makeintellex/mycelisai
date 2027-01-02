@@ -210,7 +210,7 @@ To send directly to a specialist:
 
 For multi-step deliverables, team runs, or emergent organization formation:
 
-1. Open `Soma Work` (`/dashboard`), pick any of the **11 Playbooks & Deliverable Starters** in **`Playbooks`** (`/playbooks`), or open `/teams/create`.
+1. Open **`Workspace`** (`/dashboard`), pick an active **Project** (`/projects`), choose any of the **11 Starter Workflows & Team Playbooks** in **`Playbooks`** (`/playbooks`), or open `/teams/create`.
 2. Describe your deliverable, team execution, or organization goal in natural language.
 3. Receive a `<50ms` deterministic fast-path proposal across all 12 starter/playbook bundles (see `/playbooks` and [User & Operator Guide](../USER_GUIDE.md)) or a tailored team/organization proposal.
 4. When work is active or queued, use the contextual **`+ Queue` / `Run Next`** controls (`Stacked Work Queue for Soma`) to queue follow-on instructions.

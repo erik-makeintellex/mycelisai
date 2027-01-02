@@ -21,7 +21,7 @@ Mycelis supports **multiple self-hosted and commercial inference engines** — c
 
 | Provider ID | Type | Default Endpoint | Description |
 | :--- | :--- | :--- | :--- |
-| `ollama` | `openai_compatible` | `http://127.0.0.1:11434/v1` | Ollama — default local model runner (`qwen2.5-coder:7b-instruct`) |
+| `ollama` | `ollama` (native `/api/chat`) | `http://127.0.0.1:11434` | Ollama — default local model runner (`gpt-oss:20b` with `low`/`medium`/`high` effort, Harmony tools, pinned `keep_alive: -1`) |
 | `vllm` | `openai_compatible` | `http://127.0.0.1:8000/v1` | vLLM inference server — high throughput, GPU-optimized |
 | `lmstudio` | `openai_compatible` | `http://127.0.0.1:1234/v1` | LM Studio — GUI-based local inference |
 | `production_gpt4` | `openai` | `https://api.openai.com/v1` | OpenAI (`gpt-4o`, requires `OPENAI_API_KEY`) |
@@ -80,7 +80,8 @@ profiles:
   overseer: "ollama"
 ```
 
-- **Default Model:** `qwen2.5-coder:7b-instruct` (via Ollama).
+- **Default Model:** `gpt-oss:20b` via Ollama native `/api/chat` (`OLLAMA_FLASH_ATTENTION=1`, `OLLAMA_KV_CACHE_TYPE=q8_0`, `OLLAMA_CONTEXT_LENGTH=16384`, `OLLAMA_NUM_PARALLEL=2`, `keep_alive: -1`; string reasoning effort `low`/`medium` for routine routing and `high` for complex planning).
+- **Streaming & Outbound Disclosure Guard (`v1.3.0`):** `Router.InferStreamWithContract` and `POST /api/v1/chat/stream` stream incremental tokens and mid-stream tool calls while enforcing fail-closed server-derived `OutboundDisclosurePolicy` (`disclosure_guard.go`, `cognitive_infer.go`)—preventing silent local-to-remote failover or private context egress.
 - **Agent Overrides:** Each agent can specify a custom `model` field to override the profile default.
 
 ## AI Engines UI

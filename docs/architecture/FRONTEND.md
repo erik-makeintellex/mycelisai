@@ -11,7 +11,7 @@
 
 > Baseline source of truth for this document:
 > code-audited against `interface/app/**`, `interface/components/**`, `interface/store/useCortexStore.ts`,
-> `core/internal/server/admin.go`, and `core/cmd/server/main.go` on 2026-12-07.
+> `core/internal/server/admin.go`, and `core/cmd/server/main.go` on 2027-01-02 (`v1.3.0`).
 
 ---
 
@@ -32,20 +32,20 @@
 
 Primary app layout is implemented in `interface/app/(app)/layout.tsx` and `interface/components/shell/ShellLayout.tsx`.
 
-Default operator navigation (`ZoneA_Rail.tsx`):
-- primary links: `Soma Work` (`/dashboard`), `Playbooks` (`/playbooks`), `Teams` (`/teams` -> `/deployments`), `Durable Files` (`/resources`), plus conditional `Organization` (`/organizations/[id]`) when an AI Organization is active
-- collapsible `Builder & Admin` rail section (Automations, Groups, Activity, Runs, Memory, System)
-- footer controls: `Advanced` mode toggle, `Status` drawer trigger, `Docs` (`/docs`, indexing `INTENT.md` as `product-intent` in `docsManifest.ts`), and `Settings` (`/settings`)
+Default operator navigation (`ZoneA_Rail.tsx`, collapsible sidebar):
+- primary links: `Workspace` (`/dashboard`), `Projects` (`/projects` + recent projects via `ZoneAProjectsSection.tsx`), `Library` (`/resources`), `Activity` (`/activity`), plus conditional active `Organization` (`/organizations/[id]`) when an AI Organization is remembered
+- collapsible `Manage` rail section (`Playbooks`, `Teams`, `Runs`, `Memory`, `Groups`, `Deployments`, `Automations`, `System`, `Docs`)
+- footer controls: `Advanced` mode toggle, `Status` drawer trigger (lazy-loaded via `next/dynamic`), and `Settings` (`/settings`), plus `AGPL-3.0-only` source-code link
 
 | Shell area | Component | Purpose |
 | --- | --- | --- |
-| Rail | `ZoneA_Rail.tsx` | Workflow-first navigation, collapsible `Builder & Admin` rail, footer `Advanced`/`Status`/`Settings` |
+| Rail | `ZoneA_Rail.tsx` + `ZoneAProjectsSection.tsx` | Quiet single-line navigation (`Workspace / Projects / Library / Activity`), collapsible `Manage` section, footer `Advanced`/`Status`/`Settings` |
 | Main workspace container | `ZoneB_Workspace.tsx` | Hosts route content |
-| Adaptive executive workspace | `SomaOperatingSurface.tsx` + `workspaceState.ts` + `SomaManifestationPanel.tsx` | 3-state executive workspace (idle/focused intake, active execution/consultation, manifestation/review) |
-| Multi-line intent input | `SomaIntentInput.tsx`, `MissionControlAdvancedInput.tsx` | Multi-line `<textarea>` input with triple-backtick quote wrapping for structured prompts |
+| Adaptive executive workspace | `SomaOperatingSurface.tsx` + `workspaceState.ts` + `SomaManifestationPanel.tsx` + `ActiveProjectBanner.tsx` | Calm 3-state executive workspace (borderless State 1 with 3 starter pills, active project/thread/channel banner, composable manifestation cards) |
+| Multi-line intent input | `SomaIntentInput.tsx`, `MissionControlAdvancedInput.tsx` | Multi-line `<textarea>` input with `Up`-arrow message recall and triple-backtick quote wrapping |
 | Plain-language permissions | `permissionLabels.ts` | Translates RBAC/policy/governance tiers into operator-readable labels |
 | Global degraded feedback | `DegradedModeBanner.tsx` | Recovery-oriented degraded state messaging |
-| Global status inspector | `StatusDrawer.tsx` | Unified service/chat failure diagnostics |
+| Global status inspector | `StatusDrawer.tsx` (lazy-loaded) | Unified service/chat failure diagnostics (20s visibility-aware health polling) |
 
 Implementation note:
 - governed approval review is store-driven through `GovernanceModal.tsx` in advanced workspace contexts, not a legacy shell side rail
@@ -56,14 +56,15 @@ Implementation note:
 
 ## 3. Full GUI Route Set
 
-Current `page.tsx` route count: `20`.
+Current `page.tsx` route count: `21`.
 
 ### 3.1 Primary workflow routes
 
 | Route | Source | Primary surface |
 | --- | --- | --- |
 | `/` | `app/(marketing)/page.tsx` | Product landing |
-| `/dashboard` | `app/(app)/dashboard/page.tsx` | `Soma Work` 3-state executive workspace and AI Organization entry |
+| `/dashboard` | `app/(app)/dashboard/page.tsx` | Universal `Workspace` 3-state executive canvas, active project banner, and AI Organization entry |
+| `/projects` | `app/(app)/projects/page.tsx` | Durable Projects management, threads, archival, and `ProjectChannelsModal` shared-channel subscriptions |
 | `/organizations/[id]` | `app/(app)/organizations/[id]/page.tsx` | Soma-primary AI Organization workspace |
 | `/playbooks` | `app/(app)/playbooks/page.tsx` | Reusable playbooks and workflow templates |
 | `/deployments` | `app/(app)/deployments/page.tsx` | Team roster, deployed leads, and specialization hub |
@@ -118,7 +119,7 @@ Component files under `interface/components`: `208` (`.tsx` and `.ts`) across `2
 | `/runs/[id]` | `conversation`, `events` + `/runs/[id]/chain` | Split run investigation and causal chain view |
 
 Navigation policy:
-- Default operator rail centers on `Soma Work`, `Playbooks`, `Teams`, `Durable Files`, and active `Organization`; `Builder & Admin` collapses advanced routes (`/automations`, `/groups`, `/activity`, `/runs`, `/memory`, `/system`) while `Advanced`, `Status`, `Docs`, and `Settings` anchor the rail footer.
+- Default operator rail centers on `Workspace`, `Projects`, `Library`, `Activity`, and active `Organization`; `Manage` collapses `Playbooks`, `Teams`, `Runs`, `Memory`, `Groups`, `Deployments`, `Automations`, `System`, and `Docs` while `Advanced`, `Status`, and `Settings` anchor the rail footer.
 - Retired legacy V7 redirect routes (`/wiring`, `/architect`, `/catalogue`, `/marketplace`, `/approvals`, `/telemetry`, `/matrix`, `/settings/brain`, `/settings/tools`) have been removed; use the canonical routes and tabs above.
 
 ---
@@ -135,7 +136,8 @@ Frontend API traffic primarily originates from:
 
 | Capability | Frontend endpoint | Backend route owner |
 | --- | --- | --- |
-| Soma chat | `POST /api/v1/chat` | `AdminServer.HandleChat` |
+| Soma chat & streaming | `POST /api/v1/chat`, `POST /api/v1/chat/stream` | `AdminServer.HandleChat`, `HandleChatStream` |
+| Projects, threads & shared channels | `/api/v1/projects*`, `/api/v1/projects/{id}/{threads,channels}` | `projects.go`, `project_subscriptions.go` |
 | Direct council chat | `POST /api/v1/council/{member}/chat` | `AdminServer.HandleCouncilChat` |
 | Council members | `GET /api/v1/council/members` | `AdminServer.HandleListCouncilMembers` |
 | Intent negotiate/commit | `POST /api/v1/intent/negotiate`, `POST /api/v1/intent/commit` | `AdminServer` intent handlers |
@@ -184,15 +186,14 @@ Rules:
 
 ---
 
-## 8. V8.2 Delivery Status & Active Focus
+## 8. V8.2 / V8.3 Delivery Status (`v1.3.0`)
 
 | Workstream | Current state | Status |
 | --- | --- | --- |
-| Adaptive executive workspace & UX (`Slice C/UX`) | 3-state `SomaOperatingSurface`, `SomaManifestationPanel`, multi-line quote-wrapped intent inputs, plain-language `permissionLabels.ts`, and `INTENT.md` (`product-intent`) shipped | `COMPLETE` |
-| RBAC, OIDC & trigger hardening (`Slice D1`) | 4-tier API keys, `/settings?tab=auth`, `/access-denied`, and fail-closed trigger UI/API alignment shipped | `COMPLETE` |
-| Fail-closed capability & governance gates (`Slice D2`) | Deterministic `approval_steps` surfaced in governance modals; deny-by-default tool/policy posture active | `COMPLETE` |
-| Migration rollback parity & topic/packaging hygiene (`Slice D3`) | All 39 migrations paired, `logging.check-topics` widened to `interface/store`, k3d hardcoded key removed | `COMPLETE` |
-| Next delivery wave (`Slice D4`) | Continued browser-depth hardening, runtime observability polish, and live-cluster verification | `NEXT` |
+| Adaptive executive workspace, RBAC & capability gates (`Slice C`–`D4`) | 3-state `SomaOperatingSurface`, `SomaManifestationPanel`, 4-tier RBAC + OIDC, enterprise users/audit, fail-closed triggers & capability policy | `COMPLETE` |
+| Kernel hardening Waves 1–4, Slice D5–D6 & Security (`SEC-01`–`SEC-05`) | Durable step journal/replay, sandboxes/budgets, SSE streaming, A2A v1.0 & OTel GenAI, distributed nodes, forced RLS (`044`–`050`) | `COMPLETE` |
+| Intent-First Projects (`P1`–`P4`) & Calm Initial UI (`v1.3.0`) | `/projects`, `cortexStoreProjects*` slices, isolated threads, `ProjectChannelsModal`, `create_project` proposals, lazy drawers & quiet State 1 home | `COMPLETE` |
+| Full-App UX & Information Architecture Convergence | 16-route Midnight Cortex visual audit complete; unified context switcher & operator surface polish awaiting approval | `IN_REVIEW` |
 
 ---
 
@@ -203,7 +204,7 @@ Current baseline references live in `docs/TESTING.md`.
 Required proof for UI-affecting changes:
 1. Vitest component/store tests (`uv run inv interface.test`) for affected terminal states and failure behavior
 2. production build and typecheck (`uv run inv interface.typecheck`, `uv run inv interface.build`)
-3. Playwright flow proof (Playwright `1.65.1`) for user-critical paths (Soma Work, Playbooks, Deployments/Teams, Automations, Settings, degraded/recovery)
+3. Playwright flow proof (Playwright `1.65.1`) for user-critical paths (Workspace, Projects, Playbooks, Deployments/Teams, Automations, Settings, degraded/recovery)
 4. live-backend Playwright proof when proxy/back-end contract is touched
 
 ---

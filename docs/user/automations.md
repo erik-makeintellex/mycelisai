@@ -134,10 +134,10 @@ This should appear as roadmap context, not a dead error state.
 
 ## What "Healthy" Looks Like
 
-For the current V8.2 (`v1.2.5`) UX baseline, `/automations` should show:
+For the current V8.2 / V8.3 (`v1.3.0`) UX baseline, `/automations` should show:
 - Active Automations tab content with the Automation Hub
 - **Set Up Your First Automation Chain** primary CTA
 - **Open Wizard** control in the Guided Setup panel
-- Trigger rule cards with fail-closed condition display and in-place pencil editing (`PUT /api/v1/triggers/{id}`)
+- Trigger rule cards with fail-closed condition display, in-place pencil editing (`PUT /api/v1/triggers/{id}`), and 5-guard enforcement (cooldown, recursion depth, concurrency, condition, plus Wave 2 hierarchical Economic Budget Guard 5 pausing cleanly to `INPUT_REQUIRED`)
 
 If those are missing, verify you are on the current build and then refresh the app session.

@@ -32,7 +32,7 @@ Recommended host posture:
 - if you switch a repo between Windows and WSL/Linux/macOS, recreate host-specific generated surfaces such as `.venv`, `interface/node_modules`, and `interface/.next`
 
 Proof-checkout contract:
-- `dev` is the active development and integration branch; `main` is the clean staging and release-candidate branch marked with annotated git tags (`v0.8.0-rc1` through `v1.2.7`) as waves stabilize
+- Mycelis follows **Trunk-Based Development on `main`** (short-lived `feat/*`, `fix/*`, `chore/*`, `perf/*`, `docs/*` branches merged via PR into `main`, then immediately pruned; long-lived `dev` and `coding` branches are retired). Releases are marked on `main` with annotated SemVer git tags (`v0.8.0-rc1` through `v1.3.0`).
 - `.dockerignore` excludes untracked `.state/*` dumps while keeping tracked `.state/V8_DEV_STATE.md` and `.state/V7_DEV_STATE.md` so Docker build contexts remain clean across Windows and WSL
 - the Windows repo is not the authoritative proof environment; use it to edit, review, and push
 - after a Windows-side commit/push, refresh the WSL proof checkout from git before running authoritative evidence
@@ -60,20 +60,20 @@ Deployment selection rule:
 
 ### `version.py` (Identity)
 Calculates the **Immutable Tag**: `v{SEMVER}-{SHA}` and validates canonical semver (`read_semver`) and release tags (`validate_release_tag`).
-- Source: `../VERSION` file (`1.2.7`).
+- Source: `../VERSION` file (`1.3.0`).
 - Git: `git rev-parse --short HEAD`.
 
 ### `release.py` (Staging, Tagging & Branch Hygiene)
-Automates promoting verified `dev` waves onto the staging `main` branch, creating annotated release/RC tags, and pruning merged feature/archive branches while protecting `main` and `dev`:
-- **Status**: `uv run inv release.status` (reports current branch, clean/dirty working tree, tracked `VERSION`, latest tag on `main`, `main...dev` ahead/behind counts, and merged branches eligible for pruning)
-- **Stage**: `uv run inv release.stage --tag=v1.2.7 --message="..."` (validates tag format `v<MAJOR>.<MINOR>.<PATCH>[-rc<N>]`, requires a clean working tree, enforces `quality.max-lines --limit 300` and `git diff --check`, fast-forwards `main` from `dev`, creates the annotated tag, prunes merged local branches, and returns to `dev`; supports `--dry-run` and `--no-prune`)
-- **Prune Branches**: `uv run inv release.prune-branches` (deletes local branches merged into `main` while never deleting `main`, `dev`, or the checked-out branch; supports `--dry-run` and `--remote` for `git fetch --prune origin`)
+Supports Trunk-Based release readiness, annotated SemVer tagging on `main`, and merged-branch cleanup while protecting `main`:
+- **Status**: `uv run inv release.status` (reports current branch, clean/dirty working tree, tracked `VERSION`, latest tag on `main`, and merged branches eligible for pruning)
+- **Stage**: `uv run inv release.stage --tag=v1.3.0 --message="..."` (validates tag format `v<MAJOR>.<MINOR>.<PATCH>[-rc<N>]`, requires a clean working tree, enforces `quality.max-lines --limit 300` and `git diff --check`, creates the annotated tag on `main`, and prunes merged local branches; supports `--dry-run` and `--no-prune`)
+- **Prune Branches**: `uv run inv release.prune-branches` (deletes local branches merged into `main` while never deleting `main` or the checked-out branch; supports `--dry-run` and `--remote` for `git fetch --prune origin`)
 
 ### `gh_profile.py` (Isolated GitHub CLI Profiles)
 Runs GitHub CLI commands under named, isolated `GH_CONFIG_DIR` directories (`~/.config/gh-profiles/<profile>` by default, overridable via `MYCELIS_GH_PROFILES_DIR` / `GH_PROFILES_DIR`) so concurrent agents across multiple projects never collide on global `~/.config/gh`:
 - **Login & Status**: `uv run inv gh.login --profile=mycelis` and `uv run inv gh.status --profile=mycelis` (default profile comes from `MYCELIS_GH_PROFILE`, `GH_PROFILE`, or `mycelis`)
 - **List & Run**: `uv run inv gh.list` lists configured profiles; `uv run inv gh.run --profile=<name> --args="pr list"` executes any `gh` subcommand under that profile
-- **Pull Requests**: `uv run inv gh.pr-create --title="..." --body="..." --base=dev --profile=mycelis` creates PRs under the isolated profile (supports `--head`, `--draft`, `--fill`, `--dry-run`)
+- **Pull Requests**: `uv run inv gh.pr-create --title="..." --body="..." --base=main --profile=mycelis` creates PRs under the isolated profile (supports `--head`, `--draft`, `--fill`, `--dry-run`)
 - **Cross-Project Wrapper**: `uv run inv gh.install-wrapper` installs a standalone executable `~/.local/bin/gh-profile` (`gh-profile <name> <gh-args...>`) usable from any other repo or agent session
 
 ### `k8s.py` (Deployment)

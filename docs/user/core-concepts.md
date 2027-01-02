@@ -163,11 +163,11 @@ Current Mycelis (`V8.2`) includes global operator-recovery UX:
 
 ---
 
-## Builder & Admin Rail (Advanced Mode)
+## Manage Section & Advanced Mode
 
-Default Operator Mode keeps the left rail calm (`Soma Work`, `Playbooks`, `Teams` -> `/deployments`, `Durable Files`, plus footer `Status` and `Settings`). Expanding the collapsible **`Builder & Admin`** rail (or toggling `Advanced: On/Off` in the rail footer) reveals deeper operational surfaces:
-- `Deployments`, `Activity`, `Runs`, `Memory`, `Groups`, `Automations` (including Workflow Builder), `System`, and `Docs`
-- Workspace telemetry row (hidden in default mode to keep the chat-first layout clean)
+Default Operator Mode keeps the left rail calm (`Workspace`, `Projects`, `Library`, `Activity`, plus footer `Advanced`, `Status`, and `Settings`). Expanding the collapsible **`Manage`** rail (or toggling `Advanced: On/Off` in the rail footer) reveals deeper operational surfaces:
+- `Playbooks`, `Teams`, `Runs`, `Memory`, `Groups`, `Deployments`, `Automations` (including Workflow Builder), `System`, and `Docs`
+- Workspace telemetry and live team activity stream (lazy-loaded and hidden in default mode to keep the State 1 canvas clean)
 
 ---
 

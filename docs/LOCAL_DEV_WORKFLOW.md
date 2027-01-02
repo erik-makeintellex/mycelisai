@@ -195,7 +195,7 @@ Treat `compose.health` as product availability proof: the text cognitive engine 
 
 ## Cognitive Engine Setup
 
-Default local text inference is Ollama. Hosted or OpenAI-compatible providers are configured through `core/config/cognitive.yaml`, env overrides, or the Advanced AI Engine Settings UI.
+Default local text inference is Ollama running **`gpt-oss:20b`** over native `/api/chat` with string effort levels (`low`/`medium`/`high`), native Harmony tool calling, and pinned `keep_alive: -1`. On 16 GB VRAM hosts, configure Ollama with `OLLAMA_FLASH_ATTENTION=1`, `OLLAMA_KV_CACHE_TYPE=q8_0`, `OLLAMA_CONTEXT_LENGTH=16384`, and `OLLAMA_NUM_PARALLEL=2`. Hosted or OpenAI-compatible providers are configured through `core/config/cognitive.yaml`, env overrides, or the Advanced AI Engine Settings UI.
 
 Use explicit non-loopback endpoints for Compose/Kubernetes when the model service is outside the container/cluster:
 - Compose: `MYCELIS_COMPOSE_OLLAMA_HOST=http://host.docker.internal:11434` or a reachable LAN host
@@ -211,12 +211,13 @@ uv run inv cognitive.status
 
 ## Binary Release Process
 
-Package Core and inspect or promote releases (`v1.2.5+`) with:
+Under **Trunk-Based Development on `main`**, merge verified short-lived branches via PR into `main`, then package Core and tag releases (`v1.3.0+`) with:
 
 ```bash
 uv run inv core.package
 uv run inv release.status
-uv run inv release.stage --tag=v1.2.5 --message="Release v1.2.5"
+uv run inv release.stage --tag=v1.3.0 --message="Release v1.3.0"
+uv run inv release.prune-branches --remote
 ```
 
 Run release gates from [Testing](TESTING.md) before handoff.
