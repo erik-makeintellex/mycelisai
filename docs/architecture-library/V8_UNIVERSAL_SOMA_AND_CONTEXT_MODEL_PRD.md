@@ -282,6 +282,6 @@ The current bounded V8.1 operator contract remains valid for the release candida
 
 But that bounded contract should now be treated as a transitional release surface, not the final product identity.
 
-## 10. Durable Projects (Slice P1)
+## 10. Durable Projects & Scoped Continuity (Slices P1–P2)
 
-Slice P1 introduces durable tenant-scoped **Projects** (`046_projects_foundation`, `/api/v1/projects`, `/projects`, and `ZoneAProjectsSection`) as working contexts under the single universal Soma (`assistant_name` unchanged across project switches; no per-project Soma instances). Project-scoped memory/thread recall connects in Slice P2 and governed shared-channel subscriptions connect in Slice P3.
+Slices P1–P2 establish durable tenant-scoped **Projects** (`046_projects_foundation`, `048_project_continuity`, `/api/v1/projects`, `/api/v1/projects/{id}/threads`, `/projects`, `ZoneAProjectsSection`, and `project_context.go`) as isolated working contexts under the single universal Soma (`assistant_name` unchanged across project switches; no per-project Soma instances). Project threads, subordinate project instructions, and `AuthorizeRetrievalOptions`-scoped project knowledge stay separated per project while preserving legacy unscoped chats; governed shared-channel subscriptions connect in Slice P3.

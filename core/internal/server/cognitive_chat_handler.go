@@ -30,6 +30,7 @@ func (s *AdminServer) HandleChat(w http.ResponseWriter, r *http.Request) {
 		Messages       []chatRequestMessage `json:"messages"`
 		SessionID      string               `json:"session_id,omitempty"`
 		OrganizationID string               `json:"organization_id,omitempty"`
+		ProjectID      string               `json:"project_id,omitempty"`
 		TeamID         string               `json:"team_id,omitempty"`
 		TeamName       string               `json:"team_name,omitempty"`
 	}
@@ -49,9 +50,14 @@ func (s *AdminServer) HandleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	projectCtx, projectOK := s.resolveValidatedProjectContext(w, r, req.ProjectID, "")
+	if !projectOK {
+		return
+	}
+
 	sessionTurnIndex := 0
 	if sessionID != "" && s.Conversations != nil {
-		if priorTurns, err := s.Conversations.GetSessionTurns(r.Context(), sessionID); err != nil {
+		if priorTurns, err := s.loadPriorSessionTurnsForScope(r.Context(), projectCtx, sessionID); err != nil {
 			log.Printf("[chat] prior session conversation lookup failed: %v", err)
 		} else {
 			sessionTurnIndex = len(priorTurns)
@@ -78,9 +84,13 @@ func (s *AdminServer) HandleChat(w http.ResponseWriter, r *http.Request) {
 		latestUserText = referentialReview.EffectiveRequest
 	}
 
-	logSomaConversationTurn(r.Context(), s.Conversations, sessionID, sessionTurnIndex, "user", latestUserText, chatAgentResult{})
+	s.persistChatTurnForScope(r.Context(), projectCtx, sessionID, sessionTurnIndex, "user", latestUserText, chatAgentResult{})
 
 	req.Messages = prependReferentialReviewContext(req.Messages, referentialReview)
+	if projectCtx != nil {
+		block, _ := s.buildScopedProjectContextBlock(r.Context(), projectCtx, latestUserText)
+		req.Messages = prependChatWorkspaceContext(req.Messages, block)
+	}
 	req.Messages = prependChatWorkspaceContext(
 		req.Messages,
 		s.buildChatWorkspaceContext(req.OrganizationID, req.TeamID, req.TeamName),
@@ -156,7 +166,7 @@ func (s *AdminServer) HandleChat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	replyText := readableChatText(agentResult, isMutation)
-	logSomaConversationTurn(r.Context(), s.Conversations, sessionID, sessionTurnIndex+1, "assistant", replyText, agentResult)
+	s.persistChatTurnForScope(r.Context(), projectCtx, sessionID, sessionTurnIndex+1, "assistant", replyText, agentResult)
 
 	chatPayload := protocol.ChatResponsePayload{
 		Text:          replyText,

@@ -1,3 +1,4 @@
+import { buildProjectChatScopeKey } from '@/store/cortexStoreProjectThreadsSlice';
 import type { CortexGet, CortexSet } from '@/store/cortexStoreSliceTypes';
 
 export type ProjectStatus = 'active' | 'dormant' | 'archived';
@@ -115,6 +116,10 @@ export function createCortexProjectsSlice(set: CortexSet, get: CortexGet) {
                     isFetchingProjects: false,
                     projectsError: null,
                 });
+                if (resolvedActive) {
+                    get().setMissionChatScope(buildProjectChatScopeKey(resolvedActive, get().activeProjectThreadSessionId));
+                    void get().fetchProjectThreads(resolvedActive);
+                }
             } catch (err: any) {
                 set({
                     isFetchingProjects: false,
@@ -143,8 +148,11 @@ export function createCortexProjectsSlice(set: CortexSet, get: CortexGet) {
                 set((state) => ({
                     projects: [created, ...state.projects.filter((p) => p.id !== created.id)],
                     activeProjectId: created.id,
+                    activeProjectThreadSessionId: null,
                     projectsError: null,
                 }));
+                get().setMissionChatScope(buildProjectChatScopeKey(created.id));
+                void get().fetchProjectThreads(created.id);
                 return created;
             } catch (err: any) {
                 set({ projectsError: err?.message || 'Unable to create project.' });
@@ -197,7 +205,8 @@ export function createCortexProjectsSlice(set: CortexSet, get: CortexGet) {
                     throw new Error(extractApiError(payload, `Unable to archive project (HTTP ${res.status})`));
                 }
                 const archived: ProjectRecord | null = payload?.data?.project ?? payload?.project ?? null;
-                if (get().activeProjectId === id) {
+                const clearedActive = get().activeProjectId === id;
+                if (clearedActive) {
                     writeStoredProjectId(null);
                 }
                 set((state) => ({
@@ -205,8 +214,12 @@ export function createCortexProjectsSlice(set: CortexSet, get: CortexGet) {
                         ? state.projects.map((p) => (p.id === archived.id ? archived : p))
                         : state.projects.filter((p) => p.id !== id),
                     activeProjectId: state.activeProjectId === id ? null : state.activeProjectId,
+                    activeProjectThreadSessionId: state.activeProjectId === id ? null : state.activeProjectThreadSessionId,
                     projectsError: null,
                 }));
+                if (clearedActive) {
+                    get().setMissionChatScope(null);
+                }
                 return archived;
             } catch (err: any) {
                 set({ projectsError: err?.message || 'Unable to archive project.' });
@@ -217,7 +230,11 @@ export function createCortexProjectsSlice(set: CortexSet, get: CortexGet) {
         selectProject: (id: string | null) => {
             const normalized = id?.trim() || null;
             writeStoredProjectId(normalized);
-            set({ activeProjectId: normalized });
+            set({ activeProjectId: normalized, activeProjectThreadSessionId: null });
+            get().setMissionChatScope(normalized ? buildProjectChatScopeKey(normalized) : null);
+            if (normalized) {
+                void get().fetchProjectThreads(normalized);
+            }
         },
     };
 }
