@@ -8,6 +8,12 @@ func (s *AdminServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/admin/approvals/", s.handleApprovalAction) // Trailing slash for ID parsing
 	mux.HandleFunc("/agents", s.handleAgents)
 	mux.HandleFunc("/healthz", s.handleHealth)
+	mux.HandleFunc("GET /.well-known/agent-card.json", s.HandleAgentCard)
+	mux.HandleFunc("POST /api/v1/a2a/rpc", s.HandleA2AJSONRPC)
+	mux.HandleFunc("POST /api/v1/a2a/messages", s.HandleA2ASendMessage)
+	mux.HandleFunc("POST /api/v1/a2a/messages:stream", s.HandleA2ASendStreamingMessage)
+	mux.HandleFunc("GET /api/v1/a2a/tasks/{id}", s.HandleA2AGetTask)
+	mux.HandleFunc("GET /api/v1/a2a/tasks/{id}/subscribe", s.HandleA2ASubscribeTask)
 
 	// Stream API (guarded — Stream may be nil in degraded mode)
 	if s.Stream != nil {
@@ -104,6 +110,7 @@ func (s *AdminServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/intent/seed/symbiotic", s.handleSymbioticSeed)
 
 	mux.HandleFunc("GET /api/v1/telemetry/compute", s.HandleTelemetry)
+	mux.HandleFunc("GET /api/v1/telemetry/genai", s.HandleListGenAISpans)
 	mux.HandleFunc("/api/v1/trust/threshold", s.HandleTrustThreshold)
 	mux.HandleFunc("GET /api/v1/homepage", s.HandleHomepageConfig)
 	mux.HandleFunc("GET /api/v1/memory/search", s.HandleMemorySearch)

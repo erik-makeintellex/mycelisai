@@ -9,9 +9,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/mycelis/core/internal/runs"
 	"github.com/mycelis/core/pkg/protocol"
 	"github.com/nats-io/nats.go"
 )
@@ -19,13 +21,25 @@ import (
 // Store persists mission events to the database and optionally publishes CTS signals.
 // Implements protocol.EventEmitter.
 type Store struct {
-	db *sql.DB
-	nc *nats.Conn // optional; nil = NATS offline (degraded mode — events still persist)
+	db          *sql.DB
+	nc          *nats.Conn // optional; nil = NATS offline (degraded mode — events still persist)
+	subMu       sync.RWMutex
+	subscribers []func(protocol.MissionEventEnvelope)
 }
 
 // NewStore creates a new events Store. nc may be nil (NATS is optional).
 func NewStore(db *sql.DB, nc *nats.Conn) *Store {
 	return &Store{db: db, nc: nc}
+}
+
+// Subscribe registers an async listener invoked after DB persistence succeeds.
+func (s *Store) Subscribe(fn func(protocol.MissionEventEnvelope)) {
+	if s == nil || fn == nil {
+		return
+	}
+	s.subMu.Lock()
+	s.subscribers = append(s.subscribers, fn)
+	s.subMu.Unlock()
 }
 
 // Emit persists an event to mission_events and optionally publishes a CTS signal.
@@ -45,6 +59,7 @@ func (s *Store) Emit(ctx context.Context, runID string, eventType protocol.Event
 
 	id := uuid.New().String()
 	now := time.Now()
+	tenantID := runs.TenantIDFromContext(ctx)
 
 	payloadJSON, err := json.Marshal(payload)
 	if err != nil {
@@ -55,7 +70,7 @@ func (s *Store) Emit(ctx context.Context, runID string, eventType protocol.Event
 		INSERT INTO mission_events
 			(id, run_id, tenant_id, event_type, severity, source_agent, source_team, payload, emitted_at)
 		VALUES ($1, $2, $3, $4, $5, NULLIF($6,''), NULLIF($7,''), $8, $9)
-	`, id, runID, "default", string(eventType), string(severity),
+	`, id, runID, tenantID, string(eventType), string(severity),
 		sourceAgent, sourceTeam, payloadJSON, now)
 	if err != nil {
 		return "", fmt.Errorf("events: persist failed: %w", err)
@@ -66,6 +81,27 @@ func (s *Store) Emit(ctx context.Context, runID string, eventType protocol.Event
 		go s.publishCTS(runID, id, eventType, sourceAgent, payload)
 	} else {
 		log.Printf("[events] NATS offline: event %s (%s) persisted to DB only (degraded mode)", id, eventType)
+	}
+
+	s.subMu.RLock()
+	subs := append([]func(protocol.MissionEventEnvelope){}, s.subscribers...)
+	s.subMu.RUnlock()
+	if len(subs) > 0 {
+		env := protocol.MissionEventEnvelope{
+			ID:          id,
+			RunID:       runID,
+			TenantID:    tenantID,
+			EventType:   eventType,
+			Severity:    severity,
+			SourceAgent: sourceAgent,
+			SourceTeam:  sourceTeam,
+			Payload:     payload,
+			EmittedAt:   now,
+		}
+		for _, fn := range subs {
+			cb := fn
+			go cb(env)
+		}
 	}
 
 	return id, nil
