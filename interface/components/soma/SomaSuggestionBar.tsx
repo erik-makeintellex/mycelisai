@@ -23,8 +23,6 @@ export function SomaSuggestionBar({
   suggestions?: readonly SomaSuggestion[];
   onSelect: (prompt: string) => void;
 }) {
-  const visibleSuggestions = suggestions.slice(0, 3);
-
   return (
     <div
       data-testid="soma-suggestion-bar"
@@ -32,7 +30,7 @@ export function SomaSuggestionBar({
     >
       <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs text-cortex-text-muted">
         <span className="sr-only">Optional directions</span>
-        {visibleSuggestions.map((item) => (
+        {suggestions.map((item) => (
           <button
             key={item.label}
             type="button"

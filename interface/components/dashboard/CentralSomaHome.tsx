@@ -6,7 +6,10 @@ import { readLastOrganization, subscribeLastOrganizationChange } from "@/lib/las
 import { ActiveProjectBanner } from "@/components/projects/ActiveProjectBanner";
 import { OrganizationContextSelector } from "@/components/soma/OrganizationContextSelector";
 import { SomaOperatingSurface } from "@/components/soma/SomaOperatingSurface";
+import { DEFAULT_SOMA_SUGGESTIONS } from "@/components/soma/somaCatalog";
 import { useCortexStore } from "@/store/useCortexStore";
+
+const QUIET_HOME_SUGGESTIONS = DEFAULT_SOMA_SUGGESTIONS.slice(0, 3);
 
 const CentralActivityStream = dynamic(
     () => import("@/components/dashboard/CentralActivityStream"),
@@ -62,6 +65,7 @@ export default function CentralSomaHome({
                 organizationName={lastOrganization?.name}
                 activeMode={focusedTeam ? `Focused team: ${focusedTeam.name}` : null}
                 focusedTeam={focusedTeam}
+                suggestions={QUIET_HOME_SUGGESTIONS}
                 contextSelector={
                     <OrganizationContextSelector
                         activeOrganizationId={lastOrganization?.id}
