@@ -96,6 +96,11 @@ func buildProposalDisplayContract(planned []protocol.PlannedToolCall, latestRequ
 			display.OperatorSummary = fmt.Sprintf("Form AI Organization %q.", orgName)
 			display.ExpectedResult = fmt.Sprintf("AI Organization %q will be created as a durable workspace context ready to open from the context selector.", orgName)
 			return display
+		case "create_project":
+			projName := firstNonEmptyString(firstStringArgument(planned[0].Arguments, "name"), "New Project")
+			display.OperatorSummary = fmt.Sprintf("Create durable project %q.", projName)
+			display.ExpectedResult = fmt.Sprintf("Project %q will be created as an isolated working context under Soma ready to open from Projects.", projName)
+			return display
 		case "create_team":
 			teamName := firstStringArgument(planned[0].Arguments, "name")
 			if teamName == "" {
@@ -221,6 +226,9 @@ func buildProposalDisplayContract(planned []protocol.PlannedToolCall, latestRequ
 		case "create_organization":
 			display.OperatorSummary = "Form a persistent AI Organization."
 			display.ExpectedResult = "A new AI Organization will be created as a durable workspace context ready to open from the context selector."
+		case "create_project":
+			display.OperatorSummary = "Create a durable project context."
+			display.ExpectedResult = "A new project will be created as an isolated working context under Soma ready to open from Projects."
 		case "write_file":
 			display.OperatorSummary = "Create a new workspace file."
 			display.ExpectedResult = "One new workspace file will be created after approval."

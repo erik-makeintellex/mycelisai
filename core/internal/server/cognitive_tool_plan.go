@@ -129,7 +129,8 @@ func hasDeterministicFastPathPlan(latestRequest string, mutTools []string) ([]pr
 	if len(mutTools) == 0 {
 		return nil, false
 	}
-	if hasOrganizationFormationIntent(latestRequest) && slices.Contains(mutTools, "create_organization") {
+	if (hasOrganizationFormationIntent(latestRequest) && slices.Contains(mutTools, "create_organization")) ||
+		(hasProjectFormationIntent(latestRequest) && slices.Contains(mutTools, "create_project")) {
 		planned := buildPlannedToolCalls(chatAgentResult{}, latestRequest, mutTools)
 		return planned, len(planned) > 0
 	}
@@ -162,23 +163,15 @@ func buildFastPathProposalReplyText(display proposalDisplayContract) string {
 }
 
 func buildPlannedToolCalls(agentResult chatAgentResult, latestRequest string, mutTools []string) []protocol.PlannedToolCall {
-	var planned []protocol.PlannedToolCall
-	hasCreateOrg := false
+	planned := inferEmergentEntityPlanCalls(latestRequest, agentResult.Text, mutTools)
 	hasTeamTool := false
 	hasWriteFile := false
 	for _, tool := range mutTools {
 		switch tool {
-		case "create_organization":
-			hasCreateOrg = true
 		case "create_team", "generate_blueprint", "delegate":
 			hasTeamTool = true
 		case "write_file":
 			hasWriteFile = true
-		}
-	}
-	if hasCreateOrg {
-		if orgCall, ok := inferCreateOrganizationPlanCallFromRequest(latestRequest, agentResult.Text); ok {
-			planned = append(planned, orgCall)
 		}
 	}
 	if hasTeamTool {
@@ -217,6 +210,11 @@ func affectedResourcesForPlannedCalls(planned []protocol.PlannedToolCall) []stri
 		case "create_organization":
 			if orgName := firstNonEmptyString(call.Arguments["name"], call.Arguments["organization_name"]); orgName != "" {
 				resources = append(resources, "organization:"+orgName)
+				continue
+			}
+		case "create_project":
+			if projName := firstNonEmptyString(call.Arguments["name"], call.Arguments["project_name"]); projName != "" {
+				resources = append(resources, "project:"+projName)
 				continue
 			}
 		case "create_team":

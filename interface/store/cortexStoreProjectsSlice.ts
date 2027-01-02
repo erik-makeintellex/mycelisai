@@ -83,6 +83,31 @@ function extractApiError(payload: any, fallback: string): string {
     return fallback;
 }
 
+export function extractFormedProjectFromConfirmResponse(raw: unknown): ProjectRecord | undefined {
+    if (!raw || typeof raw !== 'object') return undefined;
+    const data = (raw as Record<string, unknown>).data;
+    if (!data || typeof data !== 'object') return undefined;
+    const proj = (data as Record<string, unknown>).project;
+    if (!proj || typeof proj !== 'object') return undefined;
+    const c = proj as Record<string, unknown>;
+    const id = typeof c.id === 'string' ? c.id.trim() : '';
+    const name = typeof c.name === 'string' ? c.name.trim() : '';
+    if (!id || !name) return undefined;
+    const str = (v: unknown, fb = '') => (typeof v === 'string' && v.trim() ? v.trim() : fb);
+    return {
+        id,
+        tenant_id: str(c.tenant_id, 'default'),
+        organization_id: str(c.organization_id) || undefined,
+        name,
+        purpose: str(c.purpose),
+        instructions: str(c.instructions),
+        status: (str(c.status, 'active') as ProjectStatus),
+        created_by: str(c.created_by),
+        created_at: str(c.created_at, new Date().toISOString()),
+        updated_at: str(c.updated_at, new Date().toISOString()),
+    };
+}
+
 export function createCortexProjectsSlice(set: CortexSet, get: CortexGet) {
     return {
         fetchProjects: async (includeArchived = false) => {

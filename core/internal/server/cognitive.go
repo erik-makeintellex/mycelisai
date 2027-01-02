@@ -12,6 +12,7 @@ import (
 // If an agent uses any of these, the response switches from answer → proposal.
 var mutationTools = map[string]bool{
 	"create_organization":        true,
+	"create_project":             true,
 	"create_team":                true,
 	"generate_blueprint":         true,
 	"delegate":                   true,
@@ -64,7 +65,7 @@ func chatToolRisk(tools []string) string {
 		if t == "publish_signal" || t == "broadcast" {
 			return "high"
 		}
-		if t == "create_organization" || t == "create_team" || t == "generate_blueprint" || t == "delegate" || t == "write_file" {
+		if t == "create_organization" || t == "create_project" || t == "create_team" || t == "generate_blueprint" || t == "delegate" || t == "write_file" {
 			return "medium"
 		}
 		if t == "promote_deployment_context" {
@@ -125,6 +126,9 @@ func inferMutationToolsFromText(text string) []string {
 	}
 	if hasOrganizationFormationIntent(text) {
 		return []string{"create_organization"}
+	}
+	if hasProjectFormationIntent(text) {
+		return []string{"create_project"}
 	}
 
 	var tools []string

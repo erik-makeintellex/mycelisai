@@ -35,13 +35,13 @@ func isExploratoryUnderstandingRequest(text string) bool {
 	if lower == "" {
 		return false
 	}
-	if hasOrganizationFormationIntent(directive) || namedFilePattern.MatchString(directive) ||
+	if hasOrganizationFormationIntent(directive) || hasProjectFormationIntent(directive) || namedFilePattern.MatchString(directive) ||
 		isCodexTaskBundleRequest(lower) || explicitFilePathRegexp.MatchString(lower) {
 		return false
 	}
 
 	explicitMutationCues := []string{
-		"write_file", "create_team", "create_organization",
+		"write_file", "create_team", "create_organization", "create_project",
 		"put a team together", "put together a team", "create a team", "launch a team",
 		"codex task", "deliverable", "broadcast", "publish signal", "publish a signal",
 	}
