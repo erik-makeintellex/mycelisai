@@ -168,6 +168,7 @@ export function ZoneA() {
                         label={isCurrentOrganizationRoute ? 'Current Organization' : 'Return to Organization'}
                         title={lastOrganization.name}
                         description={lastOrganization.name}
+                        showDescription
                         testId="current-organization-nav"
                         collapsed={collapsed}
                         onClick={() => router.push(currentOrganizationHref!)}
@@ -252,11 +253,12 @@ export function ZoneA() {
     );
 }
 
-function NavItem({ icon: Icon, label, href, title, description, onClick, testId, disableActive, collapsed }: { icon: any; label: string; href: string; title?: string; description?: string; onClick?: () => void; testId?: string; disableActive?: boolean; collapsed?: boolean }) {
+function NavItem({ icon: Icon, label, href, title, description, showDescription, onClick, testId, disableActive, collapsed }: { icon: any; label: string; href: string; title?: string; description?: string; showDescription?: boolean; onClick?: () => void; testId?: string; disableActive?: boolean; collapsed?: boolean }) {
     const pathname = usePathname();
     const isActive = !disableActive && (pathname === href || pathname?.startsWith(href + '/') === true);
+    const tooltip = title ?? (description ? `${label} — ${description}` : label);
     const classes = `
-        flex items-center ${collapsed ? 'justify-center' : 'justify-center md:justify-start'} w-full p-2.5 rounded-lg text-left transition-all duration-200
+        flex items-center ${collapsed ? 'justify-center' : 'justify-center md:justify-start'} w-full px-2.5 py-2 rounded-lg text-left transition-all duration-200
         ${isActive
             ? 'bg-cortex-primary text-cortex-bg shadow-[0_4px_14px_0_rgba(75,78,109,0.28)]'
             : 'text-cortex-text-muted hover:text-cortex-text-main hover:bg-cortex-bg'
@@ -265,11 +267,11 @@ function NavItem({ icon: Icon, label, href, title, description, onClick, testId,
 
     const content = (
         <>
-            <Icon className="w-5 h-5 flex-shrink-0" />
+            <Icon className="w-4 h-4 flex-shrink-0" />
             {!collapsed ? (
                 <span className="hidden md:block ml-3 min-w-0">
                     <span className="block truncate text-sm font-medium">{label}</span>
-                    {description ? (
+                    {showDescription && description ? (
                         <span className={`block truncate text-xs ${isActive ? 'text-cortex-bg/80' : 'text-cortex-text-muted/80'}`}>{description}</span>
                     ) : null}
                 </span>
@@ -279,14 +281,14 @@ function NavItem({ icon: Icon, label, href, title, description, onClick, testId,
 
     if (onClick) {
         return (
-            <button type="button" title={title ?? label} aria-label={title ?? label} className={classes} onClick={onClick} data-testid={testId}>
+            <button type="button" title={tooltip} aria-label={title ?? label} className={classes} onClick={onClick} data-testid={testId}>
                 {content}
             </button>
         );
     }
 
     return (
-        <Link href={href} title={title ?? label} aria-label={title ?? label} className={classes} data-testid={testId}>
+        <Link href={href} title={tooltip} aria-label={title ?? label} className={classes} data-testid={testId}>
             {content}
         </Link>
     );

@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useEffect } from "react";
+import dynamic from "next/dynamic";
 import { ZoneA } from "./ZoneA_Rail";
 import { ZoneB } from "./ZoneB_Workspace";
 import DegradedModeBanner from "@/components/dashboard/DegradedModeBanner";
-import StatusDrawer from "@/components/dashboard/StatusDrawer";
 import SignalDetailDrawer from "@/components/stream/SignalDetailDrawer";
 import { useCortexStore } from "@/store/useCortexStore";
 import { ThemeSync } from "@/components/shell/ThemeSync";
@@ -15,6 +15,8 @@ import {
     getMycelisSourceUrl,
 } from "@/lib/license";
 
+const StatusDrawer = dynamic(() => import("@/components/dashboard/StatusDrawer"), { ssr: false });
+
 interface ShellLayoutProps {
     children?: React.ReactNode;
 }
@@ -24,6 +26,7 @@ export function ShellLayout({ children }: ShellLayoutProps) {
     const fetchUserSettings = useCortexStore((s) => s.fetchUserSettings);
     const initializeStream = useCortexStore((s) => s.initializeStream);
     const restorePersistedClientState = useCortexStore((s) => s.restorePersistedClientState);
+    const isStatusDrawerOpen = useCortexStore((s) => s.isStatusDrawerOpen);
 
     useEffect(() => {
         restorePersistedClientState();
@@ -34,8 +37,11 @@ export function ShellLayout({ children }: ShellLayoutProps) {
         fetchServicesStatus();
         initializeStream();
         const interval = setInterval(() => {
+            if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+                return;
+            }
             fetchServicesStatus();
-        }, 6000);
+        }, 20000);
         return () => clearInterval(interval);
     }, [fetchServicesStatus, fetchUserSettings, initializeStream]);
 
@@ -57,7 +63,7 @@ export function ShellLayout({ children }: ShellLayoutProps) {
 
                 <footer
                     data-testid="shell-license-footer"
-                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-cortex-border/60 bg-cortex-surface/60 px-4 py-1.5 text-[11px] text-cortex-text-muted"
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-cortex-border/50 bg-cortex-bg px-4 py-1.5 text-[11px] text-cortex-text-muted/80"
                 >
                     <span>{MYCELIS_COPYRIGHT} · Free software without warranty</span>
                     <span className="flex items-center gap-2">
@@ -84,7 +90,7 @@ export function ShellLayout({ children }: ShellLayoutProps) {
                 <SignalDetailDrawer />
             </div>
 
-            <StatusDrawer />
+            {isStatusDrawerOpen ? <StatusDrawer /> : null}
 
         </div>
     );
