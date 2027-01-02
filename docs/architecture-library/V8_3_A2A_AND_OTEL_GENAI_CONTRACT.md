@@ -1,6 +1,6 @@
 # V8.3 Wave 4 Contract: Dual-Protocol Edge (A2A v1.0 Gateway & OpenTelemetry GenAI Projector)
 
-> Navigation: [Architecture Library Index](ARCHITECTURE_LIBRARY_INDEX.md) | [Durable Execution Contract](V8_3_DURABLE_EXECUTION_AND_REPLAY_CONTRACT.md) | [Sandbox & Budget Contract](V8_3_SANDBOX_AND_BUDGET_GUARD_CONTRACT.md) | [Streaming & Parallel Tools Contract](V8_3_STREAMING_AND_PARALLEL_TOOLS_CONTRACT.md)
+> Navigation: [Project README](../../README.md) | [Docs Home](../README.md) | [Architecture Library Index](ARCHITECTURE_LIBRARY_INDEX.md) | [Durable Execution Contract](V8_3_DURABLE_EXECUTION_AND_REPLAY_CONTRACT.md) | [Sandbox & Budget Contract](V8_3_SANDBOX_AND_BUDGET_GUARD_CONTRACT.md) | [Streaming & Parallel Tools Contract](V8_3_STREAMING_AND_PARALLEL_TOOLS_CONTRACT.md)
 
 ## Table of Contents
 

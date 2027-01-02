@@ -2,9 +2,21 @@
 
 > Navigation: [Project README](../../README.md) | [Docs Home](../README.md)
 
+## Workspace
+
+The single adaptive room (`/dashboard`) where you interact with Soma across three states (`Intent formation` -> `Collaborative understanding` -> `Governed manifestation`). Switching Projects or AI Organizations changes the active working context inside the Workspace rather than creating a separate Soma.
+
+## Project
+
+A durable, tenant-isolated contextual container (`/projects`) for an ongoing initiative. A project holds its own purpose, subordinate project instructions, multiple conversation threads, scoped project memory, and artifacts—and can optionally subscribe to Shared Channels or associate with an AI Organization. Archiving a project is non-destructive.
+
+## Shared Channel
+
+A governed Managed Exchange channel that one or more Projects explicitly subscribe to (`/projects` -> Shared Channels). Subscribing lets Soma pull provenance-tagged shared knowledge across projects without duplicating records or weakening access controls; revoking a subscription cuts access immediately.
+
 ## Organization
 
-An instantiated AI Organization is a dedicated workspace where you work with Soma and teams. Each organization has its own settings, teams, approval policies, and retained outputs.
+An instantiated AI Organization is an optional governed operating structure where you work with Soma, departments, advisors, teams, approval policies, and review/learning automations. One organization can span many Projects.
 
 ## Template
 

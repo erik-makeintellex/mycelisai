@@ -10,11 +10,11 @@
 Soma is your executive orchestrator in a **three-state adaptive workspace** (`Intent formation` -> `Collaborative understanding` -> `Governed manifestation`). Every Workspace message goes to Soma first and receives **plain-language** responses paired with human-readable permission labels.
 
 Soma can:
-- reason through your request (ReAct loop, up to 10 iterations), consult council specialists, and invoke governed internal or MCP tools
-- return a direct answer, a governed proposal, or form an emergent AI Organization (`create_organization`, surfaced in State 3 **Formed Organizations**)
-- launch any of the 12 Playbooks & Deliverable Starters from **`Playbooks`** (`/playbooks`), generate inline images, and execute root-admin configuration across providers, policies, MCP, profiles, groups, and runtime settings
+- reason through your request (ReAct loop, up to 10 iterations), stream incremental tokens, execute concurrent read-only tools, consult council specialists, and invoke governed internal or MCP tools
+- return a direct answer, a governed proposal, form a durable Project (`create_project`), or form an emergent AI Organization (`create_organization`, surfaced in State 3 **Formed Organizations**)
+- launch any of the Starter Workflows & Team Playbooks from **`Playbooks`** (`/playbooks`), generate inline images, and execute root-admin configuration across providers, policies, MCP, profiles, groups, and runtime settings
 
-Workspace opens with Soma active and the live stream started automatically. You can rename Soma from `Settings -> Profile -> Assistant Name`, and root admins can configure organization-wide output-model routing (`single_model` or `detected_output_types`).
+Workspace opens with Soma active and the live stream started automatically. You can rename Soma from `Settings -> Profile -> Assistant Name`, organize ongoing initiatives into isolated **Projects** (`/projects`) with optional **Shared Channels** (see [Projects, Workspace & Shared Channels](projects.md)), and configure organization-wide output-model routing (`single_model` or `detected_output_types`).
 
 ---
 
@@ -119,7 +119,8 @@ For AI Organizations, admins can also assign output models by delivery type:
 - `detected_output_types`: a shared default plus specialized models for general text, research and reasoning, code generation, and vision analysis
 
 Current self-hosted starting points in the product:
-- `Qwen3 8B` for strong general text delivery
+- `gpt-oss:20b` (Ollama native `/api/chat`, `low`/`medium`/`high` effort routing, pinned `keep_alive: -1`) as the primary local planning and tool-calling default on 16 GB+ VRAM hosts
+- `Qwen3 8B` for lightweight general text delivery
 - `Llama 3.1 8B` for research and reasoning
 - `Qwen2.5 Coder 7B` for code generation
 - `LLaVA 7B` for vision analysis

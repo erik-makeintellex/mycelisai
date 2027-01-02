@@ -1,7 +1,7 @@
 # API Reference
 > Navigation: [Project README](../README.md) | [Docs Home](README.md)
 
-> Back to [README](../README.md) | See also: [Swarm Operations](SWARM_OPERATIONS.md) | [Cognitive Architecture](COGNITIVE_ARCHITECTURE.md)
+> Back to [README](../README.md) | See also: [V8.2 / V8.3 API Extensions (`v1.3.0`)](API_V8_3_REFERENCE.md) | [Swarm Operations](SWARM_OPERATIONS.md) | [Cognitive Architecture](COGNITIVE_ARCHITECTURE.md)
 
 ## API TOC
 
@@ -166,7 +166,7 @@ Memory/governance note:
 | `/api/v1/runs/{id}/events` | GET | Full event timeline for a run (`MissionEventEnvelope` records); `/api/v1/runs/{id}/stages` returns the projected V8.3 9-stage operator progression (`intent_received` through `recovery_next_actions`) |
 | `/api/v1/runs/{id}/chain` | GET | Causal chain — parent run → event → trigger → child run traversal |
 | **Intent (CE-1)** | | |
-| `/api/v1/intent/confirm-action` | POST | Consume confirm token, execute governed mutation (`write_file`, `create_team`, `create_organization`, etc.), and return `run_id` plus `output_refs` and optional `organization` (`{id, name, purpose, href}`) when an AI Organization is formed |
+| `/api/v1/intent/confirm-action` | POST | Consume confirm token, execute governed mutation (`write_file`, `create_team`, `create_organization`, `create_project`, etc.), and return `run_id` plus `output_refs` and optional `organization` or `project` payload when formed |
 | `/api/v1/intent/proof/{id}` | GET | Retrieve intent proof bundle by ID |
 | `/api/v1/templates` | GET | List CE-1 orchestration templates or V8 AI Organization starters when `view=organization-starters` |
 | `/api/v1/conversation-templates` | GET/POST | List/create DB-backed reusable Soma/Council/team ask templates |
