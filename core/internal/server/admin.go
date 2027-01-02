@@ -29,6 +29,7 @@ import (
 	"github.com/mycelis/core/internal/signal"
 	"github.com/mycelis/core/internal/state"
 	"github.com/mycelis/core/internal/swarm"
+	"github.com/mycelis/core/internal/telemetry"
 	"github.com/mycelis/core/internal/triggers"
 	"github.com/nats-io/nats.go"
 )
@@ -76,6 +77,7 @@ type AdminServer struct {
 	TemplateBundlesPath string
 	Search              *searchcap.Service
 	AetherRF            *aetherrf.Service
+	GenAI               *telemetry.Projector
 }
 
 func NewAdminServer(r *router.Router, guard *governance.Guard, mem *memory.Service, db *sql.DB, cog *cognitive.Router, soma *swarm.Soma, nc *nats.Conn, stream *signal.StreamHandler, architect *cognitive.MetaArchitect, ov *overseer.Engine, arch *memory.Archivist, mcpSvc *mcp.Service, mcpPool *mcp.ClientPool, mcpLib *mcp.Library, cat *catalogue.Service, art *artifacts.Service, ex *exchange.Service, evStore *events.Store, runsManager *runs.Manager) *AdminServer {
@@ -90,6 +92,10 @@ func NewAdminServer(r *router.Router, guard *governance.Guard, mem *memory.Servi
 	var identityStore *identity.Store
 	if db != nil {
 		identityStore = identity.NewStore(db)
+	}
+	genaiProjector := telemetry.NewProjector(telemetry.NewOTLPHTTPExporterFromEnv(), 256)
+	if evStore != nil {
+		evStore.Subscribe(genaiProjector.HandleEvent)
 	}
 
 	return &AdminServer{
@@ -123,6 +129,7 @@ func NewAdminServer(r *router.Router, guard *governance.Guard, mem *memory.Servi
 		LoopExecution:       NewLoopExecutionTracker(),
 		LoopScheduler:       nil,
 		TemplateBundlesPath: "config/templates",
+		GenAI:               genaiProjector,
 	}
 }
 

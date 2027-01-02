@@ -56,6 +56,11 @@ const (
 	EventSandboxDestroyed EventType = "sandbox.destroyed"
 	EventBudgetConsumed   EventType = "budget.consumed"
 	EventBudgetPaused     EventType = "budget.paused"
+
+	// Dual-protocol edge: A2A v1.0 & OpenTelemetry GenAI (V8.3 Wave 4)
+	EventA2ATaskSubmitted   EventType = "a2a.task.submitted"
+	EventA2ATaskStreamed    EventType = "a2a.task.streamed"
+	EventGenAISpanProjected EventType = "telemetry.genai.projected"
 )
 
 // EventSeverity classifies the operational significance of an event.

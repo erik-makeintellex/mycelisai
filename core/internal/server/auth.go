@@ -179,6 +179,14 @@ func AuthMiddleware(apiKey string, next http.Handler) http.Handler {
 			return
 		}
 
+		// Opt-in public A2A Agent Card discovery (fail-closed by default unless
+		// MYCELIS_A2A_PUBLIC_CARD=true is explicitly enabled by the operator).
+		if r.Method == http.MethodGet && r.URL.Path == "/.well-known/agent-card.json" &&
+			strings.EqualFold(strings.TrimSpace(os.Getenv("MYCELIS_A2A_PUBLIC_CARD")), "true") {
+			next.ServeHTTP(w, r)
+			return
+		}
+
 		// Exempt: CORS preflight
 		if r.Method == "OPTIONS" {
 			next.ServeHTTP(w, r)
