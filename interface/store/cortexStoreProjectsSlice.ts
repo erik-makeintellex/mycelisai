@@ -119,6 +119,7 @@ export function createCortexProjectsSlice(set: CortexSet, get: CortexGet) {
                 if (resolvedActive) {
                     get().setMissionChatScope(buildProjectChatScopeKey(resolvedActive, get().activeProjectThreadSessionId));
                     void get().fetchProjectThreads(resolvedActive);
+                    void get().fetchProjectChannels(resolvedActive);
                 }
             } catch (err: any) {
                 set({
@@ -153,6 +154,7 @@ export function createCortexProjectsSlice(set: CortexSet, get: CortexGet) {
                 }));
                 get().setMissionChatScope(buildProjectChatScopeKey(created.id));
                 void get().fetchProjectThreads(created.id);
+                void get().fetchProjectChannels(created.id);
                 return created;
             } catch (err: any) {
                 set({ projectsError: err?.message || 'Unable to create project.' });
@@ -234,6 +236,7 @@ export function createCortexProjectsSlice(set: CortexSet, get: CortexGet) {
             get().setMissionChatScope(normalized ? buildProjectChatScopeKey(normalized) : null);
             if (normalized) {
                 void get().fetchProjectThreads(normalized);
+                void get().fetchProjectChannels(normalized);
             }
         },
     };

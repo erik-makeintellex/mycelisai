@@ -30,10 +30,12 @@ func respondProjectError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, projects.ErrStoreUnavailable):
 		respondAPIError(w, "Projects store unavailable — database offline", http.StatusServiceUnavailable)
-	case errors.Is(err, projects.ErrUnauthorizedOrg), errors.Is(err, projects.ErrCrossTenantDenied):
+	case errors.Is(err, projects.ErrUnauthorizedOrg), errors.Is(err, projects.ErrUnauthorizedChannel), errors.Is(err, projects.ErrCrossTenantDenied):
 		respondAPIError(w, err.Error(), http.StatusForbidden)
-	case errors.Is(err, projects.ErrNotFound):
-		respondAPIError(w, "Project not found", http.StatusNotFound)
+	case errors.Is(err, projects.ErrProjectArchived):
+		respondAPIError(w, err.Error(), http.StatusConflict)
+	case errors.Is(err, projects.ErrNotFound), errors.Is(err, projects.ErrSubscriptionNotFound):
+		respondAPIError(w, err.Error(), http.StatusNotFound)
 	case errors.Is(err, projects.ErrInvalidInput):
 		respondAPIError(w, err.Error(), http.StatusBadRequest)
 	default:
