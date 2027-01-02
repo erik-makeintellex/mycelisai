@@ -52,8 +52,8 @@ def test_soma_suggestion_bar_defines_three_progressive_engagement_tiers() -> Non
     assert 'data-testid="soma-open-playbooks-link"' in suggestion_bar
     assert "deliverable-starter-" not in suggestion_bar
     assert "orchestration-playbook-starter-" not in suggestion_bar
-    assert "Popular Deliverable Starters" in playbooks_view
-    assert "Orchestration &amp; Council Playbooks" in playbooks_view
+    assert "Popular Starter Workflows" in playbooks_view
+    assert "Team Playbooks" in playbooks_view
 
 
 def test_team_generated_content_access_surfaces_are_wired() -> None:

@@ -281,7 +281,7 @@ Branching and staging: `dev` is the active development and integration branch; `
 
 Copyright (C) 2026 Makeintellex, LLC.
 
-Mycelis is licensed under the [GNU Affero General Public License 3.0 (`AGPL-3.0-only`)](LICENSE), and no other version. You may use, modify, and share Mycelis (including commercially); if you distribute a modified version or let others use a modified version over a network, you must offer them its corresponding source under the same license. See [Licensing](docs/licensing.md) for what that means, how to publish fork source links, third-party dependency compatibility, and separate commercial enterprise licensing terms. Binary release and packaging commands live in [Local Development Workflow](docs/LOCAL_DEV_WORKFLOW.md#binary-release-process) and [Operations](docs/architecture/OPERATIONS.md).
+Mycelis is licensed under the [GNU Affero General Public License 3.0 (`AGPL-3.0-only`)](LICENSE), and no other version. You may use, modify, and share Mycelis (including commercially); if you distribute a modified version or let others use a modified version over a network, you must offer them its corresponding source under the same license. See [Licensing](docs/licensing.md) for what that means, how to publish fork source links, third-party dependency compatibility, and separate commercial licensing for Self-Hosted Enterprise (full enterprise multi-user IAM, federated SAML/OIDC/SSO, optional lifecycle sync, and delegated enterprise admin/recovery flows) and the optional hosted admin control plane. Binary release and packaging commands live in [Local Development Workflow](docs/LOCAL_DEV_WORKFLOW.md#binary-release-process) and [Operations](docs/architecture/OPERATIONS.md).
 
 ## Documentation Responsibilities
 
