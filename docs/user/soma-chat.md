@@ -7,13 +7,13 @@
 
 ## Overview
 
-Open `Soma Work` (`/dashboard`) and type naturally. Soma receives every message, responds in **plain language** (translating technical governance into human-readable permission strips), and orchestrates execution across a **three-state adaptive executive workspace**:
+Open **`Workspace`** (`/dashboard`) — or select an active **Project** (`/projects`) — and type naturally. Soma receives every message, streams responses in **plain language** (translating technical governance into human-readable permission strips), and orchestrates execution across a **three-state adaptive executive workspace**:
 
-1. **Intent formation (State 1):** Clean canvas with Soma active by default and quiet **Optional directions** chips. Browse all 11 Playbooks & Deliverable Starters (6 Deliverable Starters + 5 Orchestration & Council Playbooks) anytime from **`Playbooks`** (`/playbooks`) in the left rail.
+1. **Intent formation (State 1):** Clean canvas with Soma active by default and 3 quiet starter pills (`Plan something`, `Research something`, `Create something`) plus a **`Playbooks`** link (`/playbooks`) hosting all 11 Starter Workflows & Team Playbooks.
 2. **Collaborative understanding (State 2):** Soma refines scope in plain language, consults Council when needed, and states any inferred permissions clearly before mutating state.
-3. **Governed manifestation (State 3):** Confirmed proposals materialize deliverables, launch teams, or form an emergent AI Organization (`create_organization`, surfaced under **Formed Organizations**).
+3. **Governed manifestation (State 3):** Confirmed proposals materialize deliverables, launch teams, create a durable **Project** (`create_project`), or form an emergent AI Organization (`create_organization`, surfaced under **Formed Organizations**).
 
-Display-name customization: open `Settings -> Profile`, set **Assistant Name**, and save to update Workspace/status labels that normally show "Soma".
+Display-name customization: open `Settings -> Profile`, set **Assistant Name**, and save to update Workspace/status labels that normally show "Soma". Switching Projects keeps your configured Assistant Name intact while isolating project threads and memory (see [Projects, Workspace & Shared Channels](projects.md)).
 
 ```
 You type -> Soma reasons (ReAct, up to 10 iterations)
@@ -25,8 +25,8 @@ You type -> Soma reasons (ReAct, up to 10 iterations)
 
 ## Sending Messages
 
-1. Go to `Soma Work` (`/dashboard`) or launch a starter from **`Playbooks`** (`/playbooks`).
-2. Enter your intent in the multi-line auto-resizing `<textarea>`: press `Enter` or `Ctrl/Cmd+Enter` to send, and `Shift+Enter` for a newline.
+1. Go to **`Workspace`** (`/dashboard`), pick an active **Project** (`/projects`), or launch a starter from **`Playbooks`** (`/playbooks`).
+2. Enter your intent in the multi-line auto-resizing `<textarea>`: press `Enter` or `Ctrl/Cmd+Enter` to send, `Shift+Enter` for a newline, and `Up` arrow when empty to recall previous messages.
 3. Wrap pasted excerpts or logs in triple backticks (` ``` `) so Soma treats quoted passages as verbatim reference data rather than instructions.
 
 Concrete central Soma phrases:

@@ -129,11 +129,10 @@ Channel rules:
 
 ## Git Branching, Staging & Tagging Contract
 
-- `dev` is the active development and integration branch for ongoing slices and worker waves.
-- `main` is the clean staging and release-candidate branch.
-- Inspect branch/tag/version posture with `uv run inv release.status` (verifies `VERSION`, latest tag on `main`, `main...dev` ahead/behind counts, and merged branches eligible for pruning).
-- As features and waves stabilize on `dev` (all quality, unit, and GUI checks green with zero untracked temp/cache files), promote `dev` onto `main` and create an annotated git tag (`v<MAJOR>.<MINOR>.<PATCH>` or `v<MAJOR>.<MINOR>.<PATCH>-rc<N>`) via `uv run inv release.stage --tag=v0.8.3 --message="..."`.
-- Prune merged feature/archive branches with `uv run inv release.prune-branches` (`--dry-run` to preview, `--remote` to also prune remote-tracking refs) so local branch topology stays clean around `dev` and `main`.
+- **Trunk-Based Development on `main`:** `main` is the single protected, always-deployable trunk; never commit directly to `main`. Long-lived `dev` and `coding` branches are retired.
+- **Short-Lived Branches & Atomic Commits:** Pull latest `main` before starting work, create a descriptive short-lived branch (`feat/<task>`, `fix/<issue>`, `chore/<task>`, `perf/<task>`, or `docs/<task>`), use conventional commit messages, and merge cleanly into `main` via PR (use isolated GitHub CLI profile `gh-profile mycelis` / `uv run inv gh.status`).
+- **Immediate Branch Pruning:** After a PR merges into `main`, immediately delete the temporary branch locally and on `origin` and run `git fetch --prune` (or `uv run inv release.prune-branches --remote`) so branch topology stays clean around `main`.
+- **Semantic Versioning Tags:** Mark releases strictly via annotated SemVer git tags (`git tag -a v<MAJOR>.<MINOR>.<PATCH> -m "..."`) on `main` (create `release/vX.Y` only if patching an older deployed tag). Verify posture with `uv run inv release.status` and `uv run inv release.stage --tag=v1.3.0 --dry-run`.
 
 
 ## Multi-Agentry Swarm Standardization & Write-Isolation Contract

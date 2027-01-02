@@ -168,7 +168,7 @@ uv run inv logging.check-schema
 uv run inv logging.check-topics
 uv run inv quality.max-lines --limit 300
 uv run inv release.status
-uv run inv release.stage --tag=v1.2.7
+uv run inv release.stage --tag=v1.3.0
 uv run inv release.prune-branches
 ```
 
@@ -176,7 +176,7 @@ uv run inv release.prune-branches
 
 Choose the runtime lane first: Compose for supported home-runtime proof, k3d/Helm for local cluster proof, source lifecycle for implementation, and WSL proof checkout for release-style validation from Windows.
 
-WSL Linux (`~/Projects/mycelisai`) is the primary Stage 1 source-edit, git, and test surface, while guarded `wsl.*` helpers support Windows-initiated parity checks (`dev` is the active development/integration branch; `main` is the clean staging and release-candidate branch promoted via `uv run inv release.stage --tag=v1.2.7` with annotated git tags `v0.8.0-rc1`..`v1.2.7` and merged-branch hygiene via `uv run inv release.prune-branches`):
+WSL Linux (`~/Projects/mycelisai`) is the primary Stage 1 source-edit, git, and test surface, while guarded `wsl.*` helpers support Windows-initiated parity checks. The repository uses **Trunk-Based Development on `main`** (short-lived `feat/*`, `fix/*`, `chore/*`, `perf/*`, `docs/*` branches merged via PR into `main`, then immediately pruned; long-lived `dev` and `coding` branches are retired). Releases are marked on `main` with annotated SemVer git tags (`v0.8.0-rc1`..`v1.3.0`) via `uv run inv release.stage --tag=v1.3.0` and `uv run inv release.prune-branches`. Use isolated GitHub CLI profiles via `uv run inv gh.status` / `gh-profile mycelis`, and keep local Rancher Desktop Docker image retention at `<= 2` versions per `mycelis/*` repo:
 
 ```bash
 uv run inv wsl.status

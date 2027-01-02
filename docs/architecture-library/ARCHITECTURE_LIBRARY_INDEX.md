@@ -2,7 +2,7 @@
 > Navigation: [Project README](../../README.md) | [Docs Home](../README.md)
 
 > Status: Canonical
-> Last Updated: 2026-12-27
+> Last Updated: 2027-01-02
 > Purpose: Maintain one precise, durable documentation surface for product target, runtime structure, UI contract, and delivery proof.
 
 ## TOC
@@ -116,8 +116,12 @@ V8.2/B2+ work may proceed when it is modular and proof-producing. Keep each slic
 31. Use [V8.2 Full Production Architecture](../../architecture/v8-2.md) when checking whether a surface belongs to the active B2+ delivery frame or canonical full production target.
 32. Use [V8 Inter-Agent Communication And Service-Address Architecture](V8_INTERAGENT_COMMUNICATION_AND_SERVICE_ADDRESS_ARCHITECTURE.md) when aligning subject-addressed A2A NATS buses, `OutputRef` claim-check storage, or `ServiceAddressBook` backend resolution across Rancher Desktop, `k3d`, Compose, and Enterprise Kubernetes.
 33. Use [V8.3 Durable Execution And Deterministic Replay Contract](V8_3_DURABLE_EXECUTION_AND_REPLAY_CONTRACT.md) before starting Wave 1 kernel work (`run_steps`, `run_checkpoints`, Hibernate/Hydrate, `ReplayInterceptor`).
-34. Use [V8.3 Manifestation Aspect Composition Contract](V8_3_MANIFESTATION_ASPECT_COMPOSITION_CONTRACT.md) when composing or extending State 3 Governed Manifestation aspects in `interface/components/soma/manifestation/`.
-35. Use [AetherRF Station Connector Contract](AETHERRF_CONNECTOR_CONTRACT.md) when configuring or extending the optional receive-only AetherRF radio observation connector (`core/internal/aetherrf/`).
+34. Use [V8.3 Ephemeral Execution Sandboxes & Economic Circuit Breakers Contract](V8_3_SANDBOX_AND_BUDGET_GUARD_CONTRACT.md) for Wave 2 `SandboxProvider` isolation, Artifact Promotion, and hierarchical `run_budget_ledgers` / Trigger Guard 5.
+35. Use [V8.3 Streaming Cognitive Router & Parallel Tool Dispatch Contract](V8_3_STREAMING_AND_PARALLEL_TOOLS_CONTRACT.md) for Wave 3 fail-closed streaming inference (`/api/v1/chat/stream`) and bounded concurrent read-only tool fan-out.
+36. Use [V8.3 Dual-Protocol Edge Contract (A2A v1.0 & OTel GenAI)](V8_3_A2A_AND_OTEL_GENAI_CONTRACT.md) for Wave 4 A2A v1.0 gateway (`/.well-known/agent-card.json`, `/api/v1/a2a/*`) and default-redacted OTel GenAI spans (`/api/v1/telemetry/genai`).
+37. Use [V8.2 Slice D6 Distributed Execution Contract](V8_3_DISTRIBUTED_EXECUTION_CONTRACT.md) for remote Execution Node registration and NATS dispatch (`/api/v1/execution-nodes*`).
+38. Use [V8.3 Manifestation Aspect Composition Contract](V8_3_MANIFESTATION_ASPECT_COMPOSITION_CONTRACT.md) when composing or extending State 3 Governed Manifestation aspects in `interface/components/soma/manifestation/`.
+39. Use [AetherRF Station Connector Contract](AETHERRF_CONNECTOR_CONTRACT.md) when configuring or extending the optional receive-only AetherRF radio observation connector (`core/internal/aetherrf/`).
 
 Execution governance reminder:
 - [Delivery Governance And Testing V7](DELIVERY_GOVERNANCE_AND_TESTING_V7.md) and [Team Execution And Global State Protocol V7](TEAM_EXECUTION_AND_GLOBAL_STATE_PROTOCOL_V7.md) remain authoritative migration inputs for delivery discipline.

@@ -14,9 +14,9 @@ Use this page when you want to operate Mycelis through the product instead of re
 
 For most user testing and daily operation, start with Soma in the **three-state adaptive workspace** (`Intent formation` -> `Collaborative understanding` -> `Governed manifestation`):
 
-1. Open the Soma workspace (`/dashboard`) or pick a starter from **Playbooks** (`/playbooks`).
-2. Ask for the outcome you want in plain language (or pick a quiet `Optional directions` chip).
-3. Let Soma propose the smallest useful team, direct answer path, or emergent AI Organization formation (`create_organization`).
+1. Open the Soma **Workspace** (`/dashboard`), select or create a **Project** (`/projects`), or pick a starter from **Playbooks** (`/playbooks`).
+2. Ask for the outcome you want in plain language (or pick a quiet starter pill).
+3. Let Soma propose the smallest useful team, direct answer path, durable Project (`create_project`), or emergent AI Organization formation (`create_organization`).
 4. Review visible outputs in chat, **Formed Organizations**, team lead workspaces, or retained deliverables.
 5. Use Settings, Resources, or Memory only when the workflow calls for them.
 
@@ -36,7 +36,8 @@ Concrete requests Soma should understand when the matching capability is configu
 
 ## Core Workflows
 
-- [User & Operator Guide](../USER_GUIDE.md): concise end-to-end overview of Soma, `/playbooks`, 12 deliverable bundles, emergent organizations, and RBAC posture.
+- [User & Operator Guide](../USER_GUIDE.md): concise end-to-end overview of Soma, Projects & Shared Channels, `/playbooks`, deliverable packages, emergent organizations, and RBAC posture.
+- [Projects, Workspace & Shared Channels](projects.md): durable project contexts, isolated threads, opt-in shared channel subscriptions, and intent-driven project formation (`create_project`).
 - [Using Soma Chat](soma-chat.md): central Soma chat, three-state workspace, multi-line prompting, concrete search/team/host-data prompts, generated outputs, team handoffs, and failure recovery.
 - [Workflow Variants And Plan Memory](workflow-variants-and-plan-memory.md): when direct Soma is enough, when a team matters, and how to keep plans through a reboot.
 - [Deployments](deployments.md): unified live hub (`/deployments`, also reached via `Teams` in the primary rail) for standing teams, mission teams, groups, planned departments, and deliverable previews.

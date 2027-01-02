@@ -15,8 +15,9 @@ Use this page as the clean navigation layer between user guidance, developer gui
 
 These are the best entry points for someone using Mycelis through the product:
 
-- **User & Operator Guide**: `./USER_GUIDE.md` for end-to-end Soma starters, stackable work queue, 12 deliverable bundles, live HTML5 preview, memory promotion, and RBAC
+- **User & Operator Guide**: `./USER_GUIDE.md` for end-to-end Soma workspace, Projects & Shared Channels, deliverable packages, live HTML5 preview, memory arbitration, and RBAC
 - **User Docs Home**: `./user/README.md`
+- **Projects, Workspace & Shared Channels**: `./user/projects.md` for how Workspace, Projects, Shared Channels, and AI Organizations work together
 - **Deployment Method Selection**: `./user/deployment-methods.md`
 - **Core Concepts**: `./user/core-concepts.md`
 - **Using Soma Chat**: `./user/soma-chat.md` for central chat, concrete web-search/team/host-data prompts, outputs, and recovery
@@ -60,6 +61,13 @@ These are the active authority surfaces for contributors changing or reviewing t
 - **V8 Mycelis Search Capability Delivery Plan**: `./architecture-library/V8_MYCELIS_SEARCH_CAPABILITY_DELIVERY_PLAN.md`
 - **V8 Compose Personal Owner Deployment Test Plan**: `./architecture-library/V8_COMPOSE_PERSONAL_OWNER_DEPLOYMENT_TEST_PLAN.md`
 - **V8 MVP Media, Team Output, And Template Registry**: `./architecture-library/V8_MVP_MEDIA_TEAM_OUTPUT_AND_TEMPLATE_REGISTRY.md`
+- **V8.3 Durable Execution & Replay Contract (Wave 1)**: `./architecture-library/V8_3_DURABLE_EXECUTION_AND_REPLAY_CONTRACT.md`
+- **V8.3 Ephemeral Sandboxes & Economic Guards Contract (Wave 2)**: `./architecture-library/V8_3_SANDBOX_AND_BUDGET_GUARD_CONTRACT.md`
+- **V8.3 Streaming Router & Parallel Read-Only Tools Contract (Wave 3)**: `./architecture-library/V8_3_STREAMING_AND_PARALLEL_TOOLS_CONTRACT.md`
+- **V8.3 Dual-Protocol Edge Contract — A2A v1.0 & OTel GenAI (Wave 4)**: `./architecture-library/V8_3_A2A_AND_OTEL_GENAI_CONTRACT.md`
+- **V8.2 Slice D6 Distributed Execution Contract**: `./architecture-library/V8_3_DISTRIBUTED_EXECUTION_CONTRACT.md`
+- **AetherRF Optional Station Connector Contract**: `./architecture-library/AETHERRF_CONNECTOR_CONTRACT.md`
+- **API Reference & V8.2/V8.3 Extensions**: `./API_REFERENCE.md` and `./API_V8_3_REFERENCE.md`
 - **V8.2 Production Architecture Target / B2+ Delivery Frame**: `../architecture/v8-2.md`
 - **Operations**: `./architecture/OPERATIONS.md`
 - **Local Dev Workflow**: `./LOCAL_DEV_WORKFLOW.md`

@@ -30,8 +30,9 @@ export const DOC_MANIFEST: DocSection[] = [
     {
         section: "User Guides",
         docs: [
-            { slug: "user-operator-guide", label: "User & Operator Guide", path: "docs/USER_GUIDE.md", description: "End-to-end guide to Soma deliverable starters, stackable work queue, live HTML5 preview, memory promotion, and RBAC" },
-            { slug: "user-docs-home", label: "User Docs Home", path: "docs/user/README.md", description: "Operator-first entry point for Soma, teams, resources, memory, and recovery workflows" },
+            { slug: "user-operator-guide", label: "User & Operator Guide", path: "docs/USER_GUIDE.md", description: "End-to-end guide to Soma Workspace, Projects, Shared Channels, Playbooks, deliverable packages, memory arbitration, and RBAC" },
+            { slug: "user-docs-home", label: "User Docs Home", path: "docs/user/README.md", description: "Operator-first entry point for Soma, Projects, teams, resources, memory, and recovery workflows" },
+            { slug: "projects-guide", label: "Projects & Shared Channels", path: "docs/user/projects.md", description: "How Workspace, durable Projects, isolated threads, Shared Channels, and AI Organizations work together" },
             { slug: "deployment-method-selection", label: "Deployment Method Selection", path: "docs/user/deployment-methods.md", description: "Pick Docker Compose, local k3d, enterprise self-hosted Kubernetes, or edge deployment by target environment" },
             { slug: "core-concepts", label: "Core Concepts", path: "docs/user/core-concepts.md", description: "Soma, Council, Mission, Run, Brain, Event, and Trust in operator language" },
             { slug: "glossary", label: "Glossary", path: "docs/user/glossary.md", description: "Organization, template, team, group, deployment, and knowledge" },
@@ -74,7 +75,8 @@ export const DOC_MANIFEST: DocSection[] = [
     {
         section: "API Reference",
         docs: [
-            { slug: "api-reference", label: "API Reference", path: "docs/API_REFERENCE.md", description: "Endpoint table with request and response shapes" },
+            { slug: "api-reference", label: "API Reference", path: "docs/API_REFERENCE.md", description: "Core endpoint table with request and response shapes" },
+            { slug: "api-v8-3-reference", label: "API Reference (V8.2 / V8.3)", path: "docs/API_V8_3_REFERENCE.md", description: "Projects, Shared Channels, Streaming Chat, Learning Procedures, A2A v1.0, OTel GenAI, Distributed Nodes, and AetherRF endpoints" },
             { slug: "cognitive-architecture", label: "Cognitive Architecture", path: "docs/COGNITIVE_ARCHITECTURE.md", description: "Providers, profiles, embeddings, and AI engine architecture" },
             { slug: "logging-schema", label: "Logging Standard (V7)", path: "docs/logging.md", description: "Mission-events and memory-stream logging contract and taxonomy" },
         ],
@@ -111,6 +113,10 @@ export const DOC_MANIFEST: DocSection[] = [
             { slug: "v8-mvp-media-team-output-template-registry", label: "V8 MVP Media + Team Output", path: "docs/architecture-library/V8_MVP_MEDIA_TEAM_OUTPUT_AND_TEMPLATE_REGISTRY.md", description: "User-output-first media/team proof, Ollama role routing, and conversation-template registry plan" },
             { slug: "v8-2-full-production-architecture", label: "Full Architecture (V8.2)", path: "architecture/v8-2.md", description: "Canonical full production architecture for distributed execution, governed learning, and actuation" },
             { slug: "v8-3-durable-execution-replay", label: "V8.3 Durable Execution & Replay", path: "docs/architecture-library/V8_3_DURABLE_EXECUTION_AND_REPLAY_CONTRACT.md", description: "Frozen Contract #1 for Migration 042 step journaling, Hibernate/Hydrate, zero-leak ReplayInterceptor, and Wave 1-4 convergence" },
+            { slug: "v8-3-sandbox-budget-guard", label: "V8.3 Sandboxes & Budget Guards", path: "docs/architecture-library/V8_3_SANDBOX_AND_BUDGET_GUARD_CONTRACT.md", description: "Wave 2 per-run SandboxProvider isolation, fail-closed Artifact Promotion, and hierarchical economic circuit breakers" },
+            { slug: "v8-3-streaming-parallel-tools", label: "V8.3 Streaming & Parallel Tools", path: "docs/architecture-library/V8_3_STREAMING_AND_PARALLEL_TOOLS_CONTRACT.md", description: "Wave 3 fail-closed streaming cognitive router (/api/v1/chat/stream) and bounded concurrent read-only tool fan-out" },
+            { slug: "v8-3-a2a-otel-genai", label: "V8.3 A2A v1.0 & OTel GenAI", path: "docs/architecture-library/V8_3_A2A_AND_OTEL_GENAI_CONTRACT.md", description: "Wave 4 dual-protocol edge: JWS Agent Cards, A2A v1.0 tasks/SSE, and default-redacted OpenTelemetry GenAI spans" },
+            { slug: "v8-3-distributed-execution", label: "V8.2 Slice D6 Distributed Nodes", path: "docs/architecture-library/V8_3_DISTRIBUTED_EXECUTION_CONTRACT.md", description: "Tenant-isolated, capability-allowlisted remote Execution Node registration and NATS dispatch" },
             { slug: "v8-3-manifestation-aspect-composition", label: "V8.3 Manifestation Aspect Composition", path: "docs/architecture-library/V8_3_MANIFESTATION_ASPECT_COMPOSITION_CONTRACT.md", description: "Registry-driven UI composition contract for State 3 Governed Manifestation aspects and Default vs Proof Details disclosure" },
             { slug: "arch-overview", label: "Overview", path: "docs/architecture/OVERVIEW.md", description: "Philosophy, 4-layer anatomy, phases, and roadmap" },
             { slug: "arch-backend", label: "Backend", path: "docs/architecture/BACKEND.md", description: "Go packages, APIs, DB schema, NATS, and execution pipelines" },

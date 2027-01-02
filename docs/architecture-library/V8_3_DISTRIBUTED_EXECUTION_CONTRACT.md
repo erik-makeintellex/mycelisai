@@ -1,6 +1,6 @@
 # V8.2 Slice D6 Contract: Distributed Execution Layer (Control Plane & Execution Nodes)
 
-> Navigation: [Architecture Library Index](ARCHITECTURE_LIBRARY_INDEX.md) | [V8.2 Architecture](../../architecture/v8-2.md) | [Sandbox & Budget Contract](V8_3_SANDBOX_AND_BUDGET_GUARD_CONTRACT.md) | [Dual-Protocol Edge Contract](V8_3_A2A_AND_OTEL_GENAI_CONTRACT.md)
+> Navigation: [Project README](../../README.md) | [Docs Home](../README.md) | [Architecture Library Index](ARCHITECTURE_LIBRARY_INDEX.md) | [V8.2 Architecture](../../architecture/v8-2.md) | [Sandbox & Budget Contract](V8_3_SANDBOX_AND_BUDGET_GUARD_CONTRACT.md) | [Dual-Protocol Edge Contract](V8_3_A2A_AND_OTEL_GENAI_CONTRACT.md)
 
 ## Table of Contents
 
