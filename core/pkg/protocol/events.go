@@ -61,6 +61,12 @@ const (
 	EventA2ATaskSubmitted   EventType = "a2a.task.submitted"
 	EventA2ATaskStreamed    EventType = "a2a.task.streamed"
 	EventGenAISpanProjected EventType = "telemetry.genai.projected"
+
+	// Distributed Execution Layer (V8.2 Slice D6)
+	EventExecNodeRegistered EventType = "exec.node.registered"
+	EventExecNodeDispatched EventType = "exec.node.dispatched"
+	EventExecNodeCompleted  EventType = "exec.node.completed"
+	EventExecNodeFailed     EventType = "exec.node.failed"
 )
 
 // EventSeverity classifies the operational significance of an event.
