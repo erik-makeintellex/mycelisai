@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/mycelis/core/internal/conversations"
+	"github.com/mycelis/core/internal/runs"
 	"github.com/mycelis/core/pkg/protocol"
 )
 
@@ -25,6 +26,9 @@ func (s *AdminServer) HandleGetRunConversation(w http.ResponseWriter, r *http.Re
 
 	if s.Conversations == nil {
 		respondAPIError(w, "Conversation store not available", http.StatusServiceUnavailable)
+		return
+	}
+	if _, ok := s.verifyRunTenantAccess(w, r, runID); !ok {
 		return
 	}
 
@@ -170,6 +174,16 @@ func (s *AdminServer) HandleGetSessionConversation(w http.ResponseWriter, r *htt
 		respondAPIError(w, "Failed to fetch session conversation", http.StatusInternalServerError)
 		return
 	}
+	if identity := IdentityFromContext(r.Context()); identity != nil {
+		callerTenant := identity.EffectiveTenantID()
+		filtered := make([]conversations.ConversationTurn, 0, len(turns))
+		for _, turn := range turns {
+			if strings.TrimSpace(turn.TenantID) == "" || strings.TrimSpace(turn.TenantID) == callerTenant {
+				filtered = append(filtered, turn)
+			}
+		}
+		turns = filtered
+	}
 
 	respondAPIJSON(w, http.StatusOK, protocol.NewAPISuccess(map[string]interface{}{
 		"session_id": sessionID,
@@ -187,6 +201,9 @@ func (s *AdminServer) HandleRunInterject(w http.ResponseWriter, r *http.Request)
 	runID := r.PathValue("id")
 	if runID == "" {
 		respondAPIError(w, "Missing run ID", http.StatusBadRequest)
+		return
+	}
+	if _, ok := s.verifyRunTenantAccess(w, r, runID); !ok {
 		return
 	}
 
@@ -247,7 +264,7 @@ func (s *AdminServer) HandleRunInterject(w http.ResponseWriter, r *http.Request)
 			}
 			if _, err := s.Conversations.LogTurn(logCtx, protocol.ConversationTurnData{
 				RunID:    runID,
-				TenantID: "default",
+				TenantID: runs.TenantIDFromContext(ctx),
 				AgentID:  targetAgent,
 				Role:     "interjection",
 				Content:  msg,

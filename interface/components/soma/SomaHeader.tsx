@@ -87,16 +87,18 @@ export function SomaHeader({
 
   return (
     <header
-      className={`flex flex-col gap-3 border-b border-cortex-border/70 px-5 ${
-        isIntentFormation ? "py-3" : "py-3.5"
+      className={`flex flex-col gap-3 px-4 sm:px-5 ${
+        isIntentFormation ? "py-2" : "border-b border-cortex-border/70 py-3.5"
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-cortex-primary/25 bg-cortex-primary/10 px-2.5 py-1 text-[11px] font-mono uppercase tracking-[0.18em] text-cortex-primary">
-            <Sparkles className="h-3 w-3" />
-            {assistantName}
-          </div>
+          {!isIntentFormation ? (
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-cortex-primary/25 bg-cortex-primary/10 px-2.5 py-1 text-[11px] font-mono uppercase tracking-[0.18em] text-cortex-primary">
+              <Sparkles className="h-3 w-3" />
+              {assistantName}
+            </div>
+          ) : null}
 
           {contextSelector}
 

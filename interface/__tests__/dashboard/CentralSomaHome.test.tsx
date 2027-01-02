@@ -45,7 +45,7 @@ describe("CentralSomaHome", () => {
         });
     });
 
-    it("keeps the central Soma front page clean with the persistent org selector and reveals the stream in advanced mode", () => {
+    it("keeps the central Soma front page clean with the persistent org selector and reveals the stream in advanced mode", async () => {
         const { rerender } = render(<CentralSomaHome />);
 
         expect(screen.getByTestId("soma-operating-surface")).toBeDefined();
@@ -56,6 +56,6 @@ describe("CentralSomaHome", () => {
 
         useCortexStore.setState({ advancedMode: true });
         rerender(<CentralSomaHome />);
-        expect(screen.getByText("Live team interaction stream")).toBeDefined();
+        expect(await screen.findByText("Live team interaction stream")).toBeDefined();
     }, 15000);
 });

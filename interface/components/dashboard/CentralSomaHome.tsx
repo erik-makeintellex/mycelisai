@@ -1,12 +1,20 @@
 "use client";
 
 import { use, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { readLastOrganization, subscribeLastOrganizationChange } from "@/lib/lastOrganization";
-import CentralActivityStream from "@/components/dashboard/CentralActivityStream";
 import { ActiveProjectBanner } from "@/components/projects/ActiveProjectBanner";
 import { OrganizationContextSelector } from "@/components/soma/OrganizationContextSelector";
 import { SomaOperatingSurface } from "@/components/soma/SomaOperatingSurface";
+import { DEFAULT_SOMA_SUGGESTIONS } from "@/components/soma/somaCatalog";
 import { useCortexStore } from "@/store/useCortexStore";
+
+const QUIET_HOME_SUGGESTIONS = DEFAULT_SOMA_SUGGESTIONS.slice(0, 3);
+
+const CentralActivityStream = dynamic(
+    () => import("@/components/dashboard/CentralActivityStream"),
+    { ssr: false },
+);
 
 type LastOrganization = {
     id: string;
@@ -57,6 +65,7 @@ export default function CentralSomaHome({
                 organizationName={lastOrganization?.name}
                 activeMode={focusedTeam ? `Focused team: ${focusedTeam.name}` : null}
                 focusedTeam={focusedTeam}
+                suggestions={QUIET_HOME_SUGGESTIONS}
                 contextSelector={
                     <OrganizationContextSelector
                         activeOrganizationId={lastOrganization?.id}

@@ -80,8 +80,8 @@ export function IntentFormationCanvas({
                 </h1>
                 <p className="mt-3 max-w-xl text-sm leading-6 text-cortex-text-muted">
                     {organizationName
-                        ? `Working in ${organizationName}. Start in plain language — ${assistantName} shapes direction and brings in the right structure when needed.`
-                        : `Start in plain language. ${assistantName} builds shared understanding and manifests the capabilities, teams, or organization when needed.`}
+                        ? `Working in ${organizationName} with ${assistantName}. Ask a question, explore an idea, or describe what you want to build.`
+                        : `Working with ${assistantName}. Ask a question, explore an idea, or describe what you want to build.`}
                 </p>
                 <div className="mt-7 w-full">
                     <SomaIntentInput

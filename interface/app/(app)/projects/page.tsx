@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, ArrowRight, FolderKanban, Info, Pencil, Plus, RotateCcw } from "lucide-react";
+import { Archive, ArrowRight, FolderKanban, Info, Pencil, Plus, Radio, RotateCcw } from "lucide-react";
+import { ProjectChannelsModal } from "@/components/projects/ProjectChannelsModal";
 import { ProjectFormModal } from "@/components/projects/ProjectFormModal";
 import type { ProjectRecord } from "@/store/cortexStoreProjectsSlice";
 import { useCortexStore } from "@/store/useCortexStore";
@@ -29,6 +30,7 @@ export default function ProjectsPage() {
     const [showArchived, setShowArchived] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
     const [editingProject, setEditingProject] = useState<ProjectRecord | null>(null);
+    const [channelsProject, setChannelsProject] = useState<ProjectRecord | null>(null);
 
     useEffect(() => {
         void fetchProjects(showArchived);
@@ -97,7 +99,8 @@ export default function ProjectsPage() {
                     Selecting a project sets your active working context while keeping one universal{" "}
                     <span className="font-medium text-cortex-text-main">{assistantName}</span>. Threads, subordinate
                     project instructions, and scoped project memory stay isolated per project, and archiving preserves
-                    historical records non-destructively. Governed shared-channel subscriptions connect in Slice P3.
+                    historical records non-destructively. Explicitly subscribed shared channels reference authorized
+                    Managed Exchange knowledge without duplicating records.
                 </p>
             </div>
 
@@ -191,6 +194,17 @@ export default function ProjectsPage() {
                                             <Pencil className="h-3.5 w-3.5" />
                                             <span>Edit</span>
                                         </button>
+                                        {project.status !== "archived" ? (
+                                            <button
+                                                type="button"
+                                                data-testid={`project-channels-${project.id}`}
+                                                onClick={() => setChannelsProject(project)}
+                                                className="inline-flex items-center gap-1 rounded-lg border border-cortex-border bg-cortex-bg px-2.5 py-1.5 text-xs font-medium text-cortex-text-muted transition-colors hover:text-cortex-text-main"
+                                            >
+                                                <Radio className="h-3.5 w-3.5" />
+                                                <span>Channels</span>
+                                            </button>
+                                        ) : null}
                                     </div>
 
                                     {project.status !== "archived" ? (
@@ -222,6 +236,12 @@ export default function ProjectsPage() {
                 }}
                 onSubmitCreate={createProject}
                 onSubmitEdit={updateProject}
+            />
+            <ProjectChannelsModal
+                open={channelsProject !== null}
+                projectId={channelsProject?.id ?? null}
+                projectName={channelsProject?.name ?? ""}
+                onClose={() => setChannelsProject(null)}
             />
         </div>
     );

@@ -8,6 +8,12 @@ func (s *AdminServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/admin/approvals/", s.handleApprovalAction) // Trailing slash for ID parsing
 	mux.HandleFunc("/agents", s.handleAgents)
 	mux.HandleFunc("/healthz", s.handleHealth)
+	mux.HandleFunc("GET /.well-known/agent-card.json", s.HandleAgentCard)
+	mux.HandleFunc("POST /api/v1/a2a/rpc", s.HandleA2AJSONRPC)
+	mux.HandleFunc("POST /api/v1/a2a/messages", s.HandleA2ASendMessage)
+	mux.HandleFunc("POST /api/v1/a2a/messages:stream", s.HandleA2ASendStreamingMessage)
+	mux.HandleFunc("GET /api/v1/a2a/tasks/{id}", s.HandleA2AGetTask)
+	mux.HandleFunc("GET /api/v1/a2a/tasks/{id}/subscribe", s.HandleA2ASubscribeTask)
 
 	// Stream API (guarded — Stream may be nil in degraded mode)
 	if s.Stream != nil {
@@ -44,6 +50,9 @@ func (s *AdminServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/projects/{id}/archive", s.HandleArchiveProject)
 	mux.HandleFunc("GET /api/v1/projects/{id}/threads", s.HandleListProjectThreads)
 	mux.HandleFunc("POST /api/v1/projects/{id}/threads", s.HandleCreateProjectThread)
+	mux.HandleFunc("GET /api/v1/projects/{id}/channels", s.HandleListProjectChannels)
+	mux.HandleFunc("POST /api/v1/projects/{id}/channels", s.HandleSubscribeProjectChannel)
+	mux.HandleFunc("DELETE /api/v1/projects/{id}/channels/{channelId}", s.HandleRevokeProjectChannel)
 
 	mux.HandleFunc("/api/v1/teams", s.HandleTeams)
 	mux.HandleFunc("GET /api/v1/deployments", s.HandleListDeployments)
@@ -101,6 +110,11 @@ func (s *AdminServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/intent/seed/symbiotic", s.handleSymbioticSeed)
 
 	mux.HandleFunc("GET /api/v1/telemetry/compute", s.HandleTelemetry)
+	mux.HandleFunc("GET /api/v1/telemetry/genai", s.HandleListGenAISpans)
+	mux.HandleFunc("GET /api/v1/execution-nodes", s.HandleListExecutionNodes)
+	mux.HandleFunc("POST /api/v1/execution-nodes/register", s.HandleRegisterExecutionNode)
+	mux.HandleFunc("POST /api/v1/execution-nodes/{id}/heartbeat", s.HandleExecutionNodeHeartbeat)
+	mux.HandleFunc("POST /api/v1/execution-nodes/dispatch", s.HandleDispatchExecutionNode)
 	mux.HandleFunc("/api/v1/trust/threshold", s.HandleTrustThreshold)
 	mux.HandleFunc("GET /api/v1/homepage", s.HandleHomepageConfig)
 	mux.HandleFunc("GET /api/v1/memory/search", s.HandleMemorySearch)

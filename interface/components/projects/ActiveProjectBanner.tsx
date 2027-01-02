@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { FolderKanban, MessageSquarePlus, RotateCcw, ShieldCheck } from "lucide-react";
+import { FolderKanban, MessageSquarePlus, Radio, RotateCcw, ShieldCheck } from "lucide-react";
+import { ProjectChannelsModal } from "@/components/projects/ProjectChannelsModal";
 import { useCortexStore } from "@/store/useCortexStore";
 
 export function ActiveProjectBanner() {
@@ -10,9 +12,11 @@ export function ActiveProjectBanner() {
     const selectProject = useCortexStore((s) => s.selectProject);
     const assistantName = useCortexStore((s) => s.assistantName) || "Soma";
     const threadsByProject = useCortexStore((s) => s.projectThreadsByProject);
+    const channelsByProject = useCortexStore((s) => s.projectChannelsByProject);
     const activeThreadSessionId = useCortexStore((s) => s.activeProjectThreadSessionId);
     const createProjectThread = useCortexStore((s) => s.createProjectThread);
     const selectProjectThread = useCortexStore((s) => s.selectProjectThread);
+    const [channelsModalOpen, setChannelsModalOpen] = useState(false);
 
     const activeProject = activeProjectId
         ? projects.find((project) => project.id === activeProjectId && project.status !== "archived") ?? null
@@ -23,6 +27,7 @@ export function ActiveProjectBanner() {
     }
 
     const threads = threadsByProject?.[activeProject.id] ?? [];
+    const subscribedChannels = channelsByProject?.[activeProject.id] ?? [];
 
     return (
         <div
@@ -92,6 +97,20 @@ export function ActiveProjectBanner() {
                     <span>New thread</span>
                 </button>
 
+                <button
+                    type="button"
+                    data-testid="project-channels-btn"
+                    onClick={() => setChannelsModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-cortex-border bg-cortex-bg px-2.5 py-1.5 text-xs font-medium text-cortex-text-muted transition-colors hover:border-cortex-primary/40 hover:text-cortex-text-main"
+                >
+                    <Radio className="h-3.5 w-3.5" />
+                    <span>
+                        {subscribedChannels.length > 0
+                            ? `Channels (${subscribedChannels.length})`
+                            : "Shared channels"}
+                    </span>
+                </button>
+
                 <Link
                     href="/projects"
                     className="rounded-lg border border-cortex-border bg-cortex-bg px-2.5 py-1.5 text-xs font-medium text-cortex-text-muted transition-colors hover:border-cortex-primary/40 hover:text-cortex-text-main"
@@ -108,6 +127,12 @@ export function ActiveProjectBanner() {
                     <span>Return to Workspace</span>
                 </button>
             </div>
+            <ProjectChannelsModal
+                open={channelsModalOpen}
+                projectId={activeProject.id}
+                projectName={activeProject.name}
+                onClose={() => setChannelsModalOpen(false)}
+            />
         </div>
     );
 }

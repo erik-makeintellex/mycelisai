@@ -27,6 +27,7 @@ var permissionLabelReplacements = []struct {
 	{"triggers:auto_execute", "run automatic triggers without approval"},
 	{"generate_blueprint", "draft a workflow plan"},
 	{"create_organization", "create an AI Organization"},
+	{"create_project", "create a durable project"},
 	{"save_cached_image", "save generated media to workspace"},
 	{"external_data_use", "use an external service or data"},
 	{"browser_research", "search and read web pages"},

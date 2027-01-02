@@ -140,9 +140,14 @@ func TestSemanticSearchWithOptions_ProjectChannelAndRestrictedPredicates(t *test
 		"channel_id",
 		"sensitivity_class",
 	}, ".*")
+	mock.ExpectBegin()
+	mock.ExpectExec("SELECT set_config\\('app\\.current_tenant', \\$1, true\\)").
+		WithArgs("tenant-alpha").
+		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery(expectedSQL).
 		WithArgs(sqlmock.AnyArg(), "tenant-alpha", "proj-1", "chan-a", 5).
 		WillReturnRows(rows)
+	mock.ExpectCommit()
 
 	results, err := svc.SemanticSearchWithOptions(context.Background(), []float64{0.1, 0.2}, SemanticSearchOptions{
 		Limit:             5,

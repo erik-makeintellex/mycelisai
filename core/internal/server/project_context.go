@@ -115,7 +115,12 @@ func (s *AdminServer) buildScopedProjectContextBlock(ctx context.Context, pctx *
 		}
 	}
 
-	return strings.Join(sections, "\n\n"), len(recalled)
+	sharedRecalled := s.recallSubscribedSharedChannelKnowledge(ctx, pctx, queryText)
+	if sharedSection := formatSubscribedSharedChannelSection(sharedRecalled); sharedSection != "" {
+		sections = append(sections, sharedSection)
+	}
+
+	return strings.Join(sections, "\n\n"), len(recalled) + len(sharedRecalled)
 }
 
 func (s *AdminServer) recallScopedProjectKnowledge(ctx context.Context, pctx *resolvedProjectContext, queryText string) []memory.VectorResult {

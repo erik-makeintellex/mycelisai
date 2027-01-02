@@ -9,6 +9,7 @@ import type {
 } from '@/store/cortexStoreState';
 import { deriveMissionChatState } from '@/store/cortexStoreChatWorkflow';
 import { initialProjectsState } from '@/store/cortexStoreProjectsSlice';
+import { initialProjectChannelsState } from '@/store/cortexStoreProjectChannelsSlice';
 import { initialProjectThreadsState } from '@/store/cortexStoreProjectThreadsSlice';
 
 type StripActions<T> = {
@@ -158,4 +159,5 @@ export const initialCortexState: StripActions<CortexState> = {
     ...initialProfilesSettingsState,
     ...initialProjectsState,
     ...initialProjectThreadsState,
+    ...initialProjectChannelsState,
 };
