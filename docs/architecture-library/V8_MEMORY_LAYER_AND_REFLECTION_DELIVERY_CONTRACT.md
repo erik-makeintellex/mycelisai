@@ -195,13 +195,11 @@ Coordination rule:
 ## Implementation Sequence
 
 1. `COMPLETE`: introduce `reflection_synthesis` as a governed memory class with private/restricted defaults.
-2. `ACTIVE`: tighten runtime prompts and exchange schema so reflection starts as a classified `LearningCandidate`.
-3. `NEXT`: add typed backend helpers for publishing learning candidates so agents do not hand-build exchange payloads.
-4. `NEXT`: introduce typed trusted-memory control-plane records and evidence anchors above the shared vector substrate.
-5. `NEXT`: add a promotion command that consumes a reviewed exchange candidate and writes to the correct layer.
-6. `NEXT`: add retrieval-time arbitration and contradiction-halt behavior across Soma, team, and governed memory.
-7. `NEXT`: add advanced UI review for learning candidates, confidence, evidence, anchor state, and promotion target.
-8. `NEXT`: add browser proof for a reflection candidate that is captured, reviewed, promoted, and then recalled from `reflection_synthesis`.
+2. `COMPLETE`: tighten runtime prompts and exchange schema so reflection starts as a classified `LearningCandidate`.
+3. `COMPLETE` *(Slice D5)*: `core/internal/learning/` (`Evaluator`, `ToExchangePayload`, `ProcedureStore`) evaluates real run outcomes into classified `LearningCandidate` records on `organization.learning.candidates` and review-gated specialist procedures (`/api/v1/organizations/{id}/learning-procedures` with `admin`/`owner` RBAC promotion into `PROJECT_MEMORY`).
+4. `COMPLETE` *(Slice D5)*: `core/internal/memory/trusted_control.go` + `epistemic.go` enforce retrieval-time 5-tier arbitration, `EvidenceAnchor` provenance separation (`ProvenanceAnchored` vs. `Verified`), backward-compatible `record_kind` (`observation`, `decision`, `interpretation`, `hypothesis`, `expression`, `question`), and fail-closed anti-circumvention contradiction halts.
+5. `NEXT`: add advanced UI review for learning candidates, procedure promotion controls, confidence, evidence, anchor state, and promotion target.
+6. `NEXT`: add browser proof for a reflection candidate that is captured, reviewed, promoted, and then recalled from `reflection_synthesis`.
 
 ## Test Plan
 

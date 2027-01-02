@@ -198,7 +198,7 @@ func (s *AdminServer) executeReviewLoop(home OrganizationHomePayload, profile Lo
 	reviewOutput := buildReviewLoopOutput(home, owner)
 	activityStatus, activitySummary := summarizeActivityFromReview(reviewOutput)
 	if profile.Type == LoopProfileTypeLearning {
-		reviewOutput = buildLearningLoopOutput(home, profile, owner)
+		reviewOutput = s.evaluateLearningLoop(home, profile, owner)
 		activityStatus, activitySummary = summarizeActivityFromLearning(reviewOutput)
 	}
 

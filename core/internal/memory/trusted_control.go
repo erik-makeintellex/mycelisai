@@ -1,7 +1,6 @@
 package memory
 
 import (
-	"fmt"
 	"sort"
 	"strings"
 )
@@ -28,12 +27,16 @@ const (
 )
 
 // EvidenceAnchor links a recalled vector to deterministic execution or artifact lineage.
+// ProvenanceAnchored indicates an event/run/artifact reference is attached;
+// Verified tracks factual/governance verification separately so provenance alone
+// never establishes factual correctness for interpretive or provisional records.
 type EvidenceAnchor struct {
-	ArtifactID string `json:"artifact_id,omitempty"`
-	RunID      string `json:"run_id,omitempty"`
-	SourceKind string `json:"source_kind,omitempty"`
-	TrustClass string `json:"trust_class,omitempty"`
-	Verified   bool   `json:"verified"`
+	ArtifactID         string `json:"artifact_id,omitempty"`
+	RunID              string `json:"run_id,omitempty"`
+	SourceKind         string `json:"source_kind,omitempty"`
+	TrustClass         string `json:"trust_class,omitempty"`
+	ProvenanceAnchored bool   `json:"provenance_anchored"`
+	Verified           bool   `json:"verified"`
 }
 
 // ContradictionHalt records a vector excluded from active recall due to contradiction metadata.
@@ -46,12 +49,13 @@ type ContradictionHalt struct {
 
 // ArbitrationSummary reports the retrieval-time control plane decisions applied to a search set.
 type ArbitrationSummary struct {
-	PrecedenceOrder    []MemoryLayer       `json:"precedence_order"`
-	LayerCounts        map[string]int      `json:"layer_counts"`
-	SupersededFiltered int                 `json:"superseded_filtered"`
-	OverflowTrimmed    int                 `json:"overflow_trimmed"`
-	ContradictionHalts []ContradictionHalt `json:"contradiction_halts,omitempty"`
-	HaltRecommended    bool                `json:"halt_recommended"`
+	PrecedenceOrder         []MemoryLayer            `json:"precedence_order"`
+	LayerCounts             map[string]int           `json:"layer_counts"`
+	SupersededFiltered      int                      `json:"superseded_filtered"`
+	OverflowTrimmed         int                      `json:"overflow_trimmed"`
+	ContradictionHalts      []ContradictionHalt      `json:"contradiction_halts,omitempty"`
+	InterpretiveDivergences []InterpretiveDivergence `json:"interpretive_divergences,omitempty"`
+	HaltRecommended         bool                     `json:"halt_recommended"`
 }
 
 // CanonicalPrecedenceOrder returns the deterministic layer precedence order.
@@ -93,12 +97,16 @@ func ArbitrateVectorResults(results []VectorResult, maxTotal int, maxPerLayer in
 	for idx, item := range results {
 		clonedMeta := cloneMetadata(item.Metadata)
 		layer := classifyMemoryLayer(clonedMeta)
-		status := classifyVerificationStatus(clonedMeta, layer)
+		recordKind, hasKind := NormalizeRecordKind(metaString(clonedMeta, "record_kind"))
+		status := classifyVerificationStatus(clonedMeta, layer, recordKind)
 		anchor := buildEvidenceAnchor(clonedMeta, status)
 
 		clonedMeta["memory_layer"] = string(layer)
 		clonedMeta["verification_status"] = string(status)
 		clonedMeta["evidence_anchor"] = anchor
+		if hasKind {
+			clonedMeta["record_kind"] = string(recordKind)
+		}
 		item.Metadata = clonedMeta
 
 		if status == VerificationSuperseded || metaString(clonedMeta, "superseded_by") != "" {
@@ -108,25 +116,31 @@ func ArbitrateVectorResults(results []VectorResult, maxTotal int, maxPerLayer in
 
 		contradictsID := metaString(clonedMeta, "contradicts_id")
 		if status == VerificationContradicted || contradictsID != "" {
-			reason := metaString(clonedMeta, "contradiction_reason")
-			if reason == "" {
-				reason = metaString(clonedMeta, "reason")
+			reason := contradictionReason(clonedMeta, contradictsID)
+			if MustHaltOnContradiction(layer, recordKind, clonedMeta) {
+				summary.ContradictionHalts = append(summary.ContradictionHalts, ContradictionHalt{
+					VectorID:      item.ID,
+					ContradictsID: contradictsID,
+					Layer:         layer,
+					Reason:        reason,
+				})
+				summary.HaltRecommended = true
+				continue
 			}
-			if reason == "" {
-				if contradictsID != "" {
-					reason = fmt.Sprintf("contradicts vector %s", contradictsID)
-				} else {
-					reason = "contradicted memory claim excluded from active recall"
-				}
-			}
-			summary.ContradictionHalts = append(summary.ContradictionHalts, ContradictionHalt{
+			// Preserve legitimate interpretive/hypothesis disagreement with attribution.
+			clonedMeta["verification_status"] = string(VerificationCandidate)
+			anchor.Verified = false
+			clonedMeta["evidence_anchor"] = anchor
+			item.Metadata = clonedMeta
+			status = VerificationCandidate
+			summary.InterpretiveDivergences = append(summary.InterpretiveDivergences, InterpretiveDivergence{
 				VectorID:      item.ID,
 				ContradictsID: contradictsID,
 				Layer:         layer,
+				RecordKind:    recordKind,
+				AttributedTo:  metaString(clonedMeta, "attributed_to"),
 				Reason:        reason,
 			})
-			summary.HaltRecommended = true
-			continue
 		}
 
 		candidates = append(candidates, classifiedItem{
@@ -194,7 +208,7 @@ func classifyMemoryLayer(meta map[string]any) MemoryLayer {
 	}
 }
 
-func classifyVerificationStatus(meta map[string]any, layer MemoryLayer) MemoryVerificationStatus {
+func classifyVerificationStatus(meta map[string]any, layer MemoryLayer, kind RecordKind) MemoryVerificationStatus {
 	if metaString(meta, "superseded_by") != "" || metaBool(meta, "superseded") {
 		return VerificationSuperseded
 	}
@@ -219,7 +233,9 @@ func classifyVerificationStatus(meta map[string]any, layer MemoryLayer) MemoryVe
 		}
 		return VerificationCandidate
 	}
-	if layer == LayerReflectionMemory {
+	// Non-factual kinds (interpretation, hypothesis, expression, question) retain
+	// candidate status even when provenance-anchored (run_id/artifact_id != "").
+	if IsNonFactualRecordKind(kind) || layer == LayerReflectionMemory {
 		return VerificationCandidate
 	}
 	if layer == LayerGovernedDoctrine || metaString(meta, "artifact_id") != "" || metaString(meta, "run_id") != "" || metaString(meta, "trust_class") == "trusted_internal" {
@@ -233,12 +249,15 @@ func buildEvidenceAnchor(meta map[string]any, status MemoryVerificationStatus) E
 	if sourceKind == "" {
 		sourceKind = metaString(meta, "source")
 	}
+	artifactID := metaString(meta, "artifact_id")
+	runID := metaString(meta, "run_id")
 	return EvidenceAnchor{
-		ArtifactID: metaString(meta, "artifact_id"),
-		RunID:      metaString(meta, "run_id"),
-		SourceKind: sourceKind,
-		TrustClass: metaString(meta, "trust_class"),
-		Verified:   status == VerificationVerified,
+		ArtifactID:         artifactID,
+		RunID:              runID,
+		SourceKind:         sourceKind,
+		TrustClass:         metaString(meta, "trust_class"),
+		ProvenanceAnchored: artifactID != "" || runID != "",
+		Verified:           status == VerificationVerified,
 	}
 }
 
@@ -260,34 +279,4 @@ func precedenceRank(layer MemoryLayer, status MemoryVerificationStatus) int {
 		base += 5
 	}
 	return base
-}
-
-func cloneMetadata(src map[string]any) map[string]any {
-	out := make(map[string]any, len(src)+3)
-	for k, v := range src {
-		out[k] = v
-	}
-	return out
-}
-
-func metaString(meta map[string]any, key string) string {
-	if meta == nil {
-		return ""
-	}
-	raw, ok := meta[key]
-	if !ok || raw == nil {
-		return ""
-	}
-	if s, ok := raw.(string); ok {
-		return strings.TrimSpace(s)
-	}
-	return strings.TrimSpace(fmt.Sprintf("%v", raw))
-}
-
-func metaBool(meta map[string]any, key string) bool {
-	if meta == nil {
-		return false
-	}
-	b, ok := meta[key].(bool)
-	return ok && b
 }

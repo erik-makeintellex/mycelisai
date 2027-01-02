@@ -8,6 +8,8 @@ import type {
     CortexState,
 } from '@/store/cortexStoreState';
 import { deriveMissionChatState } from '@/store/cortexStoreChatWorkflow';
+import { initialProjectsState } from '@/store/cortexStoreProjectsSlice';
+import { initialProjectThreadsState } from '@/store/cortexStoreProjectThreadsSlice';
 
 type StripActions<T> = {
     [K in keyof T as T[K] extends (...args: infer _Args) => unknown ? never : K]: T[K];
@@ -154,4 +156,6 @@ export const initialCortexState: StripActions<CortexState> = {
     ...initialGovernanceOpsState,
     ...initialAutomationRunsState,
     ...initialProfilesSettingsState,
+    ...initialProjectsState,
+    ...initialProjectThreadsState,
 };

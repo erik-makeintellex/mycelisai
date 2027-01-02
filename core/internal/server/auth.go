@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"os"
 	"strings"
+
+	"github.com/mycelis/core/internal/runs"
 )
 
 // contextKey is an unexported type for context keys in this package.
@@ -19,12 +21,24 @@ const ctxKeyIdentity contextKey = "identity"
 type RequestIdentity struct {
 	UserID        string   `json:"user_id"`
 	Username      string   `json:"username"`
+	TenantID      string   `json:"tenant_id,omitempty"`
 	Role          string   `json:"role"`
 	EffectiveRole string   `json:"effective_role,omitempty"`
 	PrincipalType string   `json:"principal_type,omitempty"`
 	AuthSource    string   `json:"auth_source,omitempty"`
 	BreakGlass    bool     `json:"break_glass,omitempty"`
 	Scopes        []string `json:"scopes,omitempty"`
+}
+
+// EffectiveTenantID returns the caller's tenant scope or "default" when unset.
+func (id *RequestIdentity) EffectiveTenantID() string {
+	if id == nil {
+		return "default"
+	}
+	if trimmed := strings.TrimSpace(id.TenantID); trimmed != "" {
+		return trimmed
+	}
+	return "default"
 }
 
 type identityConfiguration struct {
@@ -210,6 +224,7 @@ func AuthMiddleware(apiKey string, next http.Handler) http.Handler {
 		}
 
 		ctx := context.WithValue(r.Context(), ctxKeyIdentity, identity)
+		ctx = runs.WithTenantID(ctx, identity.EffectiveTenantID())
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

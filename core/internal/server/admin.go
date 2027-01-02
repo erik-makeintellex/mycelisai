@@ -17,9 +17,11 @@ import (
 	"github.com/mycelis/core/internal/governance"
 	"github.com/mycelis/core/internal/identity"
 	"github.com/mycelis/core/internal/inception"
+	"github.com/mycelis/core/internal/learning"
 	"github.com/mycelis/core/internal/mcp"
 	"github.com/mycelis/core/internal/memory"
 	"github.com/mycelis/core/internal/overseer"
+	"github.com/mycelis/core/internal/projects"
 	"github.com/mycelis/core/internal/reactive"
 	"github.com/mycelis/core/internal/router"
 	"github.com/mycelis/core/internal/runs"
@@ -65,10 +67,12 @@ type AdminServer struct {
 	GroupBus *GroupBusMonitor
 	// V8 AI Organization entry flow support.
 	Organizations       *OrganizationStore
+	Projects            *projects.Store
 	LoopProfiles        *LoopProfileStore
 	LoopResults         *LoopResultStore
 	LoopExecution       *LoopExecutionTracker
 	LoopScheduler       *LoopScheduler
+	LearningProcedures  *learning.ProcedureStore
 	TemplateBundlesPath string
 	Search              *searchcap.Service
 	AetherRF            *aetherrf.Service
@@ -113,6 +117,7 @@ func NewAdminServer(r *router.Router, guard *governance.Guard, mem *memory.Servi
 		Reactive:            reactiveEngine,
 		GroupBus:            NewGroupBusMonitor(),
 		Organizations:       NewOrganizationStoreForDB(db),
+		Projects:            projects.NewStore(db),
 		LoopProfiles:        NewLoopProfileStore(),
 		LoopResults:         NewLoopResultStore(),
 		LoopExecution:       NewLoopExecutionTracker(),

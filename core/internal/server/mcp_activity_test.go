@@ -26,14 +26,14 @@ func TestHandleMCPActivity_ReturnsPersistedMCPUsage(t *testing.T) {
 	metadata := []byte(`{"source_kind":"mcp","mcp":{"server_id":"srv-001","server_name":"filesystem","tool_name":"read_file","state":"completed","run_id":"run-1","source_team":"alpha","agent_id":"soma-admin"}}`)
 
 	mock.ExpectQuery("SELECT i.id, i.channel_id, c.name, i.schema_id, i.payload, i.created_by").
-		WithArgs("browser.research.results", nil, 10).
+		WithArgs("default", "browser.research.results", nil, 10).
 		WillReturnRows(sqlmock.NewRows(exchangeItemColumns()).
 			AddRow(itemID.String(), channelID.String(), "browser.research.results", "ToolResult", payload, "mcp:filesystem", "", nil, "advanced", "team_scoped", "mcp", "alpha", "soma", "", []byte(`[]`), "browser_research", "bounded_external", true, metadata, "Read workspace brief successfully.", now))
 	mock.ExpectQuery("SELECT i.id, i.channel_id, c.name, i.schema_id, i.payload, i.created_by").
-		WithArgs("media.image.output", nil, 10).
+		WithArgs("default", "media.image.output", nil, 10).
 		WillReturnRows(sqlmock.NewRows(exchangeItemColumns()))
 	mock.ExpectQuery("SELECT i.id, i.channel_id, c.name, i.schema_id, i.payload, i.created_by").
-		WithArgs("api.data.output", nil, 10).
+		WithArgs("default", "api.data.output", nil, 10).
 		WillReturnRows(sqlmock.NewRows(exchangeItemColumns()))
 
 	rr := doAuthenticatedRequest(t, http.HandlerFunc(s.handleMCPActivity), "GET", "/api/v1/mcp/activity?limit=10", "")

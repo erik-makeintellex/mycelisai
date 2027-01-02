@@ -3,6 +3,7 @@
 import { use, useEffect, useMemo, useState } from "react";
 import { readLastOrganization, subscribeLastOrganizationChange } from "@/lib/lastOrganization";
 import CentralActivityStream from "@/components/dashboard/CentralActivityStream";
+import { ActiveProjectBanner } from "@/components/projects/ActiveProjectBanner";
 import { OrganizationContextSelector } from "@/components/soma/OrganizationContextSelector";
 import { SomaOperatingSurface } from "@/components/soma/SomaOperatingSurface";
 import { useCortexStore } from "@/store/useCortexStore";
@@ -51,6 +52,7 @@ export default function CentralSomaHome({
 
     return (
         <section className="space-y-4">
+            <ActiveProjectBanner />
             <SomaOperatingSurface
                 organizationName={lastOrganization?.name}
                 activeMode={focusedTeam ? `Focused team: ${focusedTeam.name}` : null}

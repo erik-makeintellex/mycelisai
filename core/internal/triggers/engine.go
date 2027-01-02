@@ -17,12 +17,13 @@ import (
 // It subscribes to the CTS event bus and applies cooldown, recursion,
 // and concurrency guards before firing.
 type Engine struct {
-	store  *Store
-	events *events.Store
-	runs   *runs.Manager
-	nc     *nats.Conn
-	sub    *nats.Subscription
-	mu     sync.Mutex
+	store   *Store
+	events  *events.Store
+	runs    *runs.Manager
+	budgets *BudgetManager
+	nc      *nats.Conn
+	sub     *nats.Subscription
+	mu      sync.Mutex
 }
 
 // NewEngine creates a trigger engine wired to the rule store, event store, and run manager.
@@ -159,6 +160,11 @@ func (e *Engine) evaluateRuleWithContext(ctx context.Context, rule *TriggerRule,
 	// ── Guard 4: Condition match (fail-closed) ───────────────────
 	if matched, reason := evaluateCondition(rule.Condition, evalCtx); !matched {
 		e.logSkip(ctx, ruleID, eventID, "condition_not_met", "%s", reason)
+		return
+	}
+
+	// ── Guard 5: Hierarchical Economic Circuit Breaker (Wave 2) ──
+	if !e.checkBudgetGuard(ctx, rule, eventID, sourceRunID) {
 		return
 	}
 

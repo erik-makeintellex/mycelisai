@@ -55,7 +55,8 @@ def test_three_state_adaptive_workspace_and_quiet_chrome_contracts() -> None:
 
     rail = (REPO_ROOT / "interface" / "components" / "shell" / "ZoneA_Rail.tsx").read_text(encoding="utf-8")
     assert 'data-testid="nav-builder-workspace-toggle"' in rail
-    assert "Admin &amp; Tools" in rail
+    assert "Manage" in rail
+    assert "ZoneAProjectsSection" in rail
 
 
 def test_emergent_organization_and_collaborative_understanding_contracts() -> None:

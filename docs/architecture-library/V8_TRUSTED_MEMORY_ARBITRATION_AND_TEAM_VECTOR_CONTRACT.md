@@ -228,7 +228,7 @@ Coordination rule:
 
 1. `REQUIRED`: document the trusted-memory topology and arbitration order across canonical and user-facing docs.
 2. `NEXT`: add `memory_records` and `memory_event_anchors` schema plus read models that link existing durable memory rows to those records.
-3. `NEXT`: add typed helpers for creating anchored `LearningCandidate` items so teams do not hand-build promotion payloads.
+3. `COMPLETE` *(Slice D5)*: `core/internal/learning/` (`ToExchangePayload`) provides typed helpers for publishing anchored `LearningCandidate` items, and `core/internal/memory/epistemic.go` enforces `record_kind` separation (`ProvenanceAnchored` vs. `Verified`) and fail-closed contradiction halts across `GOVERNED_DOCTRINE`, disputed observations/decisions, legacy records, and anti-circumvention targets while preserving attributed `InterpretiveDivergences`.
 4. `NEXT`: route team-shared memory writes through `memory_records` so `AGENT_MEMORY` becomes a first-class team lane rather than metadata convention only.
 5. `NEXT`: route Soma personal memory writes through the same control plane so `SOMA_MEMORY` becomes first-class and auditable.
 6. `NEXT`: introduce retrieval-time arbitration and conflict halts before any policy-shaping or mutating action.

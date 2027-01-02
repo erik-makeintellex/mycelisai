@@ -8,6 +8,8 @@ import { initialCortexState } from '@/store/cortexStoreInitialState';
 import { createCortexMcpSlice } from '@/store/cortexStoreMcpSlice';
 import { createCortexMissionChatSlice } from '@/store/cortexStoreMissionChatSlice';
 import { createCortexMissionDraftSlice } from '@/store/cortexStoreMissionDraftSlice';
+import { createCortexProjectsSlice } from '@/store/cortexStoreProjectsSlice';
+import { createCortexProjectThreadsSlice } from '@/store/cortexStoreProjectThreadsSlice';
 import { createCortexProposalExecutionSlice } from '@/store/cortexStoreProposalExecutionSlice';
 import { createCortexResourceCatalogSlice } from '@/store/cortexStoreResourceCatalogSlice';
 import { createCortexRuntimeSlice } from '@/store/cortexStoreRuntimeSlice';
@@ -25,11 +27,13 @@ function createCortexComposition(set: CortexSet, get: CortexGet) {
         ...createCortexGraphUiSlice(set, get),
         ...createCortexStreamSlice(set, get),
 
-        // Resources + settings surfaces
+        // Resources + settings + durable projects
         ...createCortexResourceCatalogSlice(set, get),
         ...createCortexMcpSlice(set, get),
         ...createCortexAetherrfSlice(set),
         ...createCortexUserSettingsSlice(set, get),
+        ...createCortexProjectsSlice(set, get),
+        ...createCortexProjectThreadsSlice(set, get),
 
         // Mission chat + governance contract
         ...createCortexMissionChatSlice(set, get),
