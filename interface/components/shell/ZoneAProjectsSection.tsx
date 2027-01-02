@@ -24,9 +24,9 @@ export function ZoneAProjectsSection({ collapsed }: { collapsed: boolean }) {
         }
     }, [fetchProjects]);
 
-    const visibleProjects = (projects ?? [])
-        .filter((project) => project.status !== "archived")
-        .slice(0, 5);
+    const activeProjects = (projects ?? []).filter((project) => project.status !== "archived");
+    const visibleProjects = activeProjects.slice(0, 3);
+    const hasMoreProjects = activeProjects.length > visibleProjects.length;
     const isProjectsRoute = pathname === "/projects" || pathname?.startsWith("/projects/") === true;
 
     if (collapsed) {
@@ -67,26 +67,17 @@ export function ZoneAProjectsSection({ collapsed }: { collapsed: boolean }) {
             <div className="flex items-center gap-1">
                 <Link
                     href="/projects"
-                    title="Projects"
+                    title="Projects — Durable contexts"
                     aria-label="Projects"
                     data-testid="nav-projects"
-                    className={`flex flex-1 items-center justify-center rounded-lg p-2.5 transition-all duration-200 md:justify-start ${
+                    className={`flex flex-1 items-center justify-center rounded-lg px-2.5 py-2 transition-all duration-200 md:justify-start ${
                         isProjectsRoute
                             ? "bg-cortex-primary text-cortex-bg shadow-[0_4px_14px_0_rgba(75,78,109,0.28)]"
                             : "text-cortex-text-muted hover:bg-cortex-bg hover:text-cortex-text-main"
                     }`}
                 >
-                    <FolderKanban className="h-5 w-5 flex-shrink-0" />
-                    <span className="ml-3 hidden min-w-0 md:block">
-                        <span className="block truncate text-sm font-medium">Projects</span>
-                        <span
-                            className={`block truncate text-xs ${
-                                isProjectsRoute ? "text-cortex-bg/80" : "text-cortex-text-muted/80"
-                            }`}
-                        >
-                            Durable contexts
-                        </span>
-                    </span>
+                    <FolderKanban className="h-4 w-4 flex-shrink-0" />
+                    <span className="ml-3 hidden min-w-0 truncate text-sm font-medium md:block">Projects</span>
                 </Link>
                 <button
                     type="button"
@@ -128,6 +119,14 @@ export function ZoneAProjectsSection({ collapsed }: { collapsed: boolean }) {
                             </button>
                         );
                     })}
+                    {hasMoreProjects ? (
+                        <Link
+                            href="/projects"
+                            className="block rounded-lg px-2.5 py-1 text-[11px] text-cortex-text-muted/80 transition-colors hover:text-cortex-primary"
+                        >
+                            All projects ({activeProjects.length})
+                        </Link>
+                    ) : null}
                 </div>
             ) : null}
 

@@ -87,9 +87,15 @@ export function SomaOperatingSurface({
     </button>
   ) : null;
 
+  const isIntentFormation = workspaceState === "intent_formation";
+
   return (
     <section
-      className="flex min-h-[calc(100vh-8rem)] flex-col overflow-hidden rounded-3xl border border-cortex-border/80 bg-cortex-surface shadow-[0_18px_40px_rgba(148,163,184,0.14)]"
+      className={
+        isIntentFormation
+          ? "flex min-h-[calc(100vh-8rem)] flex-col overflow-hidden rounded-2xl bg-cortex-bg"
+          : "flex min-h-[calc(100vh-8rem)] flex-col overflow-hidden rounded-3xl border border-cortex-border/80 bg-cortex-surface shadow-[0_18px_40px_rgba(148,163,184,0.14)]"
+      }
       data-testid="soma-operating-surface"
       data-workspace-state={workspaceState}
     >
@@ -103,7 +109,7 @@ export function SomaOperatingSurface({
         workspaceState={workspaceState}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col space-y-4 p-4 sm:p-5">
+      <div className={`flex min-h-0 flex-1 flex-col space-y-4 ${isIntentFormation ? "p-2 sm:p-4" : "p-4 sm:p-5"}`}>
         <div
           className={
             showManifestationPane
@@ -114,8 +120,8 @@ export function SomaOperatingSurface({
           <div
             data-testid="central-soma-chat-frame"
             className={`flex min-h-[520px] flex-1 flex-col overflow-hidden rounded-2xl ${
-              workspaceState === "intent_formation"
-                ? "bg-cortex-bg/40"
+              isIntentFormation
+                ? "bg-transparent"
                 : "h-[calc(100vh-13rem)] min-h-[520px] border border-cortex-border bg-cortex-bg"
             }`}
           >

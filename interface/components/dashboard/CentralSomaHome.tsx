@@ -1,12 +1,17 @@
 "use client";
 
 import { use, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { readLastOrganization, subscribeLastOrganizationChange } from "@/lib/lastOrganization";
-import CentralActivityStream from "@/components/dashboard/CentralActivityStream";
 import { ActiveProjectBanner } from "@/components/projects/ActiveProjectBanner";
 import { OrganizationContextSelector } from "@/components/soma/OrganizationContextSelector";
 import { SomaOperatingSurface } from "@/components/soma/SomaOperatingSurface";
 import { useCortexStore } from "@/store/useCortexStore";
+
+const CentralActivityStream = dynamic(
+    () => import("@/components/dashboard/CentralActivityStream"),
+    { ssr: false },
+);
 
 type LastOrganization = {
     id: string;

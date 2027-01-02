@@ -49,6 +49,7 @@ export default function MissionControlChat({
     const setCouncilTarget = useCortexStore((s) => s.setCouncilTarget);
     const fetchCouncilMembers = useCortexStore((s) => s.fetchCouncilMembers);
     const selectedTeamId = useCortexStore((s) => s.selectedTeamId);
+    const activeProjectId = useCortexStore((s) => s.activeProjectId);
     const teamsDetail = useCortexStore((s) => s.teamsDetail);
     const advancedMode = useCortexStore((s) => s.advancedMode);
 
@@ -77,7 +78,11 @@ export default function MissionControlChat({
         }
     }, [setCouncilTarget]);
 
-    useEffect(() => { setMissionChatScope(organizationId ?? null); }, [organizationId, setMissionChatScope]);
+    useEffect(() => {
+        if (!activeProjectId) {
+            setMissionChatScope(organizationId ?? null);
+        }
+    }, [activeProjectId, organizationId, setMissionChatScope]);
     useEffect(() => { setDirectTarget(councilTarget === "admin" ? null : councilTarget); }, [councilTarget]);
     useEffect(() => {
         if (!showAdvancedRouting) { setFetchedMembers(false); return; }
