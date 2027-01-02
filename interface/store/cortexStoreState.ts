@@ -2,6 +2,7 @@ import type { OnEdgesChange, OnNodesChange } from 'reactflow';
 import type { ServicesStatusFailure } from '@/lib/coreReachability';
 import type { MissionChatFailure } from '@/lib/missionChatFailure';
 import type { CortexProjectsContract } from '@/store/cortexStoreProjectsSlice';
+import type { CortexProjectThreadsContract } from '@/store/cortexStoreProjectThreadsSlice';
 import type { ConversationTurn } from '@/types/conversations';
 import type {
     AgentManifest,
@@ -275,4 +276,5 @@ export interface CortexState
     CortexGovernanceOpsContract,
     CortexAutomationRunsContract,
     CortexProfilesSettingsContract,
-    CortexProjectsContract {}
+    CortexProjectsContract,
+    CortexProjectThreadsContract {}

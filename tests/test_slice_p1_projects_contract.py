@@ -44,6 +44,6 @@ def test_p1_projects_api_security_and_ui_honesty_contract():
 
     for label in ("Workspace", "Library", "Activity", "Manage"):
         assert label in rail_tsx
-    assert "Slice P2" in banner_tsx
+    assert "project-continuity-notice" in banner_tsx
     assert "bg-white" not in banner_tsx
     assert "bg-white" not in page_tsx

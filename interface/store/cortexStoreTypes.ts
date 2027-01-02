@@ -7,3 +7,4 @@ export type {
     ProjectStatus,
     ProjectUpdateInput,
 } from '@/store/cortexStoreProjectsSlice';
+export type { ProjectThreadRecord } from '@/store/cortexStoreProjectThreadsSlice';

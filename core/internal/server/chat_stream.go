@@ -12,6 +12,7 @@ import (
 type chatStreamRequest struct {
 	Profile        string                     `json:"profile,omitempty"`
 	Provider       string                     `json:"provider,omitempty"`
+	ProjectID      string                     `json:"project_id,omitempty"`
 	Prompt         string                     `json:"prompt,omitempty"`
 	Messages       []cognitive.ChatMessage    `json:"messages,omitempty"`
 	ThinkingEffort string                     `json:"thinking_effort,omitempty"`
@@ -52,16 +53,36 @@ func (s *AdminServer) HandleChatStream(w http.ResponseWriter, r *http.Request) {
 		callerRole = identity.Role
 	}
 
+	queryForRecall := strings.TrimSpace(reqBody.Prompt)
+	if queryForRecall == "" && len(reqBody.Messages) > 0 {
+		queryForRecall = strings.TrimSpace(reqBody.Messages[len(reqBody.Messages)-1].Content)
+	}
+	projectCtx, projectOK := s.resolveValidatedProjectContext(w, r, reqBody.ProjectID, queryForRecall)
+	if !projectOK {
+		return
+	}
+
+	messages := append([]cognitive.ChatMessage(nil), reqBody.Messages...)
+	recalledCount := 0
+	if projectCtx != nil && strings.TrimSpace(projectCtx.ContextBlock) != "" {
+		recalledCount = projectCtx.RecalledCount
+		if len(messages) == 0 && strings.TrimSpace(reqBody.Prompt) != "" {
+			messages = []cognitive.ChatMessage{{Role: "user", Content: reqBody.Prompt}}
+		}
+		messages = append([]cognitive.ChatMessage{{Role: "system", Content: projectCtx.ContextBlock}}, messages...)
+	}
+
 	inferReq := cognitive.InferRequest{
 		Profile:        profile,
 		Provider:       strings.TrimSpace(reqBody.Provider),
 		Prompt:         reqBody.Prompt,
-		Messages:       reqBody.Messages,
+		Messages:       messages,
 		ThinkingEffort: strings.TrimSpace(reqBody.ThinkingEffort),
 		Tools:          reqBody.Tools,
 		Disclosure: &cognitive.OutboundDisclosurePolicy{
 			DataClassification:       cognitive.ClassificationRestricted,
-			ContainsConversationHist: len(reqBody.Messages) > 0,
+			ContainsConversationHist: len(messages) > 0,
+			ContainsRecalledMemory:   recalledCount > 0,
 			ContainsPrivateContext:   true,
 			AuthorizedExternal:       reqBody.AuthorizedExt,
 			CallerRole:               callerRole,

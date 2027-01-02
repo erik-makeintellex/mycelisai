@@ -72,7 +72,10 @@ export function createCortexMissionChatSlice(
                 try {
                     const messages = buildRecentMissionMessages(get().missionChat);
                     const teamContext = resolveSelectedTeamContext(get);
-                    const sessionId = loadOrCreateChatSessionId(get().workspaceChatScope);
+                    const scope = get().workspaceChatScope;
+                    const activeProjectId = get().activeProjectId;
+                    const sessionId = (activeProjectId ? get().activeProjectThreadSessionId : null) ?? loadOrCreateChatSessionId(scope);
+                    const organizationId = scope && !scope.startsWith('project:') ? scope : undefined;
 
                     const res = await fetch(chatRoute, {
                         method: 'POST',
@@ -80,7 +83,8 @@ export function createCortexMissionChatSlice(
                         body: JSON.stringify({
                             messages,
                             session_id: sessionId ?? undefined,
-                            organization_id: get().workspaceChatScope ?? undefined,
+                            organization_id: organizationId,
+                            project_id: activeProjectId ?? undefined,
                             team_id: teamContext?.id,
                             team_name: teamContext?.name,
                         }),

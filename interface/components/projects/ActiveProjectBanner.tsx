@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FolderKanban, Info, RotateCcw } from "lucide-react";
+import { FolderKanban, MessageSquarePlus, RotateCcw, ShieldCheck } from "lucide-react";
 import { useCortexStore } from "@/store/useCortexStore";
 
 export function ActiveProjectBanner() {
@@ -9,6 +9,10 @@ export function ActiveProjectBanner() {
     const activeProjectId = useCortexStore((s) => s.activeProjectId);
     const selectProject = useCortexStore((s) => s.selectProject);
     const assistantName = useCortexStore((s) => s.assistantName) || "Soma";
+    const threadsByProject = useCortexStore((s) => s.projectThreadsByProject);
+    const activeThreadSessionId = useCortexStore((s) => s.activeProjectThreadSessionId);
+    const createProjectThread = useCortexStore((s) => s.createProjectThread);
+    const selectProjectThread = useCortexStore((s) => s.selectProjectThread);
 
     const activeProject = activeProjectId
         ? projects.find((project) => project.id === activeProjectId && project.status !== "archived") ?? null
@@ -18,10 +22,12 @@ export function ActiveProjectBanner() {
         return null;
     }
 
+    const threads = threadsByProject?.[activeProject.id] ?? [];
+
     return (
         <div
             data-testid="active-project-banner"
-            className="flex flex-col gap-2 rounded-2xl border border-cortex-primary/30 bg-cortex-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-2.5 rounded-2xl border border-cortex-primary/30 bg-cortex-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
         >
             <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -46,15 +52,46 @@ export function ActiveProjectBanner() {
                     data-testid="project-continuity-notice"
                     className="inline-flex items-center gap-1.5 text-[11px] text-cortex-text-muted/90"
                 >
-                    <Info className="h-3 w-3 flex-shrink-0 text-cortex-info" />
+                    <ShieldCheck className="h-3.5 w-3.5 flex-shrink-0 text-cortex-success" />
                     <span>
-                        Project context saved for organization &amp; navigation. Project-scoped memory and thread
-                        continuity activate in Slice P2 — messages currently use your standard workspace scope.
+                        Project-scoped continuity active — threads, subordinate project instructions, and authorized
+                        project memory stay isolated to this project.
                     </span>
                 </p>
             </div>
 
-            <div className="flex flex-shrink-0 items-center gap-2">
+            <div className="flex flex-wrap flex-shrink-0 items-center gap-2">
+                {threads.length > 0 ? (
+                    <select
+                        aria-label="Project threads"
+                        data-testid="project-thread-select"
+                        value={activeThreadSessionId ?? ""}
+                        onChange={(e) => {
+                            if (e.target.value) {
+                                selectProjectThread(activeProject.id, e.target.value);
+                            }
+                        }}
+                        className="max-w-[180px] rounded-lg border border-cortex-border bg-cortex-bg px-2 py-1.5 text-xs text-cortex-text-main focus:border-cortex-primary focus:outline-none"
+                    >
+                        <option value="">Default project thread</option>
+                        {threads.map((thread) => (
+                            <option key={thread.id} value={thread.session_id}>
+                                {thread.title}
+                            </option>
+                        ))}
+                    </select>
+                ) : null}
+
+                <button
+                    type="button"
+                    data-testid="project-new-thread-btn"
+                    onClick={() => void createProjectThread(activeProject.id)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-cortex-border bg-cortex-bg px-2.5 py-1.5 text-xs font-medium text-cortex-text-muted transition-colors hover:border-cortex-primary/40 hover:text-cortex-text-main"
+                >
+                    <MessageSquarePlus className="h-3.5 w-3.5" />
+                    <span>New thread</span>
+                </button>
+
                 <Link
                     href="/projects"
                     className="rounded-lg border border-cortex-border bg-cortex-bg px-2.5 py-1.5 text-xs font-medium text-cortex-text-muted transition-colors hover:border-cortex-primary/40 hover:text-cortex-text-main"

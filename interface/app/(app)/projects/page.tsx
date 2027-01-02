@@ -95,9 +95,9 @@ export default function ProjectsPage() {
                 <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-cortex-info" />
                 <p>
                     Selecting a project sets your active working context while keeping one universal{" "}
-                    <span className="font-medium text-cortex-text-main">{assistantName}</span>. Archiving a project
-                    preserves historical records non-destructively. Project-scoped memory recall and thread
-                    isolation connect in Slice P2.
+                    <span className="font-medium text-cortex-text-main">{assistantName}</span>. Threads, subordinate
+                    project instructions, and scoped project memory stay isolated per project, and archiving preserves
+                    historical records non-destructively. Governed shared-channel subscriptions connect in Slice P3.
                 </p>
             </div>
 
