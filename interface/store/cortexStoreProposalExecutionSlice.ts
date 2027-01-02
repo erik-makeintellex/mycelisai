@@ -16,6 +16,7 @@ import type {
 } from '@/store/cortexStoreTypes';
 import type { CortexGet, CortexSet, CortexSlice } from '@/store/cortexStoreSliceTypes';
 import { normalizeOutputRefs } from '@/store/cortexStoreOutputRefs';
+import { extractFormedProjectFromConfirmResponse } from '@/store/cortexStoreProjectsSlice';
 
 function extractArtifactsFromConfirmResponse(raw: unknown): ChatArtifactRef[] {
     if (!raw || typeof raw !== 'object') {
@@ -114,6 +115,7 @@ export function createCortexProposalExecutionSlice(
                     const body = await res.json();
                     const runId = extractRunIdFromResponse(body);
                     const formedOrganization = extractFormedOrganizationFromConfirmResponse(body);
+                    const formedProject = extractFormedProjectFromConfirmResponse(body);
                     if (formedOrganization) {
                         rememberLastOrganization({
                             id: formedOrganization.id,
@@ -131,14 +133,16 @@ export function createCortexProposalExecutionSlice(
                     const outputRefs = explicitOutputRefs.length > 0
                         ? explicitOutputRefs
                         : normalizeOutputRefs({ artifacts, deliveryPackage, executionSummary, runId });
-                    const hasExecutionOutcome = Boolean(runId || formedOrganization);
+                    const hasExecutionOutcome = Boolean(runId || formedOrganization || formedProject);
                     const lifecycle = hasExecutionOutcome ? 'executed' : 'confirmed_pending_execution';
                     const systemMsg: ChatMessage = {
                         role: 'system',
                         content: proofSummary
                             ?? (formedOrganization
                                 ? `Formed AI Organization: ${formedOrganization.name}`
-                                : (runId ? 'Mission activated' : 'Proposal confirmed. Waiting for execution proof.')),
+                                : formedProject
+                                    ? `Created Project: ${formedProject.name}`
+                                    : (runId ? 'Mission activated' : 'Proposal confirmed. Waiting for execution proof.')),
                         mode: hasExecutionOutcome ? 'execution_result' : 'proposal',
                         run_id: runId ?? undefined,
                         formed_organization: formedOrganization,
@@ -165,6 +169,9 @@ export function createCortexProposalExecutionSlice(
                         activeMode: hasExecutionOutcome ? 'execution_result' : 'proposal',
                         missionChatError: null,
                         missionChatFailure: null,
+                        projects: formedProject
+                            ? [formedProject, ...s.projects.filter((p) => p.id !== formedProject.id)]
+                            : s.projects,
                         missionChat: [
                             ...updateProposalLifecycle(s.missionChat, pendingProposal.intent_proof_id, lifecycle, {
                                 mode: hasExecutionOutcome ? 'execution_result' : 'proposal',

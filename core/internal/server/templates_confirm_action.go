@@ -46,11 +46,12 @@ func (s *AdminServer) HandleConfirmAction(w http.ResponseWriter, r *http.Request
 	}
 
 	auditUser := auditUserLabelFromRequest(r)
-	packageSummary, createdOrg, err := s.executePlannedToolCalls(r.Context(), tx, scope, auditUser, runID, proofID)
+	execOutcome, err := s.executePlannedToolCallsOutcome(r.Context(), tx, scope, auditUser, runID, proofID)
 	if err != nil {
 		s.respondConfirmActionFailure(w, tx, proofID, runID, auditUser, err)
 		return
 	}
+	packageSummary, createdOrg, createdProject := execOutcome.Package, execOutcome.Org, execOutcome.Project
 
 	if err := s.markRunCompletedTx(tx, runID, proofID); err != nil {
 		log.Printf("CE-1: confirm-action run completion failed: %v", err)
@@ -101,6 +102,20 @@ func (s *AdminServer) HandleConfirmAction(w http.ResponseWriter, r *http.Request
 			}),
 		}
 		s.logConfirmedRunConversationTurns(r.Context(), runID, proofID, scope, orgMessage)
+	} else if createdProject != nil {
+		projMessage := fmt.Sprintf("Project %q created and ready to open.", createdProject.Name)
+		data["message"] = projMessage
+		data["output_refs"] = []protocol.OutputRef{
+			protocol.NormalizeOutputRef(protocol.OutputRef{
+				ID:          createdProject.ID,
+				Kind:        "project",
+				Label:       createdProject.Name,
+				OpenURL:     "/projects",
+				SourceRunID: runID,
+				Status:      "verified",
+			}),
+		}
+		s.logConfirmedRunConversationTurns(r.Context(), runID, proofID, scope, projMessage)
 	} else if nonPackageSummary := buildTeamWorkConfirmExecutionSummary(scope.PlannedToolCalls, "", "", runID, proofID); nonPackageSummary != nil {
 		data["message"] = nonPackageSummary.Summary
 		data["artifacts"] = nonPackageSummary.ArtifactRefs
@@ -131,6 +146,9 @@ func (s *AdminServer) HandleConfirmAction(w http.ResponseWriter, r *http.Request
 			})
 			data["output_refs"] = append(append([]protocol.OutputRef(nil), packageSummary.OutputRefs...), orgRef)
 		}
+	}
+	if createdProject != nil {
+		data["project"] = createdProject
 	}
 	respondAPIJSON(w, http.StatusOK, protocol.NewAPISuccess(data))
 }
