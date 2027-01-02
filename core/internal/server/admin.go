@@ -12,6 +12,7 @@ import (
 	"github.com/mycelis/core/internal/cognitive"
 	"github.com/mycelis/core/internal/comms"
 	"github.com/mycelis/core/internal/conversations"
+	"github.com/mycelis/core/internal/distributed"
 	"github.com/mycelis/core/internal/events"
 	"github.com/mycelis/core/internal/exchange"
 	"github.com/mycelis/core/internal/governance"
@@ -78,6 +79,7 @@ type AdminServer struct {
 	Search              *searchcap.Service
 	AetherRF            *aetherrf.Service
 	GenAI               *telemetry.Projector
+	Distributed         *distributed.Dispatcher
 }
 
 func NewAdminServer(r *router.Router, guard *governance.Guard, mem *memory.Service, db *sql.DB, cog *cognitive.Router, soma *swarm.Soma, nc *nats.Conn, stream *signal.StreamHandler, architect *cognitive.MetaArchitect, ov *overseer.Engine, arch *memory.Archivist, mcpSvc *mcp.Service, mcpPool *mcp.ClientPool, mcpLib *mcp.Library, cat *catalogue.Service, art *artifacts.Service, ex *exchange.Service, evStore *events.Store, runsManager *runs.Manager) *AdminServer {
@@ -130,6 +132,7 @@ func NewAdminServer(r *router.Router, guard *governance.Guard, mem *memory.Servi
 		LoopScheduler:       nil,
 		TemplateBundlesPath: "config/templates",
 		GenAI:               genaiProjector,
+		Distributed:         distributed.NewDispatcher(distributed.NewNodeRegistry(0), nc, evStore),
 	}
 }
 

@@ -111,6 +111,10 @@ func (s *AdminServer) RegisterRoutes(mux *http.ServeMux) {
 
 	mux.HandleFunc("GET /api/v1/telemetry/compute", s.HandleTelemetry)
 	mux.HandleFunc("GET /api/v1/telemetry/genai", s.HandleListGenAISpans)
+	mux.HandleFunc("GET /api/v1/execution-nodes", s.HandleListExecutionNodes)
+	mux.HandleFunc("POST /api/v1/execution-nodes/register", s.HandleRegisterExecutionNode)
+	mux.HandleFunc("POST /api/v1/execution-nodes/{id}/heartbeat", s.HandleExecutionNodeHeartbeat)
+	mux.HandleFunc("POST /api/v1/execution-nodes/dispatch", s.HandleDispatchExecutionNode)
 	mux.HandleFunc("/api/v1/trust/threshold", s.HandleTrustThreshold)
 	mux.HandleFunc("GET /api/v1/homepage", s.HandleHomepageConfig)
 	mux.HandleFunc("GET /api/v1/memory/search", s.HandleMemorySearch)

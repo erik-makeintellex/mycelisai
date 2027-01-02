@@ -66,4 +66,11 @@ const (
 	// Root-admin collaboration groups (multi-user orchestration).
 	// Group-scoped collaboration channel; may be fanned out to team internal command lanes.
 	TopicGroupCollabFmt = "swarm.group.%s.collab" // group_id
+
+	// V8.2 Slice D6: Distributed Execution Layer (Control Plane <-> Execution Nodes).
+	TopicExecNodeRegister    = "swarm.exec.node.register"
+	TopicExecNodeHeartbeat   = "swarm.exec.node.heartbeat"
+	TopicExecNodeDispatchFmt = "swarm.exec.node.%s.dispatch" // node_id
+	TopicExecNodeResultFmt   = "swarm.exec.node.%s.result"   // node_id
+	TopicExecNodeResultWild  = "swarm.exec.node.*.result"
 )
